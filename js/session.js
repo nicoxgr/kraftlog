@@ -185,8 +185,8 @@ export const doneSets = (w) => w.items.reduce((a, it) => a + it.sets.filter((s) 
 /** Removes open sets, empty exercises and helper fields. */
 export function finished(w, now = Date.now()) {
   const out = clone(w);
-  delete out.rest; delete out.pausedAt;
-  out.items = out.items.map((it) => ({ ...it, sets: it.sets.filter((s) => s.done).map((s) => { for (const k of ['gw', 'gs', 'gd', 'auto']) delete s[k]; return s; }) })).filter((it) => it.sets.length);
+  for (const k of ['rest', 'watch', 'pausedAt']) delete out[k];
+  out.items = out.items.map(({ told, ...it }) => ({ ...it, sets: it.sets.filter((s) => s.done).map((s) => { for (const k of ['gw', 'gs', 'gd', 'auto']) delete s[k]; return s; }) })).filter((it) => it.sets.length);
   tidyGroups(out.items);
   out.end = Math.max(now, out.start + 60000);
   return out;

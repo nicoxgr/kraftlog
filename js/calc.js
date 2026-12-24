@@ -202,3 +202,13 @@ export function zone(n) {
   if (n <= 20) return { id: 'good', name: 'im Aufbaubereich' };
   return { id: 'high', name: 'sehr viel' };
 }
+
+/** Change along the straight line through [[timestamp, value]] in percent, null when there is too little data. */
+export function trend(points, min = 4) {
+  const P = points.filter((p) => p[1] > 0);
+  if (P.length < min || P.at(-1)[0] - P[0][0] < 14 * 864e5) return null;
+  const n = P.length, mx = P.reduce((a, p) => a + p[0], 0) / n, my = P.reduce((a, p) => a + p[1], 0) / n;
+  const k = P.reduce((a, p) => a + (p[0] - mx) * (p[1] - my), 0) / P.reduce((a, p) => a + (p[0] - mx) ** 2, 0);
+  const a = my + k * (P[0][0] - mx), b = my + k * (P.at(-1)[0] - mx);
+  return a > 0 ? { pct: (b / a - 1) * 100, days: (P.at(-1)[0] - P[0][0]) / 864e5, perWeek: k * 6048e5 } : null;
+}

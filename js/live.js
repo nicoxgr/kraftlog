@@ -7,9 +7,10 @@ import { finished } from './session.js';
 export const elapsed = (w = S.active) => (w ? Date.now() - w.start : 0);
 
 export function start(w) { setActive(w); awake(); unlockAudio(); }
-/** Saves the finished workout and returns it. */
+/** Saves the finished workout and returns it. When it was forgotten, it ends shortly after the last set. */
 export function finish() {
-  const w = finished(S.active);
+  const last = Math.max(0, ...S.active.items.flatMap((it) => it.sets.map((s) => s.done || 0))), now = Date.now();
+  const w = finished(S.active, last && now - last > 45 * 60000 ? last + 60000 : now);
   saveWorkout(w);
   setActive(null); release();
   return w;
