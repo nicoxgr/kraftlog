@@ -69,7 +69,7 @@ export function entryEditView({ id }) {
   return editView({
     title: w ? 'Training bearbeiten' : 'Training nachtragen', mode: 'log',
     fresh: () => (w ? clone(w) : { id: uid('w-'), name: 'Training', start: Date.now() - 3600000, end: Date.now(), items: [] }),
-    fields: (d) => `<div class="card form"><label class="field"><span>Name</span><input name="name" type="text" maxlength="60" value="${esc(d.name)}" autocomplete="off" enterkeyhint="done"></label><div class="two"><label class="field"><span>Beginn</span><input name="start" type="datetime-local" value="${local(d.start)}" max="${local(Date.now())}"></label><label class="field"><span>Dauer in Minuten</span><input name="min" type="text" inputmode="numeric" maxlength="3" value="${Math.round((d.end - d.start) / 60000)}"></label></div></div>`,
+    fields: (d) => `<div class="card form"><label class="field"><span>Name</span><input name="name" type="text" maxlength="60" value="${esc(d.name)}" autocomplete="off" enterkeyhint="done"></label><div class="two"><label class="field"><span>Beginn</span><input name="start" type="datetime-local" value="${local(d.start)}" max="${local(Date.now())}"></label><label class="field"><span>Dauer in min</span><input name="min" type="text" inputmode="numeric" maxlength="3" value="${Math.round((d.end - d.start) / 60000)}"></label></div></div>`,
     wire: {
       mount: (page, d, touch) => {
         const q = (n) => $(`[name=${n}]`, page);

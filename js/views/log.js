@@ -59,7 +59,7 @@ export function entryView({ id }) {
   return {
     title: w.name, back: '/verlauf',
     actions: `<button type="button" class="icon-btn" data-a="share" aria-label="Training teilen">${ic('share')}</button><button type="button" class="icon-btn" data-a="menu" aria-label="Mehr">${ic('more')}</button>`,
-    html: `<section class="card"><p class="muted center" style="margin-bottom:12px">${date(w.start, 'long')}, ${date(w.start, 'time')} bis ${date(w.end, 'time')}</p>${stats(workoutStats(w))}</section>
+    html: `<section class="card"><p class="muted center" style="margin-bottom:12px">${date(w.start, 'long')}<br>${date(w.start, 'time')} bis ${date(w.end, 'time')}</p>${stats(workoutStats(w))}</section>
       ${w.note ? `<div class="ex-note" style="margin:0;width:100%">${ic('note')}<span>${esc(w.note)}</span></div>` : ''}
       ${w.items.map((it) => { const e = exercise(it.ex), n = letters.get(it.ss); return `<section class="card log-ex${n ? ` ss ss-${((n - 1) % 6) + 1}` : ''}"><a href="#/uebung/${it.ex}"><span class="grow">${esc(e.name)}</span>${n ? `<span class="badge">Supersatz${letters.size > 1 ? ` ${String.fromCharCode(64 + n)}` : ''}</span>` : ''}</a>${it.note ? `<p class="hint">${esc(it.note)}</p>` : ''}<div>${setLines(it.sets, e.kind)}</div></section>`; }).join('')}
       ${Object.keys(sets).length ? `${head('Trainierte Muskeln')}<section class="card">${bodyMap(heat(sets, 8))}${muscleBars(sets)}</section>` : ''}
