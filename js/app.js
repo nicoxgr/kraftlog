@@ -56,7 +56,7 @@ async function render(stay = false) {
   page = { i, offs: [], y: 0, path: now };
   root.classList.toggle('bare', v.tabs === false);
   bar.className = `topbar${v.head ? ' own' : ''}`;
-  bar.innerHTML = v.head || `${top ? '' : `<button type="button" class="icon-btn" data-a="back" aria-label="Zurück">${ic('back')}</button>`}<h1>${esc(v.title)}</h1><div class="acts">${v.actions || ''}${top ? `<a class="icon-btn" href="#/einstellungen" aria-label="Einstellungen">${ic('gear')}</a>` : ''}</div>`;
+  bar.innerHTML = v.head || `${top ? '' : `<button type="button" class="icon-btn" data-a="back" aria-label="Zurück">${ic('back')}</button>`}<h1${v.title.length > 19 ? ' class="long"' : ''}>${esc(v.title)}</h1><div class="acts">${v.actions || ''}${top ? `<a class="icon-btn" href="#/einstellungen" aria-label="Einstellungen">${ic('gear')}</a>` : ''}</div>`;
   bar.classList.toggle('sub', !top);
   document.title = v.title === 'Training' && top ? 'Kraftlog' : `${v.title} · Kraftlog`;
   app.className = `content ${v.cls || ''}`;

@@ -51,9 +51,9 @@ export const menu = (title, items) => openSheet({
 });
 
 /** Resolves with the id of the pressed button, undefined when dismissed. */
-export const ask = (title, text, buttons) => openSheet({
+export const ask = (title, text, buttons, html = '') => openSheet({
   title, cls: 'ask',
-  html: `${text ? `<p class="muted">${esc(text)}</p>` : ''}<div class="stack">${buttons.map((b) => `<button type="button" class="btn ${b.cls || ''}" data-a="pick" data-id="${b.id}">${esc(b.label)}</button>`).join('')}</div>`,
+  html: `${text ? `<p class="muted">${esc(text)}</p>` : ''}${html}<div class="stack">${buttons.map((b) => `<button type="button" class="btn ${b.cls || ''}" data-a="pick" data-id="${b.id}">${esc(b.label)}</button>`).join('')}</div>`,
   on: { pick: (el, e, close) => close(el.dataset.id) },
 });
 export const confirm = async (title, text, yes, danger = true) => (await ask(title, text, [{ id: 'yes', label: yes, cls: danger ? 'danger' : 'primary' }, { id: 'no', label: 'Abbrechen', cls: 'soft' }])) === 'yes';

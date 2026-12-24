@@ -121,7 +121,7 @@ export function saveTemplate(t) {
 }
 export function removeTemplate(id) { S.templates = S.templates.filter((t) => t.id !== id); save(['templates', 'delete', id]); emit('data', { keep: true }); }
 export function saveFolder(f) {
-  f.id ||= uid('f-'); f.order ??= (S.folders.at(-1)?.order ?? 0) + 1;
+  f.id ||= uid('f-'); f.order ??= (S.folders[0]?.order ?? 1) - 1; // new folders come first
   S.folders = [...S.folders.filter((x) => x.id !== f.id), f].sort((a, b) => a.order - b.order);
   save(['folders', 'put', f]); emit('data', { keep: true });
   return f;

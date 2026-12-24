@@ -197,9 +197,9 @@ export function muscleSets(items, exOf, planned = false) {
 /** Zones for sets per week, matching the volume article in data/wissen/volumen.js. */
 export function zone(n) {
   if (n < 1) return { id: 'none', name: 'kein Reiz' };
-  if (n < 4) return { id: 'low', name: 'unter dem Minimum' };
+  if (n < 4) return { id: 'low', name: 'wenig' };
   if (n < 10) return { id: 'ok', name: 'solide' };
-  if (n <= 20) return { id: 'good', name: 'im Aufbaubereich' };
+  if (n <= 20) return { id: 'good', name: 'ideal' };
   return { id: 'high', name: 'sehr viel' };
 }
 
