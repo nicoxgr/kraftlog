@@ -12,7 +12,7 @@ A definition:
 
 ```js
 {
-  view: { yaw, pitch, pad, alt, at, zoom },   // camera. yaw 0 = front, 90 = left side of the figure, 180 = back. pad = margin in m. alt = second view of the contact sheet
+  view: { yaw, pitch, pad, alt, at, zoom, include },   // camera. yaw 0 = front, 90 = left side of the figure, 180 = back. pad = margin in m. include = extra points [[x, y, z], ...] that must stay in the frame (machine parts). alt = second view of the contact sheet
   poses: { a: {...}, b: {...} },               // the first pose is the start
   seq: [['b', 1.7, 'Label'], ['b', 0.25, 'Label'], ['a', 1.1, 'Label']],   // [target pose, seconds, short German label]. Must end in the start pose
   drive(pose, kit) {},                         // optional: sets levers/slides from numeric pose fields and derives hands or feet from them

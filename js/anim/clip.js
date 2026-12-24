@@ -48,8 +48,8 @@ export class Clip {
   /** Camera that frames the whole movement. aspect = width / height. */
   camera(aspect = 1, { spin = false } = {}) {
     const v = { yaw: 40, pitch: 9, pad: 0.13, ...this.def.view };
-    const c = new THREE.Vector3(), box = new THREE.Box3().setFromPoints(this.points);
-    box.getCenter(c);
+    const c = new THREE.Vector3(), pts = [...this.points, ...(v.include || []).map((p) => new THREE.Vector3(...p))];
+    new THREE.Box3().setFromPoints(pts).getCenter(c);
     if (v.at) c.set(...v.at);
     const tan = Math.tan(THREE.MathUtils.degToRad(14));
     let dist = 0;
@@ -57,7 +57,7 @@ export class Clip {
       const y = THREE.MathUtils.degToRad(yaw), p = THREE.MathUtils.degToRad(v.pitch);
       const f = new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p));
       const r = new THREE.Vector3(Math.cos(y), 0, -Math.sin(y)), u = new THREE.Vector3().crossVectors(f, r);
-      for (const q of this.points) {
+      for (const q of pts) {
         const d = q.clone().sub(c), z = d.dot(f);
         dist = Math.max(dist, z + (Math.abs(d.dot(u)) + v.pad) / tan, z + (Math.abs(d.dot(r)) + v.pad) / (tan * aspect));
       }

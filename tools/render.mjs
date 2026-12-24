@@ -55,7 +55,7 @@ if (mode === 'sheet' || mode === 'ex') {
       const main = yawOpt ? +yawOpt : clip.camera(1).yaw, alt = clip.def.view?.alt ?? (Math.abs(main) < 45 ? 90 : 10);
       const cells = keys.map((t) => [t, main]);
       for (let i = 0; cells.length < cols; i++) cells.push([keys.length > 3 ? keys[(i + 1) % keys.length] : keys[i % keys.length], alt]);
-      cells.slice(0, cols).forEach(([t, yaw], i) => { S.shot(t, { yaw }); x.drawImage(S.canvas, i * cell, y + 20); });
+      cells.slice(0, cols).forEach(([t, yaw], i) => { S.shot(t, yaw === main ? { yaw } : { ...clip.camera(1, { spin: true }), yaw }); x.drawImage(S.canvas, i * cell, y + 20); });
       x.fillStyle = clip.miss > 0.006 || clip.low < -0.03 ? '#c00' : '#111';
       const info = `${it.name}   IK miss ${(clip.miss * 1000).toFixed(0)} mm, lowest joint ${(clip.low * 1000).toFixed(0)} mm`;
       x.fillText(info.slice(0, 300), 6, y + 14);

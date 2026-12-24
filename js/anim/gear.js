@@ -128,7 +128,7 @@ export class Kit {
     });
     return g;
   }
-  /** Mesh of a bar with its axis along X. kind: 'straight' | 'ez' | 'trap'. plates: list of radii per side. */
+  /** Mesh of a bar with its axis along X. kind: 'straight' | 'ez'. plates: list of radii per side. */
   barMesh({ kind = 'straight', plates = [0.225, 0.19], len = 2.1, inner = 1.31 } = {}) {
     const g = new THREE.Group();
     if (kind === 'ez') {
