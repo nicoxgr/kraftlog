@@ -1,6 +1,7 @@
 // Renders contact sheets of movements for visual checks, and the preview images of the exercise list.
 //   node tools/render.mjs ex <out.png> <exercise-id> [...]                key phases in 2 views per exercise
 //   node tools/render.mjs sheet <out.png> <group> '["family",{...}]' [...]   same, for families that are not mapped yet
+//   node tools/render.mjs over <out-prefix> <group>                            the whole group small, 18 exercises per picture: start, preview pose, the same from the other side
 //   options: --yaw=120 fixed camera for all cells, --big two cells per row for a close look
 //   node tools/render.mjs thumbs [id ...]                                        shots/thumbs/<id>.webp, input for tools/build.mjs sprites
 import { chromium } from 'playwright';
@@ -64,6 +65,23 @@ if (mode === 'sheet' || mode === 'ex') {
     return cv.toDataURL('image/png');
   }, { list, mode, yawOpt, big });
   save(out, url);
+} else if (mode === 'over') {
+  const [out, group] = rest, C = 215, PER = 18;
+  const n = await p.evaluate(async (group) => {
+    const m = await import('/data/exercises.js'); window.LV = m.levels; window.S = window.shooter(430, 430);
+    window.LIST = []; for (const e of m.EXERCISES.filter((x) => x.group === group)) window.LIST.push([e, await window.loadMove(group, e.id).catch(() => null)]);
+    return window.LIST.length;
+  }, group);
+  for (let i = 0; i * PER < n; i++) save(`${out}-${i + 1}.png`, await p.evaluate(({ from, C, PER }) => {
+    const part = window.LIST.slice(from, from + PER), cv = document.createElement('canvas'); cv.width = 9 * C + 20; cv.height = Math.ceil(part.length / 3) * (C + 18);
+    const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.font = '13px sans-serif'; x.fillStyle = '#111'; x.imageSmoothingQuality = 'high';
+    part.forEach(([e, def], i) => {
+      const X = (i % 3) * (3 * C + 10), Y = Math.floor(i / 3) * (C + 18); x.fillText(e.id, X + 4, Y + 13); if (!def) return;
+      const clip = window.S.load(def, window.LV(e)), end = def.thumb ?? clip.segs[0].t1, main = clip.camera(1).yaw, alt = { ...clip.camera(1, { spin: true }), yaw: def.view?.alt ?? (Math.abs(main) < 45 ? 90 : 10) };
+      [[0], [end], [end, alt]].forEach(([t, v], k) => { window.S.shot(t, v); x.drawImage(window.S.canvas, X + k * C, Y + 18, C, C); });
+    });
+    return cv.toDataURL('image/png');
+  }, { from: i * PER, C, PER }));
 } else if (mode === 'thumbs') {
   mkdirSync(ROOT + 'shots/thumbs', { recursive: true });
   const ids = await p.evaluate(async (want) => { const m = await import('/data/exercises.js'); window.EX = m; return m.EXERCISES.map((e) => e.id).filter((i) => !want.length || want.includes(i)); }, rest);
