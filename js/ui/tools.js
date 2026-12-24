@@ -47,7 +47,7 @@ export function platesSheet(e, total) {
 export function warmSheet(e, target) {
   let n = target >= 60 ? 3 : 2, w = target || 0;
   const plan = () => warmup(w, { bar: barOf(e), step: hasBar(e) ? 2.5 : jumpOf(e) || 1, sets: n });
-  const body = () => { const l = plan(); return l.length ? `<ol class="steps-num">${l.map((s) => `<li><b>${num(s.w)} kg × ${s.r}</b><small>${Math.round((s.w / w) * 100)} %${plateText(e, s.w) ? ` · ${plateText(e, s.w)}` : ''}</small></li>`).join('')}</ol>` : '<p class="muted center">Bei diesem Gewicht reicht der erste Arbeitssatz als Aufwärmen.</p>'; };
+  const body = () => { const l = plan(); return l.length ? `<ol class="steps-num">${l.map((s) => `<li><b>${num(s.w)} kg × ${s.r}</b><small>${Math.round((s.w / w) * 100)} %${plateText(e, s.w) ? ` · ${plateText(e, s.w)}` : ''}</small></li>`).join('')}</ol>` : `<p class="muted center">${w ? 'Bei diesem Gewicht reicht der erste Arbeitssatz als Aufwärmen.' : 'Trag dein Arbeitsgewicht ein, dann stehen hier die Sätze.'}</p>`; };
   const draw = (el) => { $('[data-out]', el.closest('dialog')).innerHTML = body(); };
   return openSheet({
     title: 'Aufwärmsätze', html: `<label class="field inline"><span>Arbeitsgewicht in kg</span><input name="w" type="text" inputmode="decimal" value="${w ? num(w).replace('.', '') : ''}"></label>${segments('n', [1, 2, 3, 4].map((x) => [x, plural(x, 'Satz', 'Sätze')]), n, 'Anzahl')}<div data-out>${body()}</div><p class="hint">Wenige Wiederholungen, damit du frisch bleibst. Aufwärmsätze zählen nicht zum Volumen.</p><button type="button" class="btn primary" data-a="ok">Einfügen</button>`,

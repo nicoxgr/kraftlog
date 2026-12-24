@@ -139,10 +139,10 @@ export function reorder(kind, ids) {
 }
 /** Last time a template was trained, 0 if never. */
 export const lastRun = (id) => S.workouts.find((w) => w.tpl === id)?.start || 0;
-/** The template that comes next: the folder trained last, one after the last session. */
+/** The template that comes next: the folder trained last, one after the last session. Before the first one simply the first. */
 export function nextTemplate() {
   const last = S.workouts.find((w) => w.tpl && templateById(w.tpl));
-  if (!last) return null;
+  if (!last) return S.templates.length > 1 ? S.templates[0] : null;
   const t = templateById(last.tpl), row = S.templates.filter((x) => (x.folder || null) === (t.folder || null));
   return row.length > 1 ? row[(row.indexOf(t) + 1) % row.length] : null;
 }

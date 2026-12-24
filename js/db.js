@@ -25,6 +25,7 @@ export async function loadAll() {
 
 /** ops: [[store, 'put', record] | [store, 'delete', id] | [store, 'clear']] in one transaction. */
 export async function write(ops, retry = true) {
+  if (!ops.length) return;
   try {
     const d = await open(), tx = d.transaction([...new Set(ops.map((o) => o[0]))], 'readwrite');
     const done = new Promise((ok, no) => { tx.oncomplete = ok; tx.onerror = () => no(tx.error); tx.onabort = () => no(tx.error); });

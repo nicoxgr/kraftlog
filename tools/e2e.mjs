@@ -1,0 +1,300 @@
+// End-to-end test in real browsers: node tools/e2e.mjs
+// Needs Playwright with Chromium and WebKit. WebKit is the closest thing to Safari on the iPhone.
+// Walks every screen, runs a whole workout and reports console errors, layout problems and broken behaviour.
+// Options: --only=webkit|chrome, --part=<name of a section>, --shots=<dir>
+
+import { chromium, webkit, devices } from 'playwright';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { serve } from './serve.mjs';
+import { ARTICLES } from '../data/wissen/index.js';
+import { PLANS } from '../data/plans.js';
+
+const args = Object.fromEntries(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=')));
+if (args.shots) mkdirSync(args.shots, { recursive: true });
+
+// `bump` pretends that a new release was deployed.
+const state = { bump: false };
+const srv = await serve(0, (path, body) => (state.bump && ['/sw.js', '/js/version.js'].includes(path) ? Buffer.from(body.toString().replace(/(\d+\.\d+\.)(\d+)/, (m, a, b) => a + (Number(b) + 100))) : body));
+
+const results = [];
+let engine = '', section = '';
+const ok = (name, cond, detail = '') => { results.push(!!cond); if (!cond) console.log(`  FAIL [${engine}/${section}] ${name}${detail ? `: ${detail}` : ''}`); };
+
+/** Layout and accessibility, evaluated inside the page. An open dialog hides the rest. */
+const AUDIT = () => {
+  const out = [], vw = innerWidth, root = [...document.querySelectorAll('dialog[open]')].at(-1) || document.body;
+  const seen = (n) => { const r = n.getBoundingClientRect(), s = getComputedStyle(n); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && !n.closest('[hidden]'); };
+  const what = (n) => `${n.tagName.toLowerCase()}${typeof n.className === 'string' && n.className ? `.${n.className.trim().split(/\s+/).join('.')}` : ''} "${(n.textContent || '').trim().slice(0, 30)}"`;
+  const scroller = (n) => { for (let p = n.parentElement; p; p = p.parentElement) if (/auto|scroll/.test(getComputedStyle(p).overflowX) && p.scrollWidth > p.clientWidth + 1) return true; return false; };
+  if (document.documentElement.scrollWidth > vw + 1) out.push(`page scrolls sideways (${document.documentElement.scrollWidth} > ${vw})`);
+  for (const n of root.querySelectorAll('a[href], button, summary, input:not([hidden]):not([type=hidden]), textarea, select')) {
+    if (!seen(n) || n.disabled || n.closest('sup, p')) continue; // sources and links inside running text
+    const r = n.getBoundingClientRect();
+    if ((r.right > vw + 1 || r.left < -1) && !scroller(n)) out.push(`off screen: ${what(n)}`);
+    if (r.width < (vw < 340 ? 38 : 39.5) || r.height < 39.5) out.push(`touch target ${Math.round(r.width)}x${Math.round(r.height)}: ${what(n)}`);
+    if (!(n.getAttribute('aria-label') || n.getAttribute('aria-labelledby') || n.textContent || n.placeholder || '').trim() && !n.labels?.length) out.push(`no accessible name: ${what(n)}`);
+  }
+  for (const n of root.querySelectorAll('.btn, .chip, .seg button, .badge')) if (seen(n) && n.scrollWidth > n.clientWidth + 1 && getComputedStyle(n).display !== 'inline') out.push(`text cut off: ${what(n)}`);
+  for (const n of root.querySelectorAll('[role=img]')) if (seen(n) && !n.getAttribute('aria-label')) out.push(`image without label: ${what(n)}`);
+  for (const n of root.querySelectorAll('h1, h2, h3, p, li, .card')) if (seen(n) && n.getBoundingClientRect().right > vw + 1 && !scroller(n)) out.push(`wider than the screen: ${what(n)}`);
+  if (/undefined|NaN|\[object|Invalid Date/.test(root.innerText)) out.push(`broken text: ${root.innerText.match(/.{0,30}(undefined|NaN|\[object|Invalid Date).{0,20}/)?.[0]}`);
+  return [...new Set(out)];
+};
+
+/** Waits until every finite animation is over. */
+async function settle(page, ms = 120) {
+  await page.waitForTimeout(ms);
+  await page.evaluate(() => Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))), new Promise((r) => setTimeout(r, 2500))]));
+  await page.waitForTimeout(50);
+}
+const go = async (page, route) => { await page.evaluate((r) => { location.hash = r; }, route); await settle(page, 200); };
+const audit = async (page, where) => { const x = await page.evaluate(AUDIT); ok(`layout ${where}`, !x.length, x.slice(0, 8).join(' | ')); if (args.shots) await page.screenshot({ path: join(args.shots, `${engine}-${section}-${where.replace(/[^\w-]+/g, '_')}.png`) }); };
+const toast = (page) => page.locator('#msg').textContent({ timeout: 2000 }).catch(() => '');
+
+// Eight weeks of made-up training, in the format of the Strong app.
+const CSV = (() => {
+  const rows = ['Datum,Workout-Name,Dauer,Name der Übung,Reihenfolge festlegen,Gewicht,Wiederh.,Entfernung,Sekunden,Notizen,Workout-Notizen,RPE'];
+  const add = (d, name, list) => { for (const [ex, w, r, n] of list) for (let i = 0; i < n; i++) rows.push(`${d} 17:30:00,${name},1h 5min,${ex},${i ? i : 'W'},${i ? w : w / 2},${r - (i > 2)},0,0.0,,,`); };
+  for (let k = 0; k < 8; k++) {
+    const day = (n) => new Date(Date.now() - ((7 - k) * 7 + n) * 864e5).toISOString().slice(0, 10);
+    add(day(5), 'Oberkörper', [['Bench Press (Barbell)', 70 + k * 2.5, 8, 4], ['Lat Pulldown (Cable)', 55 + k * 2.5, 10, 4], ['Mein Spezialzug (Kabel)', 25, 12, 3]]);
+    add(day(3), 'Unterkörper', [['Squat (Barbell)', 90 + k * 2.5, 6, 4], ['Leg Extension (Machine)', 50 + k, 12, 3]]);
+  }
+  return rows.join('\n');
+})();
+/** History, a folder and two templates, straight through the store. */
+const seed = async (page) => {
+  await page.evaluate(async (csv) => {
+    const { importStrong } = await import('./js/csv.js'), st = await import('./js/store.js'), r = importStrong(csv, st.byName);
+    await st.addWorkouts(r.workouts, r.customs);
+    st.saveFolder({ id: 'f1', name: 'Oberkörper / Unterkörper' });
+    const mk = (id, name, list) => st.saveTemplate({ id, name, folder: 'f1', items: list.map(([ex, n, lo, hi, ss]) => ({ ex, ...(ss ? { ss } : {}), sets: Array.from({ length: n }, () => ({ t: 'n', lo, hi })) })) });
+    mk('t1', 'Oberkörper A', [['bankdruecken-lh', 3, 5, 8], ['rudern-brustgestuetzt-kh', 3, 8, 12], ['seitheben-kabel', 3, 12, 15, 'a'], ['face-pull', 3, 12, 15, 'a']]);
+    mk('t2', 'Unterkörper A', [['kniebeuge-lh', 3, 5, 8], ['beinstrecker', 2, 10, 15]]);
+    (await import('./js/nav.js')).refresh?.();
+  }, CSV);
+  await settle(page, 300);
+};
+/** Reads from the store in the page. */
+const store = (page, fn, arg) => page.evaluate(([src, a]) => import('./js/store.js').then((s) => (0, eval)(`(${src})`)(s, a)), [fn.toString(), arg]);
+
+const SECTIONS = {
+  // ---- every screen, empty and filled ----
+  async screens({ page }) {
+    ok('first start greets', await page.locator('.hello').count());
+    for (const r of ['/', '/plaene', '/verlauf', '/fortschritt', '/koerper', '/uebungen', '/wissen', '/einstellungen', '/vorlage/neu', '/log/neu']) { await go(page, r); await audit(page, `empty ${r}`); }
+    await go(page, '/'); await seed(page);
+    const w = await store(page, (s) => s.S.workouts[0].id);
+    for (const r of ['/', '/verlauf', `/verlauf/${w}`, `/log/${w}`, `/fertig/${w}`, '/fortschritt', '/koerper', '/uebungen', '/uebung/bankdruecken-lh', '/vorlage/t1', '/einstellungen', ...PLANS.map((p) => `/plan/${p.id}`), ...ARTICLES.map((a) => `/wissen/${a.id}`)]) {
+      await go(page, r);
+      ok(`${r} has content`, (await page.locator('#app .page').innerText()).length > 40);
+      await audit(page, r);
+    }
+    for (const t of ['stats', 'lib', 'learn', 'log', 'train']) { await page.click(`.tabbar a[data-tab=${t}]`); await settle(page); ok(`tab ${t} is marked`, await page.locator(`.tabbar a[data-tab=${t}][aria-current]`).count()); }
+    await go(page, '/gibt-es-nicht'); ok('unknown route goes home', await page.evaluate(() => location.hash === '#/' || location.hash === ''));
+  },
+
+  async dark({ page }) {
+    await seed(page); await go(page, '/einstellungen'); await page.click('[data-a=theme][data-v=dark]'); await settle(page);
+    ok('theme is set', await page.evaluate(() => document.documentElement.dataset.theme === 'dark'));
+    for (const r of ['/', '/verlauf', '/fortschritt', '/uebungen', '/uebung/bankdruecken-lh', '/wissen']) { await go(page, r); await audit(page, r); }
+    await page.reload(); await up(page); ok('theme survives a reload', await page.evaluate(() => document.documentElement.dataset.theme === 'dark'));
+  },
+
+  // ---- a whole workout ----
+  async workout({ page }) {
+    await seed(page);
+    await page.click('.tpl[data-id=t1]'); await settle(page); await audit(page, 'preview'); await page.click('.preview .btn.primary'); await settle(page, 300);
+    const ex = (i) => page.locator('.ex').nth(i), set = (i, j) => ex(i).locator('.set').nth(j), active = (fn) => store(page, (s, f) => (0, eval)(`(${f})`)(s.S.active), fn.toString());
+    const key = async (t) => { for (const c of t) await page.click(`.keypad .k[data-k="${c}"]`); };
+    ok('template is loaded', (await page.locator('.ex').count()) === 4 && (await ex(0).locator('.set').count()) === 3);
+    ok('last time is shown', /87,5/.test(await set(0, 0).locator('.prev').innerText()), await set(0, 0).locator('.prev').innerText());
+    await audit(page, 'workout');
+
+    await set(0, 0).locator('.cell[data-f=w]').click(); await settle(page); await audit(page, 'keypad');
+    await key('90'); await key(','); await key('5'); await page.click('.keypad .k.next'); await key('8'); await page.click('.keypad .eff[data-k=rir1]'); await page.click('.keypad .k.next'); await settle(page);
+    let s = await active((a) => a.items[0].sets[0]);
+    ok('weight, reps and effort are stored', s.w === 90.5 && s.r === 8 && s.rir === 1 && s.done, JSON.stringify(s));
+    ok('rest timer runs', await page.locator('.dock .dock-t b').count());
+    const left = await page.locator('.dock-t b').innerText(); await page.click('.dock [data-a=more]'); await page.waitForTimeout(150);
+    ok('rest can be extended', (await page.locator('.dock-t b').innerText()) > left, `${left} → ${await page.locator('.dock-t b').innerText()}`);
+    if (await page.locator('.keypad').isVisible().catch(() => false)) { await page.click('.keypad .k[data-k=hide]').catch(() => {}); await settle(page); }
+
+    // drop set, failure, supersets, special sets
+    await ex(0).locator('[data-a=special]').click(); await settle(page); await audit(page, 'special sets');
+    await page.click('.menu-row[data-id=d1]'); await settle(page);
+    ok('drop set is added', await active((a) => a.items[0].sets.some((x) => x.t === 'd')), JSON.stringify(await active((a) => a.items[0].sets.map((x) => x.t))));
+    await set(0, 1).locator('.settag').click(); await settle(page); await audit(page, 'set sheet');
+    await page.click('.set-sheet [data-a=fail]'); ok('failure can be switched on', (await page.locator('.set-sheet [data-a=fail]').getAttribute('aria-checked')) === 'true');
+    await page.fill('.set-sheet input[name=tempo]', '3-1-1'); await page.fill('.set-sheet input[name=note]', 'sauber');
+    await closeTop(page);
+    s = await active((a) => a.items[0].sets[1]); ok('failure, tempo and note are stored', s.fail && s.tempo === '3-1-1' && s.note === 'sauber', JSON.stringify(s));
+    const n = await ex(0).locator('.set').count(); await ex(0).locator('[data-a=addset]').click(); await settle(page); ok('a set can be added', (await ex(0).locator('.set').count()) === n + 1);
+    for (const id of ['warm', 'rp', 'my', 'am']) { await ex(1).locator('[data-a=special]').click(); await settle(page); if (await page.locator(`.menu-row[data-id=${id}]`).count()) { await page.click(`.menu-row[data-id=${id}]`); await settle(page); } else { ok(`special set ${id} is offered`, false); await closeTop(page); } if (id === 'warm') { ok('warm-up asks for the weight', await page.locator('dialog[open] input[name=w]').count()); await page.fill('dialog[open] input[name=w]', '40'); await audit(page, 'warm-up'); await page.click('dialog[open] [data-a=ok]'); await settle(page); } }
+    await audit(page, 'many special sets');
+
+    // swipe to delete and undo
+    const before = await ex(0).locator('.set').count(), last = set(0, before - 1); await last.evaluate((e) => scrollTo(0, e.getBoundingClientRect().top + scrollY - 300)); await settle(page);
+    await swipe(page, last, -0.75); await settle(page, 300);
+    ok('swiping deletes a set', (await ex(0).locator('.set').count()) === before - 1);
+    await page.locator('#msg button').click(); await settle(page); ok('and undo brings it back', (await ex(0).locator('.set').count()) === before);
+
+    // superset order: after the first exercise comes the partner
+    await set(2, 0).locator('.cell[data-f=w]').click(); await key('10'); await page.click('.keypad .k.next'); await key('12'); await page.click('.keypad .k.next'); await settle(page);
+    const cur = await page.evaluate(() => document.querySelector('.set.cur')?.dataset.i); ok('superset jumps to the partner', cur === '3', cur);
+    await page.click('.keypad .k[data-k=hide]').catch(() => {}); await settle(page);
+
+    // picker
+    await page.click('[data-a=add]'); await settle(page, 300); await audit(page, 'picker'); await page.fill('.picker .search input', 'beinpresse'); await settle(page);
+    await page.locator('.picker .ex-main').first().click(); await page.click('.picker .sheet-bar [data-a=add]'); await settle(page, 300);
+    ok('exercise is added', (await page.locator('.ex').count()) === 5);
+    await ex(4).locator('[data-a=exmenu]').click(); await settle(page); await audit(page, 'exercise menu'); await closeTop(page);
+    await ex(0).locator('[data-a=show]').first().click(); await settle(page, 500); ok('exercise sheet opens', await page.locator('dialog.ex-sheet').count()); await audit(page, 'exercise sheet'); await closeTop(page);
+
+    // reload keeps everything, the bar leads back
+    await page.reload(); await up(page); ok('workout survives a reload', (await active((a) => a.items.length)) === 5);
+    await go(page, '/verlauf'); ok('bar of the running workout', await page.locator('#mini').isVisible()); await audit(page, 'history with bar'); await page.click('#mini a, #mini button'); await settle(page); ok('leads back', await page.evaluate(() => location.hash === '#/workout'));
+
+    await page.click('[data-a=end]'); await settle(page); await audit(page, 'finish question'); await page.click('.sheet [data-id=skip]'); await settle(page, 500);
+    ok('finish page', await page.locator('.finish').count()); await audit(page, 'finish page');
+    const w = await store(page, (x) => ({ n: x.S.workouts.length, items: x.S.workouts.find((y) => y.tpl === 't1')?.items.map((i) => i.sets.length), active: x.S.active }));
+    ok('only done sets are kept', w.n === 17 && !w.active && JSON.stringify(w.items) === '[1,1]', JSON.stringify(w));
+    if (await page.locator('[data-tpl] [data-a=update]').count()) { await page.click('[data-tpl] [data-a=update]'); await settle(page); ok('template can be updated', await store(page, (x) => x.templateById('t1').items.length >= 2)); }
+  },
+
+  async blank({ page }) {
+    await page.click('[data-a=blank]'); await settle(page, 300); await audit(page, 'empty workout'); await page.click('[data-a=add]'); await settle(page, 300);
+    await page.fill('.picker .search input', 'bankdr'); await settle(page); for (const i of [0, 1]) await page.locator('.picker .ex-main').nth(i).click();
+    await page.click('.picker .sheet-bar [data-a=ss]'); await settle(page, 300); ok('two exercises as a superset', await store(page, (s) => s.S.active.items.length === 2 && s.S.active.items[0].ss && s.S.active.items[0].ss === s.S.active.items[1].ss));
+    await page.click('.ex [data-a=ssmenu]'); await settle(page); await audit(page, 'superset menu'); await closeTop(page);
+    await page.locator('.ex .cell[data-f=w]').first().click(); for (const k of ['5', '0', 'next', '8', 'next']) await page.click(`.keypad .k[data-k="${k}"]`); await settle(page); await page.click('[data-a=quit]'); await settle(page); await page.click('.sheet [data-id=yes]'); await settle(page, 300); ok('workout is discarded', await store(page, (s) => !s.S.active));
+    await page.locator('#msg button').click(); await settle(page, 300); ok('and can be restored', await store(page, (s) => s.S.active?.items.length === 2));
+  },
+
+  // ---- templates, folders, plans ----
+  async templates({ page }) {
+    await go(page, '/vorlage/neu'); await page.fill('input[name=name]', 'Push Test'); await page.click('[data-a=add]'); await settle(page, 300); await page.fill('.picker .search input', 'schulterdr'); await settle(page); await page.locator('.picker .ex-main').first().click(); await page.click('.picker .sheet-bar [data-a=add]'); await settle(page, 300);
+    await audit(page, 'editor'); await page.click('#topbar [data-a=save]'); await settle(page, 300);
+    const t = await store(page, (s) => s.S.templates.map((x) => [x.name, x.items.length])); ok('template is saved', JSON.stringify(t) === '[["Push Test",1]]', JSON.stringify(t));
+    const id = await store(page, (s) => s.S.templates[0].id); await go(page, `/vorlage/${id}`); await page.fill('input[name=name]', 'Anders'); await go(page, '/'); await page.locator('#msg button').click().catch(() => {}); await settle(page, 300);
+    ok('unsaved changes can be picked up again', (await page.locator('input[name=name]').inputValue().catch(() => '')) === 'Anders');
+    await page.click('#topbar [data-a=save]'); await settle(page, 300); await seed(page); await go(page, '/'); await audit(page, 'home');
+    await page.click('.folder-h[data-a=folder]'); await settle(page); await audit(page, 'folder menu'); await page.click('.menu-row[data-id=sort]'); await settle(page); await audit(page, 'sorting');
+    const names = () => page.locator('.sort-list > *').allInnerTexts(), first = await names(); await page.locator('.sort-list [data-grip]').first().focus(); await page.keyboard.press('ArrowDown'); await settle(page); ok('order can be changed', (await names())[1] === first[0], (await names()).join('/')); await closeTop(page);
+    await page.locator('.tpl[data-id=t2] [data-a=more], .tpl[data-id=t2]').last().click(); await settle(page); if (await page.locator('.preview [data-a=more]').count()) { await page.click('.preview [data-a=more]'); await settle(page); }
+    await audit(page, 'template menu'); await page.click('.menu-row[data-id=copy]'); await settle(page, 300); ok('template is copied', (await store(page, (s) => s.S.templates.length)) === 4);
+  },
+
+  async plans({ page }) {
+    await go(page, '/plaene'); const all = await page.locator('.plan-card').count(); await audit(page, 'plans'); const list = async (i) => { await page.locator('[data-a=days]').nth(i).click(); await settle(page); return (await page.locator('.plan-card b').allInnerTexts()).join(); }; ok('days change the list', (await list(0)) !== (await list(3)) && all > 0);
+    await go(page, `/plan/${PLANS[0].id}`); await page.click('[data-a=take]'); await settle(page, 400); if (await page.locator('dialog[open] .btn.primary').count()) { await page.click('dialog[open] .btn.primary'); await settle(page, 300); }
+    const r = await store(page, (s) => [s.S.folders.length, s.S.templates.length]); ok('plan becomes a folder with templates', r[0] === 1 && r[1] === PLANS[0].list.length, JSON.stringify(r));
+    await go(page, '/'); await audit(page, 'home with a plan'); await page.click('[data-a=start]'); await settle(page, 300); ok('next workout starts', await store(page, (s) => s.S.active?.items.length > 2)); await audit(page, 'planned workout');
+  },
+
+  // ---- library, own exercises, player ----
+  async library({ page }) {
+    await seed(page); await go(page, '/uebungen'); const all = await page.locator('.ex-main').count(); ok('library is full', all > 60, all);
+    await page.fill('.search input', 'pec deck'); await settle(page); ok('search finds other names', (await page.locator('.ex-main').count()) >= 1); await page.fill('.search input', ''); await settle(page);
+    await page.locator('[data-a=part]').first().click(); await settle(page); await audit(page, 'filter'); await closeTop(page);
+    await go(page, '/uebung/bankdruecken-lh'); await page.waitForSelector('.player[data-ready]', { timeout: 25000 }).catch(() => {}); ok('player is ready', await page.locator('.player[data-ready]').count());
+    const px = () => page.evaluate(() => { const c = document.querySelector('.player canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); return [c.width, c.height, !!g && !g.isContextLost()]; }), p = await px(); ok('canvas has a size and a context', p[0] > 300 && p[2], p.join());
+    await audit(page, 'player');
+    for (const t of ['log', 'chart', 'rec', 'how']) { await page.click(`[data-tabs] [data-v=${t}]`); await settle(page, 200); await audit(page, `tab ${t}`); }
+    await page.click('#topbar [data-a=fav]'); ok('favourite is stored', await store(page, (s) => s.pref('bankdruecken-lh').fav)); await page.click('#topbar [data-a=exmenu]'); await settle(page); await audit(page, 'menu'); await page.click('.menu-row[data-id=note]'); await settle(page); await page.fill('dialog [name=v]', 'Sitzhöhe 4'); await page.click('dialog[open] .btn.primary'); await settle(page); ok('pinned note is stored', (await store(page, (s) => s.pref('bankdruecken-lh').note)) === 'Sitzhöhe 4');
+    for (let i = 0; i < 6; i++) await go(page, ['/uebung/kniebeuge-lh', '/uebung/latzug-breit', '/uebung/bankdruecken-lh'][i % 3]); await page.waitForSelector('.player[data-ready]', { timeout: 25000 }).catch(() => {}); ok('player survives many changes', await page.locator('.player[data-ready]').count());
+    await go(page, '/uebungen'); await page.click('[data-a=create]'); await settle(page, 300); await audit(page, 'own exercise'); await page.fill('input[name=name]', 'Kabelzug Spezial'); await page.locator('[data-a=muscle]').first().click(); await page.click('[data-a=save]'); await settle(page, 300);
+    ok('own exercise is saved', await store(page, (s) => [...s.S.customs.values()].some((c) => c.name === 'Kabelzug Spezial')));
+  },
+
+  // ---- history, progress, body ----
+  async history({ page }) {
+    await seed(page); await go(page, '/verlauf'); const n = await page.locator('.wcard').count(); await page.locator('.wcard').first().click(); await settle(page); await audit(page, 'entry');
+    await page.click('#topbar [data-a=menu]'); await settle(page); await audit(page, 'entry menu'); await page.click('.menu-row[data-id=edit]'); await settle(page, 300); await audit(page, 'entry editor'); await page.fill('input[name=name]', 'Umbenannt'); await page.click('#topbar [data-a=save]'); await settle(page, 300);
+    ok('entry is changed', await store(page, (s) => s.S.workouts[0].name === 'Umbenannt')); await page.click('#topbar [data-a=menu]'); await settle(page); await page.click('.menu-row[data-id=tpl]'); await settle(page, 300); if (await page.locator('dialog[open] .btn.primary').count()) { await page.click('dialog[open] .btn.primary'); await settle(page); } ok('entry becomes a template', (await store(page, (s) => s.S.templates.length)) === 3);
+    const id = await store(page, (s) => s.S.workouts[0].id); await go(page, `/verlauf/${id}`); await page.click('#topbar [data-a=menu]'); await settle(page); await page.click('.menu-row[data-id=del]'); await settle(page); if (await page.locator('.sheet [data-id=yes]').count()) await page.click('.sheet [data-id=yes]'); await settle(page, 300); ok('entry is deleted', (await store(page, (s) => s.S.workouts.length)) === 15 && n > 5, n);
+    await go(page, '/fortschritt'); for (const v of ['7', '28', '84']) { await page.click(`[data-a=span][data-v="${v}"]`); await settle(page); await audit(page, `progress ${v}`); } for (const v of ['sets', 'vol', 'n']) { await page.click(`[data-a=metric][data-v=${v}]`); await settle(page); }
+    await go(page, '/koerper'); for (const [w, d] of [['82,4', '2026-12-01'], ['81.9', '2026-12-08']]) { await page.click('[data-a=add]'); await settle(page); await audit(page, 'body sheet'); await page.fill('dialog [name=weight]', w); await page.fill('dialog [name=date]', d).catch(() => {}); await page.click('dialog [data-a=save]'); await settle(page, 300); }
+    ok('weights are stored', JSON.stringify(await store(page, (s) => s.measuresOf('weight').map((m) => m.v ?? m.value))) === '[82.4,81.9]', JSON.stringify(await store(page, (s) => s.S.measures))); await audit(page, 'body with values'); await page.locator('.trend-row[data-a=open]').first().click(); await settle(page, 300); await audit(page, 'body detail');
+  },
+
+  async knowledge({ page }) {
+    await go(page, '/wissen'); await audit(page, 'index'); const src = ARTICLES.find((a) => /^/.test(a.id)); await go(page, `/wissen/${src.id}`); const b = page.locator('sup button[data-a=src]').first();
+    if (await b.count()) { await b.click(); await settle(page, 400); ok('source is shown', await page.locator('details[data-sources][open] .src.hit').count()); } else ok('article has sources', false);
+  },
+
+  // ---- import, backup, restore, wipe ----
+  async data({ page }) {
+    const file = join(tmpdir(), 'kraftlog-test.csv'), choose = async (a, path) => { const f = page.waitForEvent('filechooser'); await page.click(`[data-a=${a}]`); await (await f).setFiles(path); await settle(page, 400); }; writeFileSync(file, CSV);
+    await go(page, '/einstellungen'); await choose('import', file); await audit(page, 'import question'); await page.click('.sheet [data-id=go]'); await settle(page, 600);
+    ok('history is imported', (await store(page, (s) => s.S.workouts.length)) === 16); ok('unknown exercise is created', (await store(page, (s) => [...s.S.customs.values()].map((c) => c.name).join())) === 'Mein Spezialzug (Kabel)');
+    ok('templates are offered', await page.locator('[data-a=make]').count()); await audit(page, 'templates from history'); await page.click('[data-a=make]'); await settle(page, 400); ok('templates are made', (await store(page, (s) => s.S.templates.length)) === 2);
+    await go(page, '/einstellungen'); await choose('import', file); if (await page.locator('.sheet [data-id=go]').count()) await page.click('.sheet [data-id=go]'); await settle(page, 400); ok('a second import adds nothing', (await store(page, (s) => s.S.workouts.length)) === 16); await closeTop(page);
+    await go(page, '/einstellungen'); const get = async (a) => { const d = page.waitForEvent('download'); await page.click(`[data-a=${a}]`); const x = await d; return [x.suggestedFilename(), await x.path()]; };
+    const [bn, bp] = await get('backup'), dump = JSON.parse(readFileSync(bp, 'utf8')); ok('backup file', /kraftlog.*\.json$/i.test(bn) && dump.workouts.length === 16, bn); const copy = join(tmpdir(), 'kraftlog-test.json'); writeFileSync(copy, JSON.stringify(dump));
+    const [cn, cp] = await get('csv'); ok('csv file', /\.csv$/.test(cn) && readFileSync(cp, 'utf8').split('\n').length > 90, cn); await settle(page);
+    await page.click('[data-a=wipe]'); await settle(page); await page.click('.sheet [data-id=yes]'); await settle(page); await page.fill('dialog[open] [name=v]', 'LÖSCHEN'); await page.click('dialog[open] .btn.primary'); await settle(page, 700); await up(page); ok('everything is deleted', await store(page, (s) => !s.S.workouts.length && !s.S.templates.length));
+    await go(page, '/einstellungen'); await choose('restore', copy); await settle(page, 700); await up(page); ok('backup is restored', await store(page, (s) => s.S.workouts.length === 16 && s.S.templates.length === 2));
+    await go(page, '/einstellungen'); await choose('restore', file); ok('a wrong file is refused', await store(page, (s) => s.S.workouts.length === 16)); await closeTop(page);
+    await page.reload(); await up(page); ok('data survives a reload', (await store(page, (s) => s.S.workouts.length)) === 16);
+    for (const a of ['goal', 'autoRest', 'warm', 'sound', 'awake', 'hints', 'effort', 'plate']) { await go(page, '/einstellungen'); const el = page.locator(`[data-a=${a}]`).last(); if (!(await el.count())) { ok(`setting ${a}`, false); continue; } await el.click(); await settle(page); if (await page.locator('dialog[open]').count()) { await audit(page, `setting ${a}`); await closeTop(page); } }
+  },
+};
+
+/** The app is running. */
+const up = (page) => page.waitForFunction(() => document.documentElement.classList.contains('up') && document.querySelector('#app .page'), null, { timeout: 15000 }).then(() => settle(page), () => ok('app starts', false));
+/** Closes the topmost sheet with Escape, like the close button does. */
+async function closeTop(page) { if (await page.locator('dialog[open]').count()) { await page.keyboard.press('Escape'); await settle(page, 250); } }
+/** Drags an element sideways by a share of its width, with touch pointer events. */
+const swipe = (page, loc, share) => loc.evaluate(async (el, s) => {
+  const r = el.getBoundingClientRect(), y = r.top + r.height / 2, x = s < 0 ? r.right - 60 : r.left + 60, at = document.elementFromPoint(x, y) || el, fire = (t, n, tgt = at) => tgt.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, pointerType: 'touch', isPrimary: true, clientX: x + r.width * s * n, clientY: y, button: 0, buttons: t === 'pointerup' ? 0 : 1 }));
+  fire('pointerdown', 0); for (let i = 1; i <= 10; i++) { fire('pointermove', i / 10); await new Promise((f) => requestAnimationFrame(f)); } fire('pointerup', 1);
+}, share);
+
+async function open(browser, device, init) {
+  const ctx = await browser.newContext({ ...device, locale: 'de-DE', timezoneId: 'Europe/Berlin', acceptDownloads: true }), errors = [];
+  await ctx.addInitScript(() => { Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true }); Object.defineProperty(navigator, 'share', { value: undefined, configurable: true }); });
+  if (init) await ctx.addInitScript(init);
+  const page = await ctx.newPage(); page.setDefaultTimeout(8000);
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => m.type() === 'error' && !/GPU stall|GL Driver|WebGL/.test(m.text()) && errors.push(`console: ${m.text()} ${m.location().url || ''}`));
+  await page.goto(srv.url); await up(page);
+  return { ctx, page, errors };
+}
+
+/** Offline start and update of the service worker. It only runs on localhost when the window asks for it. */
+async function worker(browser, device) {
+  state.bump = false;
+  const { ctx, page, errors } = await open(browser, device, () => { window.name = 'sw'; });
+  ok('service worker is ready', await page.evaluate(() => Promise.race([navigator.serviceWorker.ready.then(() => true), new Promise((r) => setTimeout(() => r(false), 60000))])));
+  await page.reload(); await up(page); ok('page is controlled', await page.evaluate(() => !!navigator.serviceWorker.controller));
+  await ctx.setOffline(true); await page.reload(); await up(page); await go(page, '/uebung/kniebeuge-lh'); await page.waitForSelector('.player[data-ready]', { timeout: 25000 }).catch(() => {}); ok('starts and animates offline', await page.locator('.player[data-ready]').count()); await go(page, `/wissen/${ARTICLES[0].id}`); ok('article opens offline', (await page.locator('#app .page').innerText()).length > 400); await ctx.setOffline(false);
+  const version = () => page.evaluate(() => import('./js/version.js').then((m) => m.APP_VERSION)), old = await version(); await go(page, '/'); await page.waitForTimeout(5200); state.bump = true;
+  await page.evaluate(() => navigator.serviceWorker.getRegistration().then((r) => r.update())); await page.waitForFunction(() => /Neue Version/.test(document.querySelector('#msg')?.textContent || ''), null, { timeout: 60000 }).catch(() => {}); ok('update is offered', /Neue Version/.test(await toast(page)));
+  await page.locator('#msg button').click().catch(() => {}); await page.waitForTimeout(1500); await up(page); ok('update is installed', (await version()) !== old, old); state.bump = false; ok('no errors', !errors.length, errors.join(' | ')); await ctx.close();
+}
+
+const DEVICE = { ...devices['iPhone 13'], defaultBrowserType: undefined };
+for (const [name, type, opts] of [['chrome', chromium, { args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }], ['webkit', webkit, {}]]) {
+  if (args.only && args.only !== name) continue;
+  engine = name; const browser = await type.launch(opts);
+  for (const [key, fn] of Object.entries({ ...SECTIONS, small: null, worker: null })) {
+    if (args.part && args.part !== key) continue;
+    section = key; const t = Date.now();
+    try {
+      if (key === 'worker') await worker(browser, DEVICE);
+      else {
+        const { ctx, page, errors } = await open(browser, key === 'small' ? { ...DEVICE, viewport: { width: 320, height: 568 } } : DEVICE);
+        try { await (fn || SECTIONS.screens)({ page, ctx }); } finally { if (args.shots) await page.screenshot({ path: join(args.shots, `${engine}-${key}-end.png`) }).catch(() => {}); ok('no errors', !errors.length, [...new Set(errors)].slice(0, 6).join(' | ')); await ctx.close(); }
+      }
+    } catch (e) { ok('runs through', false, e.message.split('\n').slice(0, 6).join(' ')); }
+    console.log(`${name} ${key} ${((Date.now() - t) / 1000).toFixed(0)} s`);
+  }
+  await browser.close();
+}
+srv.close();
+const bad = results.filter((x) => !x).length;
+console.log(`${results.length} checks, ${bad ? `${bad} failed` : 'all fine'}`);
+process.exit(bad ? 1 : 0);
