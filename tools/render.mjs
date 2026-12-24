@@ -2,7 +2,7 @@
 //   node tools/render.mjs ex <out.png> <exercise-id> [...]                key phases in 2 views per exercise
 //   node tools/render.mjs sheet <out.png> <group> '["family",{...}]' [...]   same, for families that are not mapped yet
 //   options: --yaw=120 fixed camera for all cells, --big two cells per row for a close look
-//   node tools/render.mjs thumbs [id ...]                                        img/ex/<id>.webp
+//   node tools/render.mjs thumbs [id ...]                                        shots/thumbs/<id>.webp, input for tools/build.mjs sprites
 import { chromium } from 'playwright';
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { serve, ROOT } from './serve.mjs';
@@ -65,7 +65,7 @@ if (mode === 'sheet' || mode === 'ex') {
   }, { list, mode, yawOpt, big });
   save(out, url);
 } else if (mode === 'thumbs') {
-  mkdirSync(ROOT + 'img/ex', { recursive: true });
+  mkdirSync(ROOT + 'shots/thumbs', { recursive: true });
   const ids = await p.evaluate(async (want) => { const m = await import('/data/exercises.js'); window.EX = m; return m.EXERCISES.map((e) => e.id).filter((i) => !want.length || want.includes(i)); }, rest);
   await p.evaluate(() => { window.S = window.shooter(336, 336); });
   for (const id of ids) {
@@ -75,7 +75,7 @@ if (mode === 'sheet' || mode === 'ex') {
       const c = document.createElement('canvas'); c.width = c.height = 168; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(window.S.canvas, 0, 0, 168, 168);
       return c.toDataURL('image/webp', 0.8);
     }, id);
-    save(`${ROOT}img/ex/${id}.webp`, url);
+    save(`${ROOT}shots/thumbs/${id}.webp`, url);
   }
   console.log(ids.length + ' previews');
 }

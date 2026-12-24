@@ -203,7 +203,7 @@ function skullcrusher({ gear = 'ez' } = {}) {
 /** Kickback with the left arm. Dumbbell: right hand and knee on a bench. cable: standing bent over in front of a low pulley. */
 function kickback({ cable = false } = {}) {
   const lean = cable ? 62 : 80, body = cable
-    ? { pelvis: { p: [0, 0.875, -0.2], r: [lean, 0, 0] }, neck: [-24, 0, 0], legL: { foot: [0.12, 0, -0.14], yaw: 8 }, legR: { foot: [0.13, 0, 0.14], yaw: 10 },
+    ? { pelvis: { p: [0, 0.866, -0.2], r: [lean, 0, 0] }, neck: [-24, 0, 0], legL: { foot: [0.12, 0, -0.14], yaw: 8 }, legR: { foot: [0.13, 0, 0.14], yaw: 10 },
       armR: { palm: [0.135, 0.575, 0.23], fingers: [-0.1, -0.75, 0.6], thumb: [-1, 0, 0.1], pole: [1, 0.2, -0.4] }, handR: 'open' }
     : { pelvis: { p: [0, 0.92, -0.1], r: [lean, 0, 0] }, neck: [-22, 0, 0], legL: { foot: [0.19, 0, -0.16], yaw: 10 }, legR: { el: lean, az: 0, rot: 0, knee: 90, ankle: 62 },
       armR: { palm: [0.15, 0.455, 0.4], fingers: [0.1, 0, 1], thumb: [-1, 0, 0.1], pole: [0.8, 0, -0.6] }, handR: 'open' };
@@ -338,7 +338,7 @@ function dips({ assisted = false } = {}) {
 /** Dips with the hands on a bench behind the hips, heels on the floor. */
 function benchDips() {
   const y = 0.45, hand = { palm: [0.22, y + 0.004, -0.02], fingers: [0, -0.3, 1], thumb: [-1, 0, 0] };
-  const pose = (S, z, lean, arms) => ({ pelvis: { p: hipFor(S, z, lean), r: [lean, 0, 0] }, neck: [-lean * 0.5, 0, 0], legs: { foot: [0.11, 0.035, 0.86], yaw: 8, pitch: -32, pole: [0.1, 1, 0.2] }, arms: { ...hand, ...arms }, hands: 'open' });
+  const pose = (S, z, lean, arms) => ({ pelvis: { p: hipFor(S, z, lean), r: [lean, 0, 0] }, neck: [-lean * 0.5, 0, 0], legs: { foot: [0.11, 0.035, 0.838], yaw: 8, pitch: -32, pole: [0.1, 1, 0.2] }, arms: { ...hand, ...arms }, hands: 'open' });
   return {
     view: { yaw: 58, pitch: 10, pad: 0.17, alt: 105 },
     poses: { a: pose(y + 0.575, 0.03, -2, { pole: [0.3, 0, -1], shrug: -4 }), b: pose(y + 0.31, 0.09, 2, { pole: [0.2, 0, -1], shrug: 6 }) },
@@ -349,7 +349,7 @@ function benchDips() {
 
 /** Push-up with the hands close together under the breastbone, thumbs and index fingers form a diamond. */
 function diamondPushup() {
-  const at = (h) => { const p = plank(h), k = 1.338; p.pelvis.p[2] += Math.sqrt(k * k - (h - 0.125) ** 2) - Math.sqrt(k * k - 0.5 ** 2); return p; }; // toes stay in place
+  const at = (h) => { const p = plank(h), k = 1.338; p.pelvis.p[1] += 0.01; p.pelvis.p[2] += Math.sqrt(k * k - (h - 0.125) ** 2) - Math.sqrt(k * k - 0.5 ** 2); return p; }; // toes stay in place
   const hand = { palm: [0.075, 0.012, -0.07], fingers: [-0.45, 0, 1], thumb: [-1, 0, -0.45] };
   return {
     view: { yaw: 52, pitch: 13, pad: 0.15, alt: 100 },

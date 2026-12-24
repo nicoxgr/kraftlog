@@ -11,7 +11,7 @@ export const TYPES = {
   top: { name: 'Top-Satz', tag: 'T', count: 1, info: 'Der schwerste Satz des Tages.' },
   bo: { name: 'Back-off-Satz', tag: 'B', count: 1, info: 'Nach dem Top-Satz mit 10 bis 15 % weniger.' },
   rp: { name: 'Rest-Pause', tag: 'RP', count: 1, mini: true, rest: 20, info: 'Nach dem Satz 15 bis 20 s Pause, dann Mini-Sätze.' },
-  my: { name: 'Myo-Reps', tag: 'MR', count: 1, mini: true, rest: 10, info: 'Aktivierungssatz, danach Mini-Sätze mit 3 bis 5 Wdh.' },
+  my: { name: 'Myo-Reps', tag: 'MR', count: 1, mini: true, rest: 15, info: 'Aktivierungssatz, danach Mini-Sätze mit 3 bis 5 Wdh.' },
   cl: { name: 'Cluster', tag: 'CL', count: 1, mini: true, rest: 20, info: 'Schwere Blöcke mit kurzen Pausen im Satz.' },
   am: { name: 'AMRAP', tag: 'A', count: 1, info: 'So viele saubere Wiederholungen wie möglich.' },
   lp: { name: 'Lengthened Partials', tag: 'LP', count: 1, info: 'Teilwiederholungen in der gedehnten Position.' },

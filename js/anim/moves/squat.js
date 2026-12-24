@@ -336,7 +336,7 @@ function pendulumSquat({ w = 0.15, yaw = 14, turn = 30, lean = 24 } = {}) {
 /** Belt squat: the weight hangs from a hip belt on a lever that swings in the gap between two foot boards. */
 function beltSquat({ w = 0.2, yaw = 20, depth = 0.42, lean = 30 } = {}) {
   const h = 0.3, rope = 0.36, P = [0.52, 0.95]; // board height, chain length, lever axle [y, z]
-  const legs = { foot: [w, h, 0], yaw }, arms = { grip: [0.3, 1.2, 0.36], thumb: [0, 0, 1], pole: [0.7, -0.6, -0.8] };
+  const legs = { foot: [w, h, 0], yaw }, arms = { grip: [0.3, 1.2, 0.34], thumb: [0, 0, 1], pole: [0.7, -0.6, -0.8] };
   const belt = (rig) => rig.at('pelvis', [0, 0.03, 0.15]);
   let arm;
   return {
