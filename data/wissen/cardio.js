@@ -2,13 +2,13 @@ export default {
   id: 'cardio',
   title: 'Cardio und Muskelaufbau',
   group: 'regeneration',
-  summary: 'Cardio kostet dich bei vernünftiger Planung kaum Muskelmasse. Für Herz und Lebenserwartung ist es eine der besten Ergänzungen zum Krafttraining.',
+  summary: 'Cardio kostet dich bei vernünftiger Planung kaum Muskelmasse. Für Herz und Gesundheit ist es eine sinnvolle Ergänzung zum Krafttraining.',
   evidence: 'stark',
   evidenceNote: 'Mehrere Meta-Analysen finden keinen Nachteil für die Muskelgröße, zu weit fortgeschrittenen Kraftsportlern gibt es aber wenig Daten.',
   takeaways: [
     'Über 43 Studien hinweg bremste zusätzliches Ausdauertraining weder Muskelwachstum noch Maximalkraft.',
-    'Auf Faserebene zeigt sich ein kleiner Nachteil. Er war bei Laufen deutlicher als beim Radfahren.',
-    'Trainierte verloren Kraftzuwachs im Bein nur, wenn Kraft und Cardio in derselben Einheit lagen.',
+    'Auf Faserebene zeigt sich ein kleiner Nachteil. Er war beim Laufen deutlicher als beim Radfahren.',
+    'In einer Meta-Analyse bremste Cardio die Beinkraft Trainierter nur, wenn beides in derselben Einheit lag.',
     '7.000 statt 2.000 Schritte am Tag gingen mit 47 % geringerem Sterberisiko einher.',
     'Die WHO empfiehlt 150–300 Minuten moderate oder 75–150 Minuten intensive Ausdauer pro Woche.'
   ],
@@ -24,15 +24,15 @@ export default {
     {
       h: 'Was für Trainierte gilt',
       body: [
-        { p: 'Mit mehr Trainingserfahrung wird die Planung wichtiger. Bei Trainierten stieg die Maximalkraft in Kniebeuge und Beinpresse mit Cardio weniger. Bei Untrainierten gab es keinen Nachteil [4].' },
-        { p: 'Der Nachteil trat nur auf, wenn beides in derselben Einheit stattfand. An getrennten Terminen war kein klarer Effekt mehr zu sehen [4].' },
+        { p: 'Mit mehr Trainingserfahrung könnte die Planung wichtiger werden. Bei Trainierten stieg die Maximalkraft in Kniebeuge und Beinpresse mit Cardio weniger. Bei Untrainierten gab es keinen Nachteil, bei mäßig Trainierten keinen gesicherten [4].' },
+        { p: 'Der Nachteil bei Trainierten trat nur auf, wenn beides in derselben Einheit stattfand. An getrennten Terminen war kein klarer Effekt mehr zu sehen [4].' },
         { p: 'Eine andere Meta-Analyse fand eine kleine Bremse bei der Beinkraft von Männern, nicht aber bei Frauen. Trainierte und Untrainierte unterschieden sich dort nicht. Für Muskelwachstum reichten die Daten nicht [5]. Die Studienlage ist an dieser Stelle also widersprüchlich.' }
       ]
     },
     {
       h: 'Reihenfolge und Art',
       body: [
-        { p: 'Erst Gewichte, dann Cardio. Diese Reihenfolge brachte in einer Meta-Analyse 6,91 Prozentpunkte mehr Zuwachs bei der Beinkraft. Für das Muskelwachstum war die Reihenfolge egal [6].' },
+        { p: 'Erst Gewichte, dann Cardio. Diese Reihenfolge brachte in einer Meta-Analyse 6,91 Prozentpunkte mehr Zuwachs bei der Beinkraft. Beim Muskelwachstum zeigte sich kein Unterschied [6].' },
         { table: {
           head: ['Lösung', 'Bewertung', 'Grund'],
           rows: [
@@ -51,7 +51,7 @@ export default {
       body: [
         { p: 'Eine große Auswertung von 2025 verglich 7.000 mit 2.000 Schritten am Tag. Mehr Schritte gingen mit 47 % geringerem Sterberisiko einher. Neue Herz-Kreislauf-Erkrankungen waren um 25 % seltener [7].' },
         { p: 'Der Nutzen steigt nicht endlos im gleichen Tempo. Bei mehreren Zielgrößen flachte die Kurve ab etwa 5.000–7.000 Schritten ab [7]. 10.000 Schritte sind also kein magischer Wert.' },
-        { p: 'Das sind Beobachtungsdaten. Gesündere Menschen gehen oft auch mehr. Ein Teil des Zusammenhangs kann daher kommen.' },
+        { p: 'Das sind Beobachtungsdaten, die Schritte wurden dabei per Gerät gemessen. Gesündere Menschen gehen oft auch mehr. Ein Teil des Zusammenhangs kann daran liegen.' },
         { tip: 'In der Diät sind Schritte praktisch: Du verbrauchst mehr Energie, ohne deine Beine für die nächste Einheit stark zu ermüden.' }
       ]
     },
@@ -59,7 +59,7 @@ export default {
       h: 'Herzgesundheit',
       body: [
         { p: 'Krafttraining allein ist schon gut: In Kohortenstudien ging es mit 10–17 % geringerem Risiko für Tod und mehrere schwere Krankheiten einher. Die stärkste Senkung lag bei etwa 30–60 Minuten pro Woche. Ob viel mehr noch zusätzlich nützt, ist unklar [8].' },
-        { p: 'Ausdauer ist ein eigener Schutzfaktor. Menschen mit hoher Ausdauerfitness hatten ein 53 % geringeres Sterberisiko als Menschen mit niedriger Fitness [9]. Auch das ist ein Zusammenhang aus Beobachtungsstudien.' },
+        { p: 'Auch eine gute Ausdauer geht mit einem längeren Leben einher. Menschen mit hoher Ausdauerfitness hatten ein 53 % geringeres Sterberisiko als Menschen mit niedriger Fitness [9]. Das ist ebenfalls ein Zusammenhang aus Beobachtungsstudien und kein Beweis für die Ursache.' },
         { p: 'Die WHO empfiehlt Erwachsenen 150–300 Minuten moderate oder 75–150 Minuten intensive Ausdaueraktivität pro Woche. Muskeltraining kommt dazu [10].' },
         { warn: 'Brustschmerz, Ohnmacht oder ungewohnte Atemnot beim Training gehören sofort ärztlich abgeklärt.' }
       ]

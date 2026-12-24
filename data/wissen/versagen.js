@@ -2,12 +2,12 @@ export default {
   id: 'versagen',
   title: 'Muskelversagen und RIR',
   group: 'intensitaet',
-  summary: 'Für Muskelaufbau zählt, dass deine Sätze nah am Versagen enden. Ganz bis zum Versagen musst du meist nicht gehen, und für Maximalkraft bringt es keinen erkennbaren Vorteil.',
+  summary: 'Für Muskelaufbau lohnt es sich wahrscheinlich, Sätze nah am Versagen zu beenden. Ganz bis zum Versagen musst du meist nicht gehen, und für Maximalkraft bringt es keinen erkennbaren Vorteil.',
   evidence: 'gemischt',
-  evidenceNote: 'Mehrere Meta-Analysen liegen vor, aber die Effekte sind klein, die Definitionen von Versagen uneinheitlich und die RIR-Werte in der wichtigsten Analyse nur geschätzt.',
+  evidenceNote: 'Mehrere Meta-Analysen und ein Positionspapier liegen vor, aber die Effekte sind klein, die Definitionen von Versagen uneinheitlich und die RIR-Werte in der wichtigsten Analyse nur geschätzt.',
   takeaways: [
-    'Je näher am Versagen, desto mehr Muskelaufbau. Das ist der Trend, die genaue Kurve ist unklar [1].',
-    'Versagen gegen Nicht-Versagen: Der Unterschied beim Muskelaufbau ist klein bis nicht nachweisbar [2][3][4].',
+    'Näher am Versagen wächst der Muskel im Trend etwas mehr. Die genaue Kurve ist unklar [1].',
+    'Versagen gegen Nicht-Versagen: Der Unterschied beim Muskelaufbau ist klein bis nicht nachweisbar [2][3][4][11].',
     'Bei Trainierten wuchs der Quadrizeps in 8 Wochen mit 1–2 RIR so stark wie bis zum Versagen [5].',
     'Für Kraft spielt die Nähe zum Versagen kaum eine Rolle [1].',
     'Im Schnitt unterschätzt man die restlichen Wiederholungen um etwa 1 [8].'
@@ -32,8 +32,9 @@ export default {
       body: [
         { p: 'Robinson und Kollegen werteten die Nähe zum Versagen als fließende Größe aus. Der Muskelzuwachs stieg, je näher die Sätze am Versagen endeten [1]. Die Autoren schätzten die RIR-Werte aber nachträglich aus den Studienbeschreibungen und nennen ihre Analyse selbst explorativ [1].' },
         { p: 'Der direkte Vergleich fällt nüchterner aus. Refalo und Kollegen fanden über alle Definitionen von Versagen einen trivialen Vorteil (Effektstärke 0,19). Bei echtem momentanem Versagen war er nicht mehr nachweisbar (0,12, 95-%-Intervall −0,13 bis 0,37) [2].' },
-        { p: 'Grgic und Kollegen fanden insgesamt keinen signifikanten Unterschied. In der Untergruppe der Trainierten lag das Versagen leicht vorn (Effektstärke 0,15) [3]. Eine Meta-Analyse von 2026 mit 20 Studien und 556 Teilnehmenden sah beim Muskelaufbau ebenfalls keinen signifikanten Unterschied [4].' },
-        { tip: 'Beides passt zusammen: Nähe zum Versagen hilft wahrscheinlich, aber der Schritt von 1–2 RIR auf 0 RIR bringt wenig. Das ist eine Deutung der Daten, kein bewiesener Schwellenwert.' }
+        { p: 'Grgic und Kollegen fanden insgesamt keinen signifikanten Unterschied. In der Untergruppe der Trainierten lag das Versagen leicht vorn (Effektstärke 0,15) [3]. Eine Meta-Analyse von 2026 mit 20 Studien und 556 Teilnehmenden sah beim Muskelaufbau ebenfalls keinen signifikanten Unterschied. Der Schätzwert lag leicht auf der Seite des Versagens (0,15, 95-%-Intervall −0,09 bis 0,39) [4].' },
+        { p: 'Das Positionspapier des American College of Sports Medicine (ACSM) von 2026 wertete 137 Übersichtsarbeiten aus. Sein Fazit: Versagen ist für Kraft und Muskelaufbau nicht nötig. Als ausreichende Anstrengung nennt es zum Beispiel 2–3 RIR, einen exakten Zielwert gibt die Datenlage aber nicht her [11].' },
+        { tip: 'Beides passt zusammen: Nähe zum Versagen hilft wahrscheinlich, aber der Schritt von 1–2 RIR auf 0 RIR bringt vermutlich wenig. Das ist eine Deutung der Daten, kein bewiesener Schwellenwert.' }
       ]
     },
     {
@@ -68,7 +69,7 @@ export default {
           ['Beinpresse, Maschinen', '0–2', 'Letzter Satz'],
           ['Curls, Seitheben, Kabel', '0–1', 'Gut möglich']
         ] } },
-        { p: 'Zur Einordnung: In US-Notaufnahmen entstanden 65,5 % der Verletzungen im Krafttraining durch herabfallende Gewichte, und 90,4 % passierten mit freien Gewichten [10]. Die Daten stammen von 1990 bis 2007 und sagen nicht, wie oft Versagen die Ursache war.' },
+        { p: 'Zur Einordnung: In US-Notaufnahmen gingen 65,5 % der behandelten Verletzungen aus dem Krafttraining auf herabfallende Gewichte zurück, und 90,4 % passierten mit freien Gewichten [10]. Die Daten stammen von 1990 bis 2007 und sagen nicht, wie oft Versagen die Ursache war.' },
         { warn: 'Drücke nie allein ohne Sicherungsablagen oder Spotter bis zum Versagen. Lass beim Bankdrücken ohne Sicherung die Verschlüsse weg, damit du die Scheiben notfalls abkippen kannst.' }
       ]
     },
@@ -77,11 +78,11 @@ export default {
       body: [
         { p: 'Eine Meta-Analyse mit 414 Teilnehmenden zeigt: Menschen sagen im Schnitt 0,95 Wiederholungen zu wenig voraus. Du hast also oft eine mehr im Tank, als du denkst. Die Ergebnisse streuten stark [8].' },
         { ul: [
-          'Näher am Versagen wird die Schätzung etwas genauer [8].',
+          'Näher am Versagen wird die Schätzung tendenziell etwas genauer [8].',
           'Bei Sätzen mit mehr als 12 Wiederholungen wird sie deutlich schlechter [8].',
           'Trainingserfahrung machte in der Auswertung keinen erkennbaren Unterschied [8].'
         ] },
-        { p: 'Bei Trainierten im Bankdrücken lag der absolute Fehler für 1 und 3 RIR im Schnitt nur bei 0,65 Wiederholungen [9]. In diesem Bereich kannst du die RIR also gut zur Steuerung nutzen.' }
+        { p: 'Bei Trainierten im Bankdrücken lag der absolute Fehler für 1 und 3 RIR im Schnitt nur bei 0,65 Wiederholungen [9]. Bei dieser Übung und in diesem Bereich taugt die RIR also gut zur Steuerung.' }
       ]
     }
   ],
@@ -108,6 +109,7 @@ export default {
     { n: 7, authors: 'Refalo MC, Helms ER, Hamilton DL, Fyfe JJ', year: 2023, title: 'Influence of Resistance Training Proximity-to-Failure, Determined by Repetitions-in-Reserve, on Neuromuscular Fatigue in Resistance-Trained Males and Females', journal: 'Sports Medicine - Open', doi: '10.1186/s40798-023-00554-y', type: 'RCT', finding: 'Je näher am Versagen, desto größer die akute Ermüdung, nach 48 Stunden waren die Unterschiede verschwunden (24 Trainierte, Crossover).' },
     { n: 8, authors: 'Halperin I, Malleron T, Har-Nir I, Androulakis-Korakakis P, Wolf M, Fisher J, Steele J', year: 2022, title: 'Accuracy in Predicting Repetitions to Task Failure in Resistance Exercise: A Scoping Review and Exploratory Meta-analysis', journal: 'Sports Medicine', doi: '10.1007/s40279-021-01559-x', type: 'Meta-Analyse', finding: 'Teilnehmende unterschätzten die verbleibenden Wiederholungen im Schnitt um 0,95, unabhängig von ihrer Trainingserfahrung.' },
     { n: 9, authors: 'Refalo MC, Remmert JF, Pelland JC, Robinson ZP, Zourdos MC, Hamilton DL, Fyfe JJ, Helms ER', year: 2024, title: 'Accuracy of Intraset Repetitions-in-Reserve Predictions During the Bench Press Exercise in Resistance-Trained Male and Female Subjects', journal: 'Journal of Strength and Conditioning Research', doi: '10.1519/JSC.0000000000004653', type: 'Beobachtungsstudie', finding: '24 Trainierte schätzten 1 und 3 RIR beim Bankdrücken mit einem mittleren absoluten Fehler von 0,65 Wiederholungen.' },
-    { n: 10, authors: 'Kerr ZY, Collins CL, Comstock RD', year: 2010, title: 'Epidemiology of weight training-related injuries presenting to United States emergency departments, 1990 to 2007', journal: 'American Journal of Sports Medicine', doi: '10.1177/0363546509351560', type: 'Beobachtungsstudie', finding: 'Der häufigste Verletzungsmechanismus waren herabfallende Gewichte (65,5 %), 90,4 % der Verletzungen geschahen mit freien Gewichten.' }
+    { n: 10, authors: 'Kerr ZY, Collins CL, Comstock RD', year: 2010, title: 'Epidemiology of weight training-related injuries presenting to United States emergency departments, 1990 to 2007', journal: 'American Journal of Sports Medicine', doi: '10.1177/0363546509351560', type: 'Beobachtungsstudie', finding: 'Der häufigste Verletzungsmechanismus waren herabfallende Gewichte (65,5 %), 90,4 % der Verletzungen geschahen mit freien Gewichten.' },
+    { n: 11, authors: 'Currier BS, D\'Souza AC, Singh MAF, Lowisz CV, Rawson ES, Schoenfeld BJ, et al.', year: 2026, title: 'American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews', journal: 'Medicine & Science in Sports & Exercise', doi: '10.1249/MSS.0000000000003897', type: 'Positionspapier', finding: 'Auf Basis von 137 Reviews bringt Training bis zum Versagen keinen konsistenten Vorteil für Kraft oder Muskelaufbau.' }
   ]
 };

@@ -1,0 +1,95 @@
+// The running workout: start and end, rest timer, sound, screen lock. All times are timestamps,
+// so the timer is right again after iOS has frozen the app.
+
+import { S, setActive, saveActive, saveWorkout, emit, on } from './store.js';
+import { finished } from './session.js';
+
+export const elapsed = (w = S.active) => (w ? Date.now() - w.start : 0);
+
+export function start(w) { setActive(w); awake(); unlockAudio(); }
+/** Saves the finished workout and returns it. */
+export function finish() {
+  const w = finished(S.active);
+  saveWorkout(w);
+  setActive(null); release();
+  return w;
+}
+export function discard() { setActive(null); release(); }
+
+// ---------- Rest ----------
+/** kind: 'set' between sets, 'mini' inside rest-pause sets, 'count' for a running stopwatch */
+export function startRest(sec, at, kind = 'set') {
+  if (!S.active || !(sec > 0)) return;
+  const now = Date.now();
+  S.active.rest = { ...at, kind, start: now, until: now + sec * 1000 };
+  saveActive(); emit('rest'); schedule();
+}
+export function shiftRest(sec) {
+  const r = S.active?.rest;
+  if (!r) return;
+  r.until = Math.max(Date.now(), r.until + sec * 1000);
+  saveActive(); emit('rest');
+}
+export function stopRest() { if (!S.active?.rest) return; delete S.active.rest; saveActive(); emit('rest'); }
+/** { left, total, part } or null */
+export function restNow() {
+  const r = S.active?.rest;
+  if (!r) return null;
+  const total = r.until - r.start, left = r.until - Date.now();
+  return { ...r, left: Math.max(0, left / 1000), total: total / 1000, part: Math.max(0, Math.min(1, left / total)) };
+}
+
+let ticker = null, lastBeep = 0;
+function schedule() {
+  if (ticker || !S.active) return;
+  ticker = setInterval(tick, 250);
+}
+function tick() {
+  if (!S.active) { clearInterval(ticker); ticker = null; return; }
+  const r = S.active.rest;
+  if (r) {
+    const left = r.until - Date.now();
+    if (left <= 0) {
+      // finished while the app was in the background: no late beep
+      if (left > -2500) { beep(r.kind === 'mini' ? [880] : [880, 880, 1320]); navigator.vibrate?.([180, 90, 180]); }
+      delete S.active.rest; saveActive(); emit('rest', { over: true });
+    } else if (left <= 3100 && r.kind !== 'mini') {
+      const s = Math.ceil(left / 1000);
+      if (s !== lastBeep && s > 0) { lastBeep = s; beep([520], 0.06); }
+    } else lastBeep = 0;
+  }
+  emit('tick');
+}
+on('active', schedule);
+export const resume = () => { if (S.active) { schedule(); awake(); } };
+
+// ---------- Sound ----------
+let ctx = null;
+/** Must run inside a tap once, before that iOS keeps the audio context silent. */
+export function unlockAudio() {
+  if (!S.settings.sound) return;
+  try {
+    if (navigator.audioSession) navigator.audioSession.type = 'ambient'; // keeps music playing
+    ctx ||= new (globalThis.AudioContext || globalThis.webkitAudioContext)();
+    if (ctx.state !== 'running') ctx.resume();
+  } catch { ctx = null; }
+}
+export function beep(notes = [880], len = 0.16) {
+  if (!S.settings.sound || !ctx) return;
+  if (ctx.state !== 'running') { ctx.resume().catch(() => {}); if (ctx.state !== 'running') return; }
+  notes.forEach((f, i) => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + i * (len + 0.06);
+    o.frequency.value = f; o.type = 'triangle';
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + len + 0.02);
+  });
+}
+
+// ---------- Screen ----------
+let lock = null;
+export async function awake() {
+  if (!S.settings.awake || !S.active || lock || document.visibilityState !== 'visible') return;
+  try { lock = await navigator.wakeLock?.request('screen'); lock?.addEventListener('release', () => { lock = null; }); } catch { lock = null; }
+}
+export function release() { lock?.release().catch(() => {}); lock = null; }
+if (globalThis.document) document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { awake(); if (S.active) tick(); } });

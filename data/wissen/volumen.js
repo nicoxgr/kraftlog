@@ -17,8 +17,9 @@ export default {
       h: 'Was mehr Sätze bringen',
       body: [
         { p: 'Volumen meint hier die Zahl der harten Sätze pro Muskel und Woche. Eine Meta-Analyse aus 15 Studien fand pro zusätzlichem Wochensatz im Schnitt 0,37 Prozentpunkte mehr Zuwachs [1].' },
-        { p: 'Die bislang größte Auswertung umfasst für Volumen und Muskelwachstum 35 Studien mit 1.032 Personen. Sie bestätigt den Trend: Das Wachstum steigt mit dem Volumen, aber mit abnehmendem Ertrag [2]. Bei durchschnittlich 12,25 Wochensätzen brachte ein weiterer Satz noch etwa 0,24 % Muskelgröße [2].' },
-        { p: 'Für Maximalkraft flacht die Kurve viel früher ab als für Muskelwachstum [2]. Hohes Volumen ist also vor allem ein Werkzeug für mehr Masse.' }
+        { p: 'Eine besonders umfangreiche Auswertung umfasst für Volumen und Muskelwachstum 35 Studien mit 1.032 Personen. Sie bestätigt den Trend: Das Wachstum steigt mit dem Volumen, aber mit abnehmendem Ertrag [2]. Bei durchschnittlich 12,25 Wochensätzen brachte ein weiterer Satz noch etwa 0,24 % Muskelgröße [2].' },
+        { p: 'Für Maximalkraft flacht die Kurve viel früher ab als für Muskelwachstum [2]. Hohes Volumen ist also vor allem ein Werkzeug für mehr Masse.' },
+        { p: 'Auch das Positionspapier des American College of Sports Medicine von 2026 stützt den Zusammenhang. Es wertete 137 systematische Reviews aus und fand mehr Muskelwachstum bei höheren Volumina ab 10 Sätzen pro Woche [11].' }
       ]
     },
     {
@@ -37,6 +38,7 @@ export default {
           ]
         } },
         { p: 'Die Stufen stammen aus der frei zugänglichen Preprint-Fassung der Arbeit. Sie sind Modellwerte und keine scharfen Grenzen. Nur wenige Studien haben mehr als etwa 25 Wochensätze untersucht [2].' },
+        { p: 'Eine Studie von 2026 testete bei 27 trainierten Sportlern sehr hohe Volumina bis etwa 60 Wochensätze. Das 1,5-Fache an Sätzen brachte in sieben Wochen kein messbar größeres Muskelwachstum [12].' },
         { p: 'Eine Meta-Analyse nur mit trainierten jungen Männern nennt 12–20 Wochensätze als sinnvollen Standard. Mehr als 20 Sätze brachten dort bei Quadrizeps und Bizeps keinen klaren Vorteil, beim Trizeps schon [4]. Die Zahlenbasis ist mit sechs ausgewerteten Studien klein.' }
       ]
     },
@@ -54,15 +56,16 @@ export default {
           ]
         } },
         { p: 'Die Zuordnung in der Tabelle ist eine praktische Vereinfachung. Der Faktor 0,5 ist gesetzt und nicht direkt gemessen [3]. Eine kleine Studie mit zehn Untrainierten passt aber dazu: Curls vergrößerten die Armbeuger um 11,06 %, Kurzhantelrudern um 5,16 % [5].' },
-        { p: 'Zähle nur Sätze bis zum Muskelversagen oder kurz davor. Dann ist die reine Satzzahl laut einem Review mit Trainierten ein brauchbares Maß, sofern du etwa 6 bis über 20 Wiederholungen machst [6]. Aufwärmsätze zählen nicht.' }
+        { p: 'Zähle nur Sätze bis zum Muskelversagen oder kurz davor. Dann ist die reine Satzzahl laut einem Review mit Trainierten ein brauchbares Maß, sofern du etwa 6 bis über 20 Wiederholungen machst und alles andere gleich bleibt [6]. Aufwärmsätze zählen nicht.' }
       ]
     },
     {
       h: 'Obergrenze pro Einheit',
       body: [
-        { p: 'Auch innerhalb einer Einheit sinkt der Ertrag pro Satz. Ab etwa 11 fraktional gezählten Sätzen pro Muskel war ein weiterer Vorteil nicht mehr zuverlässig messbar [3]. Rein direkt gezählt entspricht das nach Umrechnung der Autoren rund 8 Sätzen [3].' },
+        { p: 'Auch innerhalb einer Einheit sinkt der Ertrag pro Satz. Ab etwa 11 fraktional gezählten Sätzen pro Muskel war ein weiterer Vorteil nicht mehr zuverlässig messbar [3]. Rein direkt gezählt entspricht das nach Umrechnung der Autoren in der Preprint-Fassung rund 8 Sätzen [3].' },
         { p: 'Das ist keine harte Grenze, ab der Training schadet. Zu sehr hohen Satzzahlen pro Einheit fehlen Daten, und die Autoren mahnen selbst zur Vorsicht [3].' },
-        { tip: 'Planst du mehr als etwa 10 Sätze für einen Muskel, verteile sie auf zwei oder drei Einheiten.' }
+        { p: 'Ob Aufteilen bei gleichem Wochenvolumen mehr Wachstum bringt, ist offen. Ein Preprint von 2026 fand dafür in 35 Studien keinen nachweisbaren Vorteil [13]. Kürzere Einheiten können trotzdem praktischer sein.' },
+        { tip: 'Planst du mehr als etwa 10 Sätze für einen Muskel, probiere zwei oder drei Einheiten. So bleiben die einzelnen Einheiten kürzer.' }
       ]
     },
     {
@@ -91,7 +94,7 @@ export default {
     'Fällt deine Leistung über mehrere Einheiten oder schmerzen Gelenke, streiche zuerst Sätze.'
   ],
   optimize: [
-    'Setze Schwerpunkte: Gib ein bis zwei Muskeln 18–25 Sätze und halte die anderen mit rund einem Drittel ihres üblichen Volumens.',
+    'Setze Schwerpunkte: Gib ein bis zwei Muskeln 18–25 Sätze und senke das Volumen der anderen vorübergehend. Ein Drittel genügte in einer Studie jungen Erwachsenen zum Halten, für Fortgeschrittene ist das nicht belegt.',
     'Prüfe kleine Muskeln fraktional. Viel Drücken und Ziehen liefert Trizeps und Bizeps oft schon 5–8 Sätze, ohne eine einzige Isolationsübung.',
     'Bewerte Volumen nur zusammen mit der Satzqualität. Ein Satz mit fünf Wiederholungen Reserve ist kein Ersatz für einen harten Satz.',
     'Teste hohe Volumina als Block von einigen Wochen und nicht als Dauerzustand. Der Ertrag über 25 Sätzen ist schlecht belegt.'
@@ -106,6 +109,9 @@ export default {
     { n: 7, authors: 'Scarpelli MC, Nóbrega SR, Santanielo N, Alvarez IF, Otoboni GB, Ugrinowitsch C, Libardi CA', year: 2022, title: 'Muscle Hypertrophy Response Is Affected by Previous Resistance Training Volume in Trained Individuals', journal: 'Journal of Strength and Conditioning Research', doi: '10.1519/jsc.0000000000003558', type: 'RCT', finding: 'Das 1,2-Fache des bisherigen Volumens ließ den Oberschenkelmuskel stärker wachsen als pauschal 22 Wochensätze (16 Personen).' },
     { n: 8, authors: 'Barsuhn A, Wadhi T, Murphy A, et al.', year: 2025, title: 'Training volume increases or maintenance based on previous volume: the effects on muscular adaptations in trained males', journal: 'Journal of Applied Physiology', doi: '10.1152/japplphysiol.00476.2024', type: 'RCT', finding: '30 oder 60 % mehr Sätze brachten trainierten Männern in acht Wochen nicht mehr Muskelmasse als das gewohnte Volumen.' },
     { n: 9, authors: 'Camargo JBB, Bittencourt D, Michel JM, et al.', year: 2026, title: 'Large increases in resistance training volume do not impair muscle hypertrophy or anabolic-catabolic molecular signaling in trained individuals', journal: 'Journal of Applied Physiology', doi: '10.1152/japplphysiol.00284.2026', type: 'RCT', finding: 'Eine Volumensteigerung um 120 % führte bei 25 Trainierten zu ähnlichem Wachstum wie eine Steigerung um 20 %.' },
-    { n: 10, authors: 'Bickel CS, Cross JM, Bamman MM', year: 2011, title: 'Exercise dosing to retain resistance training adaptations in young and older adults', journal: 'Medicine & Science in Sports & Exercise', doi: '10.1249/mss.0b013e318207c15d', type: 'RCT', finding: 'Ein Drittel und sogar ein Neuntel des Aufbauvolumens hielten den Muskelzuwachs bei Jüngeren über 32 Wochen, bei Älteren nicht.' }
+    { n: 10, authors: 'Bickel CS, Cross JM, Bamman MM', year: 2011, title: 'Exercise dosing to retain resistance training adaptations in young and older adults', journal: 'Medicine & Science in Sports & Exercise', doi: '10.1249/mss.0b013e318207c15d', type: 'RCT', finding: 'Ein Drittel und sogar ein Neuntel des Aufbauvolumens hielten den Muskelzuwachs bei Jüngeren über 32 Wochen, bei Älteren nicht.' },
+    { n: 11, authors: 'Currier BS, D\'Souza AC, Singh MAF, Lowisz CV, Rawson ES, Schoenfeld BJ, et al.', year: 2026, title: 'American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews', journal: 'Medicine & Science in Sports & Exercise', doi: '10.1249/mss.0000000000003897', type: 'Positionspapier', finding: 'Muskelwachstum fiel bei höheren Volumina ab 10 Sätzen pro Woche größer aus (Überblick über 137 systematische Reviews).' },
+    { n: 12, authors: 'Räntilä A, Ahtiainen JP', year: 2026, title: 'Exploring the Upper Limits of Resistance Training Volume for Muscle Hypertrophy and Strength in Trained Athletes', journal: 'Journal of Science in Sport and Exercise', doi: '10.1007/s42978-026-00387-7', type: 'RCT', finding: 'Das 1,5-Fache an Wochensätzen brachte 27 trainierten Männern in sieben Wochen nicht mehr Muskelwachstum als das normale Volumen.' },
+    { n: 13, authors: 'Boutagy AG, McKean MR', year: 2026, title: 'Weekly volume, not its division into sessions, predicts hypertrophy: a re-analysis of a published dose-response dataset', journal: 'SportRxiv', doi: '10.51224/sportrxiv.1100', type: 'Preprint', finding: 'Das Wochenvolumen hing mit dem Muskelwachstum zusammen, seine Aufteilung auf mehr Einheiten machte keinen nachweisbaren Unterschied (35 Studien, 963 Personen).' }
   ]
 };

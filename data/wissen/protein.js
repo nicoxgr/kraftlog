@@ -18,7 +18,7 @@ export default {
       body: [
         { p: 'Die meistzitierte Meta-Analyse fasst 49 Studien mit 1863 Personen zusammen. Zusätzliches Protein verstärkte den Zuwachs an fettfreier Masse. Oberhalb von 1,62 g/kg pro Tag kam im Mittel nichts mehr hinzu [1].' },
         { p: 'Eine neuere Auswertung von 74 Studien kommt zu einem ähnlichen Bild. Bei Menschen unter 65 Jahren mit Krafttraining war der Effekt ab 1,6 g/kg statistisch gesichert. Er war aber klein, mit einer standardisierten Differenz von 0,22 [2].' },
-        { p: 'Der Wert 1,6 ist ein Mittelwert, keine harte Grenze. Manche Menschen profitieren womöglich von etwas mehr. Eine Übersichtsarbeit nennt deshalb 2,2 g/kg als obere Marke [4].' },
+        { p: 'Der Wert 1,6 ist ein Schätzwert, keine harte Grenze. Das Unsicherheitsintervall reicht von 1,03 bis 2,20 g/kg, und der Knickpunkt selbst war statistisch nicht gesichert (p = 0,079) [1]. Manche Menschen profitieren womöglich von etwas mehr. Eine Übersichtsarbeit nennt deshalb 2,2 g/kg als obere Marke [4].' },
         { table: {
           head: ['Körpergewicht', '1,6 g/kg', '2,2 g/kg'],
           rows: [
@@ -45,13 +45,13 @@ export default {
       body: [
         { p: 'Zur Verteilung gibt es kaum Langzeitstudien. In einer Studie mit 26 jungen Männern über 12 Wochen legte die Gruppe mit proteinreichem Frühstück 2,5 kg fettfreie Masse zu, die andere 1,8 kg. Der Unterschied verfehlte knapp die statistische Absicherung (P = 0,06) [5].' },
         { p: 'Die Teilnehmer aßen insgesamt nur etwa 1,3 g/kg pro Tag [5]. Ob die Verteilung bei höherer Tagesmenge noch zählt, bleibt damit offen.' },
-        { p: 'Ob du dein Protein vor oder nach dem Training isst, scheint egal zu sein. Eine Meta-Analyse fand keinen Unterschied bei der fettfreien Masse. Sie stützt sich allerdings auf nur fünf Studien [6].' },
+        { p: 'Ob du dein Protein vor oder nach dem Training isst, scheint für den Muskelaufbau egal zu sein. Eine Meta-Analyse fand keinen Unterschied bei der fettfreien Masse. Bei der Kraft in der Beinpresse lag Protein vor dem Training knapp vorn, beim Brustdrücken nicht. Die Auswertung stützt sich auf nur fünf Studien [6].' },
       ],
     },
     {
       h: 'Pflanzlich, tierisch, milchfrei',
       body: [
-        { p: 'Bei gleicher Gesamtmenge sind pflanzliche Quellen eine vollwertige Option. 19 Veganer und 19 Mischköstler trainierten 12 Wochen bei je 1,6 g/kg Protein. Muskelmasse und Kraft stiegen in beiden Gruppen gleich [7]. Die Teilnehmer waren untrainiert und nicht zufällig zugeteilt.' },
+        { p: 'Bei gleicher Gesamtmenge sind pflanzliche Quellen eine vollwertige Option. 19 Veganer und 19 Mischköstler trainierten 12 Wochen bei je 1,6 g/kg Protein. Muskelmasse und Kraft stiegen in beiden Gruppen ohne gesicherten Unterschied [7]. Die Teilnehmer waren untrainiert und nicht zufällig zugeteilt.' },
         { p: 'Auch eine Meta-Analyse fand zwischen Whey und Pulvern aus Soja oder Erbse keinen gesicherten Unterschied. Sie umfasst nur fünf Studien mit Untrainierten [8].' },
         { p: 'Es gibt ein Gegenargument. Eine Netzwerk-Meta-Analyse mit 36 Studien sah Whey vorn, mit 1,24 kg mehr fettfreier Masse als Placebo. Pflanzliche Proteine hatten kleinere Schätzwerte. Die Autoren stufen diese Belege aber als wenig bis sehr wenig sicher ein [9].' },
         { ul: [
@@ -65,7 +65,7 @@ export default {
     {
       h: 'Sicherheit',
       body: [
-        { p: 'Eine Meta-Analyse mit 28 Arbeiten und 1358 Personen ohne Nierenerkrankung verglich hohe mit niedrigerer Proteinzufuhr. Die Filterleistung der Nieren veränderte sich in beiden Gruppen gleich [10].' },
+        { p: 'Eine Meta-Analyse mit 28 Arbeiten und 1358 Personen ohne Nierenerkrankung verglich hohe mit niedrigerer Proteinzufuhr. Die Veränderung der Nierenfilterleistung unterschied sich zwischen den Gruppen nicht gesichert [10].' },
         { warn: 'Das gilt nur für gesunde Nieren. Bei einer Nierenerkrankung oder auffälligen Nierenwerten klärst du die Proteinmenge vorher mit deinem Arzt.' },
       ],
     },
@@ -89,7 +89,7 @@ export default {
     { n: 4, authors: 'Schoenfeld BJ, Aragon AA', year: 2018, title: 'How much protein can the body use in a single meal for muscle-building? Implications for daily protein distribution', journal: 'Journal of the International Society of Sports Nutrition', doi: '10.1186/s12970-018-0215-1', type: 'Übersichtsarbeit', finding: 'Die Autoren empfehlen 0,4–0,55 g/kg pro Mahlzeit bei mindestens vier Mahlzeiten, also 1,6–2,2 g/kg pro Tag.' },
     { n: 5, authors: 'Yasuda J, Tomita T, Arimitsu T, Fujita S', year: 2020, title: 'Evenly Distributed Protein Intake over 3 Meals Augments Resistance Exercise-Induced Muscle Hypertrophy in Healthy Young Men', journal: 'The Journal of Nutrition', doi: '10.1093/jn/nxaa101', type: 'RCT', finding: 'Ein proteinreicheres Frühstück führte bei 26 Männern in 12 Wochen tendenziell zu mehr fettfreier Masse (2,5 statt 1,8 kg, P = 0,06).' },
     { n: 6, authors: 'Casuso RA, Goossens L', year: 2025, title: 'Does Protein Ingestion Timing Affect Exercise-Induced Adaptations? A Systematic Review with Meta-Analysis', journal: 'Nutrients', doi: '10.3390/nu17132070', type: 'Meta-Analyse', finding: 'In fünf Studien machte es für die fettfreie Masse keinen Unterschied, ob Protein vor oder nach dem Training kam.' },
-    { n: 7, authors: 'Hevia-Larraín V, Gualano B, Longobardi I et al.', year: 2021, title: 'High-Protein Plant-Based Diet Versus a Protein-Matched Omnivorous Diet to Support Resistance Training Adaptations: A Comparison Between Habitual Vegans and Omnivores', journal: 'Sports Medicine', doi: '10.1007/s40279-021-01434-9', type: 'Beobachtungsstudie', finding: 'Nicht randomisierte Trainingsstudie: Je 19 Veganer und Mischköstler bauten bei 1,6 g/kg Protein in 12 Wochen gleich viel Muskelmasse und Kraft auf.' },
+    { n: 7, authors: 'Hevia-Larraín V, Gualano B, Longobardi I et al.', year: 2021, title: 'High-Protein Plant-Based Diet Versus a Protein-Matched Omnivorous Diet to Support Resistance Training Adaptations: A Comparison Between Habitual Vegans and Omnivores', journal: 'Sports Medicine', doi: '10.1007/s40279-021-01434-9', type: 'Beobachtungsstudie', finding: 'Nicht randomisierte Trainingsstudie: Je 19 Veganer und Mischköstler bauten bei 1,6 g/kg Protein in 12 Wochen ohne gesicherten Unterschied Muskelmasse und Kraft auf.' },
     { n: 8, authors: 'Callegari IOM, Silva GM, Oliveira AG', year: 2026, title: 'Is plant-based protein supplementation as effective as whey protein? A systematic review and meta-analysis in untrained adults undergoing resistance training', journal: 'Journal of the International Society of Sports Nutrition', doi: '10.1080/15502783.2026.2752317', type: 'Meta-Analyse', finding: 'In fünf Studien mit Untrainierten unterschieden sich Soja- und Erbsenprotein nicht signifikant von Whey.' },
     { n: 9, authors: 'Li Y, Qin G, Wang Z, Zhang J', year: 2026, title: 'Dose-structure-population interactions of protein supplementation combined with resistance training on body composition: a Bayesian network meta-analysis with dose-response modeling', journal: 'Frontiers in Nutrition', doi: '10.3389/fnut.2026.1860234', type: 'Meta-Analyse', finding: 'In 36 Studien lag Whey mit 1,24 kg mehr fettfreier Masse als Placebo vorn, die kleineren Werte für Pflanzenprotein sind aber unsicher.' },
     { n: 10, authors: 'Devries MC, Sithamparapillai A, Brimble KS, Banfield L, Morton RW, Phillips SM', year: 2018, title: 'Changes in Kidney Function Do Not Differ between Healthy Adults Consuming Higher- Compared with Lower- or Normal-Protein Diets: A Systematic Review and Meta-Analysis', journal: 'The Journal of Nutrition', doi: '10.1093/jn/nxy197', type: 'Meta-Analyse', finding: 'Bei 1358 Personen ohne Nierenerkrankung veränderte eine hohe Proteinzufuhr die Nierenfunktion nicht anders als eine niedrigere.' },

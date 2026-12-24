@@ -2,14 +2,14 @@ export default {
   id: 'aufbau-diaet',
   title: 'Aufbau und Diät',
   group: 'ernaehrung',
-  summary: 'Im Aufbau reicht ein kleiner Kalorienüberschuss, denn ein großer bringt vor allem mehr Fett. In der Diät erhältst du Muskeln mit langsamem Tempo, viel Protein und weiterhin schwerem Training.',
+  summary: 'Im Aufbau reicht ein kleiner Kalorienüberschuss, denn ein großer bringt meist vor allem mehr Fett. In der Diät erhältst du Muskeln mit langsamem Tempo, viel Protein und weiterhin schwerem Training.',
   evidence: 'mittel',
   evidenceNote: 'Zur Diät gibt es mehrere Studien mit Trainierten und eine Meta-Analyse, zum optimalen Überschuss nur wenige kleine Studien.',
   takeaways: [
     'Aufbau: 5–15 % über dem Kalorienbedarf und etwa 0,25–0,5 % Körpergewicht pro Woche zunehmen.',
     'Je fortgeschrittener du bist, desto kleiner sollte der Überschuss sein.',
     'Diät: etwa 0,5–0,7 % Körpergewicht pro Woche verlieren.',
-    'Ein Defizit um 500 kcal pro Tag bremste in Studien den Aufbau, die Kraft stieg trotzdem.',
+    'Ab etwa 500 kcal Defizit pro Tag blieb der Muskelzuwachs rechnerisch aus. Die Kraft litt nicht gesichert.',
     'Trainiere in der Diät schwer weiter. Mehr Sätze als sonst brauchst du für den Muskelerhalt nicht.',
   ],
   sections: [
@@ -18,7 +18,8 @@ export default {
       body: [
         { p: 'Trainierte aßen 8 Wochen lang auf Erhalt, 5 % oder 15 % darüber. Beim Muskelwachstum zeigte sich kein klarer Gruppenunterschied. Schnellere Gewichtszunahme bedeutete vor allem dickere Hautfalten, also mehr Fett [1].' },
         { p: 'Ganz umsonst war der große Überschuss nicht: Beim Bankdrücken schnitt die 15-%-Gruppe besser ab. Die Studie ist mit 17 ausgewerteten Personen aber klein [1].' },
-        { p: 'Eine Studie mit 39 Leistungssportlern passt dazu. Die Gruppe mit rund 600 kcal mehr pro Tag nahm 3,9 % statt 1,5 % zu. Die Fettmasse stieg um 15 % statt um 3 %. Bei der fettfreien Masse gab es keinen gesicherten Unterschied [3].' },
+        { p: 'Eine Studie mit 39 Leistungssportlern passt dazu. Die Gruppe mit rund 600 kcal mehr pro Tag nahm 3,9 % statt 1,5 % zu. Die Fettmasse stieg um 15 % statt um 3 %. Der Zuwachs an fettfreier Masse unterschied sich nicht gesichert [3].' },
+        { p: 'Ein Gegenbefund: 23 gesunde junge Männer aßen 6 Wochen lang 10 % oder 40 % über Bedarf. Nur mit 40 % stieg die Proteinmasse des Körpers, um 0,44 kg. Der Unterschied zwischen den Gruppen war nicht in jeder Auswertung gesichert. Mehr Körperprotein ging zudem mit mehr Fett einher [11].' },
         { warn: 'Der perfekte Überschuss ist nicht bekannt. Die Zahlen hier sind gut begründete Startwerte, keine exakten Grenzen.' },
       ],
     },
@@ -44,7 +45,7 @@ export default {
       body: [
         { p: '24 Leistungssportler nahmen entweder langsam (0,7 % pro Woche) oder schneller (1,0 %) ab. Die langsame Gruppe baute dabei 2,1 % fettfreie Masse auf, die schnelle hielt sie nur. Auch der Fettverlust war in der langsamen Gruppe größer, sie hielt aber länger Diät: 8,5 statt 5,3 Wochen [4].' },
         { p: 'Eine Meta-Analyse zeigt den Preis des Defizits. Es bremst den Zuwachs an fettfreier Masse deutlich, die Kraft nicht gesichert. Ab etwa 500 kcal Defizit pro Tag blieb der Zuwachs rechnerisch aus [5].' },
-        { p: 'Diätpausen sind Geschmackssache. In einer Studie mit 61 Trainierten brachten drei Wochen Pause innerhalb der Diät keinen Vorteil bei Fett oder Muskelmasse. Der Hunger war aber geringer [10].' },
+        { p: 'Diätpausen sind Geschmackssache. In einer Studie mit 61 Trainierten brachten drei einzelne Pausenwochen innerhalb der Diät keinen Vorteil bei Fett oder Muskelmasse. Der Hunger war aber geringer [10].' },
       ],
     },
     {
@@ -52,7 +53,7 @@ export default {
       body: [
         { p: '40 junge Männer trainierten vier Wochen hart bei etwa 40 % Defizit. Mit 2,4 g/kg Protein bauten sie mehr fettfreie Masse auf und verloren mehr Fett als mit 1,2 g/kg [7].' },
         { p: 'Eine Meta-Regression mit 29 Studien an Trainierten spricht ebenfalls für mehr Protein im Defizit. Der Zusammenhang war bei schlanken Personen und nach mehr als vier Wochen stärker. Der Effekt ist aber klein und die Auswertung erkundend [8].' },
-        { p: 'Beim Trainingsvolumen musst du in der Diät nicht aufstocken. 38 trainierte Männer machten 6 Wochen lang 3 oder 5 Sätze pro Übung. Fettfreie Masse und Muskeldicke entwickelten sich gleich [9].' },
+        { p: 'Beim Trainingsvolumen musst du in der Diät nicht aufstocken. 38 trainierte Männer machten 6 Wochen lang 3 oder 5 Sätze pro Übung. Fettfreie Masse und Muskeldicke entwickelten sich ohne gesicherten Unterschied [9].' },
         { tip: 'Halte die Gewichte auf der Stange. Fällt deine Leistung in mehreren Übungen über zwei bis drei Wochen, ist das Defizit wahrscheinlich zu groß oder die Erholung zu knapp.' },
       ],
     },
@@ -77,7 +78,7 @@ export default {
   practice: [
     'Wiege dich zwei Wochen lang täglich morgens und bilde den Wochenschnitt. Bleibt er stabil, isst du auf Erhalt.',
     'Aufbau: Starte mit 5–10 % mehr Kalorien, oft sind das 150–300 kcal pro Tag.',
-    'Diät: Starte mit 15–20 % weniger und iss etwa 2,0–2,4 g/kg Protein.',
+    'Diät: Starte mit 15–20 % weniger und iss etwa 2,0–2,4 g/kg Protein. Das sind Faustwerte, abgeleitet aus den Studien.',
     'Vergleiche alle zwei Wochen den Wochenschnitt mit deinem Zieltempo und passe um 100–200 kcal an.',
     'Behalte in der Diät Übungen, Gewichte und Satzzahl möglichst bei.',
   ],
@@ -98,5 +99,6 @@ export default {
     { n: 8, authors: 'Refalo MC, Trexler ET, Helms ER', year: 2025, title: 'Effect of Dietary Protein on Fat-Free Mass in Energy Restricted, Resistance-Trained Individuals: An Updated Systematic Review With Meta-Regression', journal: 'Strength & Conditioning Journal', doi: '10.1519/ssc.0000000000000888', type: 'Systematischer Review', finding: 'In 29 Studien sprach die Auswertung mit über 97 % Wahrscheinlichkeit für einen kleinen Vorteil von mehr Protein im Defizit.' },
     { n: 9, authors: 'Roth C, Schwiete C, Happ K, Rettenmaier L, Schoenfeld BJ, Behringer M', year: 2023, title: 'Resistance training volume does not influence lean mass preservation during energy restriction in trained males', journal: 'Scandinavian Journal of Medicine & Science in Sports', doi: '10.1111/sms.14237', type: 'RCT', finding: 'Bei 38 trainierten Männern erhielten 5 Sätze pro Übung im Defizit nicht mehr fettfreie Masse als 3 Sätze.' },
     { n: 10, authors: 'Peos JJ, Helms ER, Fournier PA et al.', year: 2021, title: 'Continuous versus Intermittent Dieting for Fat Loss and Fat-Free Mass Retention in Resistance-trained Adults: The ICECAP Trial', journal: 'Medicine & Science in Sports & Exercise', doi: '10.1249/mss.0000000000002636', type: 'RCT', finding: 'Diätpausen veränderten bei 61 Trainierten weder Fettverlust noch Muskelerhalt, senkten aber den Hunger.' },
+    { n: 11, authors: 'Hatamoto Y, Tanoue Y, Tagawa R et al.', year: 2024, title: 'Greater energy surplus promotes body protein accretion in healthy young men: A randomized clinical trial', journal: 'Clinical Nutrition', doi: '10.1016/j.clnu.2024.09.035', type: 'RCT', finding: 'Bei 23 jungen Männern stieg die Körperproteinmasse mit 40 % Überschuss um 0,44 kg, mit 10 % nicht.' },
   ],
 };

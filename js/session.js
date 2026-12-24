@@ -1,0 +1,178 @@
+// Structure of a workout or template: sets, supersets, hints from last time, what follows a finished set.
+// Pure functions, tested in tools/check.mjs.
+//
+// Workout  { id, name, start, end, note, tpl?, items: [item] }
+// item     { k, ex, note?, ss?, rest?, sides?, goal?: [lo, hi], sets: [set] }
+// set      { t, w, r, r2?, mini?: [reps], p?, s, d, fail?, rir?, tempo?, note?, done: timestamp,
+//            targets: gw (weight), lo, hi (reps), gs (seconds), gd (metres), gr (RIR) }
+// Template { id, name, folder, order, note?, items: [{ ex, ss?, rest?, note?, sides?, sets: [{ t, w?, lo?, hi?, s?, d?, rir?, tempo? }] }] }
+
+import { uid } from './format.js';
+import { TYPES, FIELDS, MAIN, isWork, filled } from './calc.js';
+
+const cls = (s) => (s.t === 'w' ? 'w' : TYPES[s.t]?.drop ? 'd' : 'n');
+const clean = (o) => { for (const k in o) if (o[k] === undefined || o[k] === null || o[k] === '' || o[k] === false) delete o[k]; return o; };
+export const clone = (x) => JSON.parse(JSON.stringify(x));
+export const newItem = (ex, sets = [], extra = {}) => clean({ k: uid(), ex, ...extra, sets });
+
+/** Fields of a set in this item. Sides logged separately add a second rep column. */
+export const fieldsOf = (it, kind) => (it.sides && FIELDS[kind].includes('r') ? [...FIELDS[kind], 'r2'] : FIELDS[kind]);
+
+// ---------- Start ----------
+export const emptyWorkout = (name = 'Training', now = Date.now()) => ({ id: uid('w-'), name, start: now, items: [] });
+
+export function fromTemplate(t, now = Date.now()) {
+  return clean({ id: uid('w-'), name: t.name, start: now, tpl: t.id, note: '', items: t.items.map((it) => newItem(it.ex, it.sets.map((s) => clean({ t: s.t || 'n', gw: s.w, lo: s.lo, hi: s.hi, gs: s.s, gd: s.d, gr: s.rir, tempo: s.tempo })), { ss: it.ss, rest: it.rest, note: it.note, sides: it.sides })) });
+}
+/** The same workout again: same exercises, set types and targets, values come back as hints. */
+export function fromWorkout(w, now = Date.now()) {
+  return clean({ id: uid('w-'), name: w.name, start: now, tpl: w.tpl, items: w.items.map((it) => newItem(it.ex, it.sets.map((s) => clean({ t: s.t, lo: s.lo, hi: s.hi, gr: s.gr, tempo: s.tempo })), { ss: it.ss, rest: it.rest, sides: it.sides })) });
+}
+/** Template from a finished workout. goalOf(ex) returns the default rep range, used where the workout has no targets. */
+export function toTemplate(w, goalOf, kindOf, old) {
+  return clean({ id: old?.id, order: old?.order, folder: old?.folder, name: old?.name || w.name, note: old?.note, items: w.items.map((it) => clean({
+    ex: it.ex, ss: it.ss, rest: it.rest, sides: it.sides, note: old?.items.find((o) => o.ex === it.ex)?.note,
+    sets: it.sets.map((s) => {
+      const kind = kindOf(it.ex), g = s.lo ? [s.lo, s.hi] : goalOf(it.ex, s.t), byReps = FIELDS[kind].includes('r');
+      return clean({ t: s.t, w: s.gw, lo: byReps ? g?.[0] : undefined, hi: byReps ? g?.[1] : undefined, s: FIELDS[kind].includes('s') ? s.gs || s.s : undefined, d: FIELDS[kind].includes('d') ? s.gd || s.d : undefined, rir: s.gr, tempo: s.tempo });
+    }),
+  })) });
+}
+/** True when the exercises, set counts or set types differ from the template. */
+export function differs(w, t) {
+  const sig = (items) => items.map((it) => `${it.ex}|${it.ss || ''}|${it.sets.map((s) => s.t || 'n').join('')}`).join(';');
+  return sig(w.items) !== sig(t.items);
+}
+
+// ---------- Hints ----------
+/** Previous session of an exercise split over the blocks of the current workout (the same exercise may appear twice). */
+export function prevFor(items, i, last) {
+  if (!last) return [];
+  const nth = items.slice(0, i).filter((x) => x.ex === items[i].ex).length;
+  return last.items ? (last.items[nth] || (nth ? { sets: [] } : last.items[0])).sets : last.sets;
+}
+
+/**
+ * Grey values for the empty cells: { prev, w, r, r2, s, d }. Reps and time come from last time, the weight
+ * follows what was entered further up as long as last time those sets had the same weight.
+ */
+export function hints(sets, prevSets) {
+  const pool = { w: [], d: [], n: [] }, seen = { w: 0, d: 0, n: 0 };
+  for (const s of prevSets || []) pool[cls(s)].push(s);
+  const prev = sets.map((s) => pool[cls(s)][seen[cls(s)]++] || null);
+  const lastOf = {};
+  return sets.map((s, j) => {
+    const c = cls(s), p = prev[j], above = lastOf[c], o = { prev: p };
+    if (s.gw !== undefined) o.w = s.gw;
+    else if (c !== 'w' && above && above.s.w !== undefined && (!p || !above.p || p.w === above.p.w)) o.w = above.s.w;
+    else o.w = p?.w ?? (c === 'w' ? undefined : above?.o.w);
+    o.r = p?.r; o.r2 = p?.r2 ?? p?.r;
+    if (!p && above && c === 'n') { o.r = above.s.r ?? above.o.r; o.r2 = above.s.r2 ?? o.r; }
+    o.s = s.gs ?? p?.s ?? above?.o.s; o.d = s.gd ?? p?.d ?? above?.o.d;
+    for (const k of ['w', 'r', 'r2', 's', 'd']) if (o[k] === undefined) delete o[k];
+    if (c !== 'w') lastOf[c] = { s, p, o };
+    return o;
+  });
+}
+/** Fills empty fields from the hint. Returns false when the main value is still missing. */
+export function fill(set, hint, fields, kind) {
+  for (const f of fields) if (set[f] === undefined && hint[f] !== undefined) set[f] = hint[f];
+  return filled(set, kind);
+}
+
+// ---------- Supersets ----------
+/** Index range [from, to] of the superset an item belongs to. */
+export function groupAt(items, i) {
+  const ss = items[i].ss;
+  if (!ss) return [i, i];
+  let a = i, b = i;
+  while (items[a - 1]?.ss === ss) a--;
+  while (items[b + 1]?.ss === ss) b++;
+  return [a, b];
+}
+export const inGroup = (items, i) => { const [a, b] = groupAt(items, i); return b > a; };
+/** Removes markers of groups with a single member and numbers the groups from 1. */
+export function tidyGroups(items) {
+  let n = 0, i = 0;
+  while (i < items.length) {
+    const [a, b] = groupAt(items, i);
+    if (b > a) { n++; for (let k = a; k <= b; k++) items[k].ss = -n; } else delete items[i].ss;
+    i = b + 1;
+  }
+  for (const it of items) if (it.ss) it.ss = -it.ss;
+  return items;
+}
+/** Joins items[i] with the one before or after it. */
+export function link(items, i, j) {
+  const [a, b] = [Math.min(i, j), Math.max(i, j)], id = 1000 + a;
+  const [from] = groupAt(items, a), [, to] = groupAt(items, b);
+  for (let k = from; k <= to; k++) items[k].ss = id;
+  return tidyGroups(items);
+}
+export function unlink(items, i) {
+  const [, b] = groupAt(items, i);
+  // the ones behind it stay together
+  for (let k = i + 1; k <= b; k++) items[k].ss = 2000;
+  delete items[i].ss;
+  return tidyGroups(items);
+}
+
+// ---------- After a set ----------
+/** Round of a set in its item: drops belong to the set above. */
+const roundOf = (sets, j) => sets.slice(0, j + 1).filter((s) => cls(s) !== 'd').length - 1;
+const firstOpen = (it) => it.sets.findIndex((s) => !s.done);
+
+/**
+ * What follows after items[i].sets[j] was ticked off: { rest: bool, next: [i, j] | null }.
+ * No break before a drop and between the exercises of a superset round.
+ */
+export function follow(items, i, j) {
+  const it = items[i], after = it.sets[j + 1];
+  if (after && !after.done && cls(after) === 'd') return { rest: false, next: [i, j + 1] };
+  const [a, b] = groupAt(items, i), round = roundOf(it.sets, j);
+  if (b > a) {
+    for (let k = i + 1; k <= b; k++) {
+      const q = items[k].sets.findIndex((s, x) => !s.done && roundOf(items[k].sets, x) <= round);
+      if (q >= 0) return { rest: false, next: [k, q] };
+    }
+    // the round is over: whoever has open sets left, starting at the top
+    for (let k = a; k <= b; k++) { const q = firstOpen(items[k]); if (q >= 0) return { rest: true, next: [k, q] }; }
+  } else { const q = firstOpen(it); if (q >= 0) return { rest: true, next: [i, q] }; }
+  for (let n = 1; n <= items.length; n++) { const k = (b + n) % items.length, q = firstOpen(items[k]); if (q >= 0) return { rest: true, next: [k, q] }; }
+  return { rest: false, next: null };
+}
+
+// ---------- Sets ----------
+/** Next set for the "+ Satz" button: like the last regular one, without values. */
+export function nextSet(it) {
+  const l = [...it.sets].reverse().find((s) => cls(s) === 'n');
+  return clean({ t: l && !['top', 'am'].includes(l.t) ? l.t : 'n', lo: l?.lo, hi: l?.hi, gr: l?.gr, tempo: l?.tempo, gs: l?.gs, gd: l?.gd });
+}
+/** Drops below set j. each: percent less per drop. */
+export function addDrops(it, j, count, percent, weight, step) {
+  let w = weight;
+  const rows = [];
+  for (let k = 0; k < count; k++) {
+    if (w > 0) { const n = Math.max(0, Math.round((w * (1 - percent / 100)) / step) * step); w = n < w ? Math.round(n * 100) / 100 : Math.max(0, w - step); }
+    rows.push(clean({ t: 'd', gw: w > 0 ? w : undefined }));
+  }
+  it.sets.splice(j + 1, 0, ...rows);
+  return rows.length;
+}
+/** Last set index including its drops, starting from set j. */
+export function endOfChain(sets, j) { while (sets[j + 1] && cls(sets[j + 1]) === 'd') j++; return j; }
+
+// ---------- Finish ----------
+export const openSets = (w) => w.items.reduce((a, it) => a + it.sets.filter((s) => !s.done).length, 0);
+export const doneSets = (w) => w.items.reduce((a, it) => a + it.sets.filter((s) => s.done).length, 0);
+/** Removes open sets, empty exercises and helper fields. */
+export function finished(w, now = Date.now()) {
+  const out = clone(w);
+  delete out.rest; delete out.pausedAt;
+  out.items = out.items.map((it) => ({ ...it, sets: it.sets.filter((s) => s.done).map((s) => { delete s.gw; delete s.gs; delete s.gd; return s; }) })).filter((it) => it.sets.length);
+  tidyGroups(out.items);
+  out.end = Math.max(now, out.start + 60000);
+  return out;
+}
+export const progress = (w) => { const all = w.items.flatMap((it) => it.sets); return { done: all.filter((s) => s.done).length, all: all.length }; };
+export { cls, clean, isWork, MAIN };

@@ -12,7 +12,7 @@ export default {
     'Trainierte bauten mit 3 Minuten mehr Kraft und mehr Muskeldicke am vorderen Oberschenkel auf als mit 1 Minute [2].',
     'Bei gleichem Volumen verschwindet der Nachteil: 13,1 % Zuwachs mit 3 Minuten, 12,9 % mit 1 Minute plus Zusatzsätzen [3].',
     'Feste 2 Minuten machten Einheiten rund 29 % kürzer als frei gewählte Pausen, bei praktisch gleichem Ergebnis [4].',
-    'Für Maximalkraft lohnen längere Pausen mehr als für Muskelaufbau [8].',
+    'Für Maximalkraft lohnen längere Pausen bei Trainierten vermutlich mehr als für Muskelaufbau [8].',
   ],
   sections: [
     {
@@ -22,7 +22,7 @@ export default {
           p: 'Die Pause baut selbst keinen Muskel auf. Sie entscheidet, wie viele Wiederholungen du im nächsten Satz mit deinem Gewicht schaffst.',
         },
         {
-          p: 'Longo et al. haben das getrennt geprüft. 28 Personen trainierten 10 Wochen lang mit 80 % ihrer Maximalkraft und 1 oder 3 Minuten Pause. Einmal lief das Volumen frei mit, einmal wurde es angeglichen [3].',
+          p: 'Longo et al. haben das getrennt geprüft. 28 Untrainierte absolvierten 10 Wochen lang Beintraining mit 80 % ihrer Maximalkraft und 1 oder 3 Minuten Pause. Einmal lief das Volumen frei mit, einmal wurde es angeglichen [3].',
         },
         {
           table: {
@@ -69,7 +69,7 @@ export default {
           p: 'Schoenfeld et al. ließen 21 trainierte Männer 8 Wochen lang mit 1 oder 3 Minuten Pause trainieren. Die 3-Minuten-Gruppe steigerte Kniebeuge und Bankdrücken stärker und legte am vorderen Oberschenkel mehr zu. Am Trizeps gab es nur einen Trend (p = 0,06) [2].',
         },
         {
-          p: 'Ein Preprint von 2025 fasst 6 Studien mit trainierten Männern zusammen. Beim Muskelaufbau war der Unterschied zwischen bis zu 60 und über 60 Sekunden trivial (0,08). Bei der Kraft lagen längere Pausen deutlich vorn (0,74) [8].',
+          p: 'Ein Preprint von 2025 fasst 6 Studien mit trainierten Männern zusammen. Beim Muskelaufbau war der Unterschied zwischen kurzen Pausen und Pausen über 60 Sekunden trivial (Effektstärke 0,08). Bei der Kraft sehen die Autoren einen moderaten Vorteil für längere Pausen (0,74) [8]. Die Arbeit ist noch nicht begutachtet.',
         },
         {
           p: 'Musst du auf die Uhr schauen? Bei 40 Trainierten wuchsen die Beine mit frei gewählten Pausen praktisch genauso wie mit festen 2 Minuten. Die feste Vorgabe sparte aber Zeit: 56 statt 78,5 Minuten pro Einheit [4].',
@@ -85,8 +85,8 @@ export default {
         {
           ul: [
             '**Dafür:** Bei sehr schweren Sätzen (5 Sätze mit 3RM, dem Gewicht für maximal 3 Wiederholungen) reichten an der Butterfly-Maschine 2 Minuten. Beim Bankdrücken brauchte es 3 bis 5 Minuten [5].',
-            '**Dagegen:** Bei 5 Sätzen mit 10RM fielen die Wiederholungen bei beiden Übungstypen ähnlich ab [6].',
-            '**Dagegen:** An Multipresse und Beinstrecker lag der große Sprung jeweils zwischen 1 und 2 Minuten. 3 statt 2 Minuten brachten kaum mehr [7].',
+            '**Dagegen:** Bei 5 Sätzen mit 10RM fielen die Wiederholungen bei beiden Übungstypen ähnlich ab, egal ob mit 1, 3 oder 5 Minuten Pause [6].',
+            '**Dagegen:** An Multipresse und Beinstrecker lag der größte Unterschied jeweils zwischen 1 Minute und 2 bis 3 Minuten. 3 statt 2 Minuten brachten kaum mehr [7].',
           ],
         },
         {
@@ -109,7 +109,7 @@ export default {
       h: 'Kurze Pausen und Hormone',
       body: [
         {
-          p: 'Früher galten kurze Pausen als Vorteil, weil danach mehr Wachstumshormon im Blut ist. In einer Studie mit 20 Personen stieg das Hormon nur mit kurzen Pausen akut an. Dieser Anstieg hing aber nicht mit dem Muskelwachstum zusammen [9].',
+          p: 'Früher galten kurze Pausen als Vorteil, weil danach mehr Wachstumshormon im Blut ist. In einer Studie mit 20 Personen stieg das Hormon nur in der Gruppe mit kurzen Pausen und leichtem Gewicht akut deutlich an. Dieser Anstieg hing aber nicht mit dem Muskelwachstum zusammen [9].',
         },
         {
           p: 'Dieselbe Studie zeigt auch, dass kurze Pausen funktionieren können. Bei gleichem Volumen wuchs der Armquerschnitt mit 30 Sekunden Pause und leichtem Gewicht um 9,9 %, mit 3 Minuten und schwerem Gewicht um 4,7 % [9]. Gewicht und Pause änderten sich gleichzeitig, deshalb lässt sich der Unterschied nicht der Pause zuschreiben.',
@@ -129,7 +129,7 @@ export default {
   ],
   optimize: [
     'Rechne Pausen gegen Sätze auf. Wenn 1 Minute Pause dir Zeit für Zusatzsätze gibt, kann das Ergebnis gleich ausfallen [3]. Es wird aber anstrengender: Kurze Pausen erhöhen Anstrengung [6] und Unbehagen [7].',
-    'Nutze lange Pausen gezielt für Übungen, bei denen du Kraft aufbauen willst. Dort ist ihr Vorteil am größten [2][8].',
+    'Nutze lange Pausen gezielt für Übungen, bei denen du Kraft aufbauen willst. Dort ist ihr Vorteil bei Trainierten am ehesten zu erwarten [2][8].',
     'Paare Übungen für Gegenspieler, zum Beispiel Bankdrücken und Rudern. So erholt sich ein Muskel, während der andere arbeitet. Mehr dazu im Artikel zu Intensitätstechniken.',
   ],
   sources: [
@@ -206,7 +206,7 @@ export default {
       journal: 'Journal of Strength and Conditioning Research',
       doi: '10.1519/JSC.0000000000004508',
       type: 'RCT',
-      finding: 'Der Unterschied zwischen 2 und 3 Minuten war bei beiden Übungstypen trivial, 1 Minute kostete deutlich Wiederholungen (Akutstudie).',
+      finding: 'Der Unterschied zwischen 2 und 3 Minuten war bei beiden Übungstypen trivial, mit 1 Minute gelangen weniger Wiederholungen (Akutstudie).',
     },
     {
       n: 8,
