@@ -1,0 +1,14 @@
+{
+  "name": "kraftlog",
+  "private": true,
+  "type": "module",
+  "description": "Kraftlog: tooling only. The app itself has no build step.",
+  "devDependencies": {
+    "playwright": "^1.65.1",
+    "three": "^0.180.0"
+  },
+  "scripts": {
+    "check": "node tools/check.mjs",
+    "test": "node tools/check.mjs && node tools/e2e.mjs"
+  }
+}
