@@ -2,7 +2,7 @@
 export default {
   'butterfly-maschine': {
     steps: [
-      'Stell den Sitz so ein, dass die Griffe auf Höhe der Brustmitte liegen. Stell den Startpunkt so weit nach hinten, dass du eine Dehnung spürst.',
+      'Stell den Sitz so ein, dass die Griffe auf Höhe der Brustmitte liegen. Der Startpunkt liegt so weit hinten, dass du die Brust gedehnt spürst.',
       'Lehn Rücken und Kopf ans Polster, die Füße stehen fest. Zieh die Schulterblätter leicht zusammen und beuge die Ellbogen minimal.',
       'Führe die Arme im weiten Bogen vor der Brust zusammen. Der Winkel im Ellbogen bleibt dabei gleich.',
       'Halte kurz die Spannung und lass die Arme in 2 bis 3 Sekunden wieder weit nach hinten gehen.',
@@ -13,7 +13,7 @@ export default {
       ['Weg nach hinten zu kurz', 'Stell den Startpunkt weiter zurück, solange deine Schulter das schmerzfrei mitmacht.'],
       ['Gewicht knallt zwischen den Wiederholungen auf', 'Kehr kurz vor dem Aufsetzen um. So bleibt die Brust auch in der Dehnung unter Spannung.'],
     ],
-    tip: 'Häng nach der letzten vollen Wiederholung noch 4 bis 6 halbe im hinteren, gedehnten Bereich an, das klappt an der geführten Maschine gut kontrolliert.',
+    tip: 'Häng nach der letzten vollen Wiederholung noch 4 bis 6 halbe im gedehnten Bereich an: Die Maschine führt dich, dabei kann nichts herunterfallen.',
     range: [10, 15], rest: 90,
   },
   'fliegende-kh': {
@@ -37,15 +37,15 @@ export default {
       'Stell die Lehne auf etwa 30 Grad. Setz die Hanteln auf die Oberschenkel und bring sie mit den Knien nach oben, während du dich zurücklehnst.',
       'Halte die Hanteln mit leicht gebeugten Ellbogen senkrecht über den Schultern. Das Gesäß bleibt auf dem Sitz, die Schulterblätter liegen an.',
       'Öffne die Arme im Bogen zur Seite, bis du die Dehnung im oberen Teil der Brust spürst. Die Hände wandern dabei nicht Richtung Bauch.',
-      'Schließ den Bogen wieder nach oben und stopp etwa schulterbreit. Weiter innen fällt die Spannung ab.',
+      'Führe die Hanteln im selben Bogen wieder hoch und stopp etwa schulterbreit. Weiter innen fällt die Spannung ab.',
     ],
     cues: ['Hände auf Schulterlinie', 'Gesäß bleibt sitzen', 'Oben nicht ausruhen'],
     errors: [
       ['Lehne zu steil', 'Ab etwa 45 Grad übernimmt die vordere Schulter immer mehr. Bleib bei 15 bis 30 Grad.'],
       ['Gesäß hebt ab', 'Drück die Füße in den Boden, aber bleib sitzen. Sonst wird aus der Schräge wieder eine flache Position.'],
-      ['Gewicht wie beim Schrägbankdrücken', 'Der lange Hebel verlangt viel weniger. Wähle ein Gewicht, das du unten eine Sekunde halten kannst.'],
+      ['Gewicht wie beim Schrägbankdrücken', 'Durch den langen Hebel brauchst du deutlich weniger. Nimm nur so viel, wie du unten eine Sekunde halten kannst.'],
     ],
-    tip: 'Geht kein sauberer Fly mehr, beuge die Ellbogen und drück dieselben Hanteln noch einige Male hoch, so verlängerst du den Satz ohne Gewichtswechsel.',
+    tip: 'Geht kein sauberer Fly mehr, beuge die Ellbogen und drück dieselben Hanteln noch einige Male hoch: So verlängerst du den Satz ohne Gewichtswechsel.',
     range: [10, 15], rest: 90,
   },
   'kabelzug-ueberkreuz': {
@@ -69,12 +69,12 @@ export default {
       'Stell beide Rollen ganz nach oben. Nimm die Griffe, geh einen Schritt vor die Türme und stell einen Fuß nach vorn.',
       'Neig den Oberkörper mit geradem Rücken leicht vor. Die Arme sind geöffnet, die Hände starten knapp über Schulterhöhe.',
       'Führe die Arme im Bogen schräg nach unten, bis sich die Hände vor der Hüfte treffen. Die Ellbogen bleiben leicht gebeugt.',
-      'Geh kontrolliert zurück, bis die Oberarme wieder etwa waagerecht sind. Halte die Schultern dabei tief.',
+      'Lass die Arme kontrolliert zurück, bis die Oberarme wieder etwa waagerecht sind. Halte die Schultern dabei tief.',
     ],
     cues: ['Oberarme Richtung Hosentaschen', 'Schultern weg von den Ohren', 'Neigung halten'],
     errors: [
       ['Trizeps drückt die Griffe nach unten', 'Streckst du die Ellbogen, wird es Trizepsdrücken. Halte den Winkel und beweg nur die Oberarme.'],
-      ['Körpergewicht hängt in den Griffen', 'Behalte die Neigung über den ganzen Satz bei. Wippst du mit, nimm weniger Gewicht.'],
+      ['Körpergewicht hängt in den Griffen', 'Behalte dieselbe Neigung über den ganzen Satz. Kippst du bei jeder Wiederholung nach vorn, ist es zu schwer.'],
       ['Schultern ziehen auf dem Rückweg hoch', 'Stopp, sobald die Hände knapp über Schulterhöhe sind, und lass dich vom Kabel nicht weiter nach oben ziehen.'],
     ],
     tip: 'Der Zug nach unten betont den unteren Teil der Brust: Nimm die Variante als Abschluss dazu, wenn du viel auf der Schrägbank drückst und keine Dips machst.',
@@ -87,28 +87,28 @@ export default {
       'Führe die Arme im Bogen nach vorn oben, bis sich die Hände etwa auf Kinnhöhe treffen. Die Handflächen zeigen am Ende nach oben.',
       'Senk die Arme langsam auf demselben Weg ab, bis die Kabel sie wieder hinter die Hüfte ziehen.',
     ],
-    cues: ['Von der Hüfte zum Kinn', 'Oberarme nach innen schließen', 'Rippen unten lassen'],
+    cues: ['Von der Hüfte zum Kinn', 'Oberarme zur Mitte führen', 'Rippen unten lassen'],
     errors: [
       ['Die Bewegung wird zum Frontheben', 'Starte mit den Händen weit außen und führe die Oberarme zur Mitte, nicht nur nach oben.'],
       ['Hohlkreuz beim Hochführen', 'Spann Bauch und Gesäß an. Musst du dich trotzdem zurücklehnen, ist das Gewicht zu schwer.'],
       ['Schultern wandern zu den Ohren', 'Beende die Bewegung auf Kinnhöhe und halte den Nacken lang.'],
     ],
-    tip: 'Rechne mit weniger Gewicht als bei den Varianten von oben oder auf Schulterhöhe und steigere hier zuerst die Wiederholungen, dann die Platte.',
+    tip: 'Rechne mit weniger Gewicht als bei den Varianten von oben oder auf Schulterhöhe und steigere hier zuerst die Wiederholungen, dann die Last.',
     range: [12, 20], rest: 75,
   },
   'kabel-fly-einarmig': {
     steps: [
-      'Stell die Rolle auf Schulterhöhe und dich seitlich zum Turm. Nimm den Griff mit der nahen Hand und geh einen Schritt weg und leicht nach vorn.',
+      'Stell die Rolle auf Schulterhöhe. Steh seitlich zum Turm, nimm den Griff mit der nahen Hand und geh einen Schritt zur Seite und etwas nach vorn.',
       'Steh stabil, etwas breiter als hüftbreit, und spann den Bauch an. Leg die freie Hand an die Hüfte oder auf die arbeitende Brust.',
       'Führe den Arm mit leicht gebeugtem Ellbogen im Bogen vor den Körper, ein Stück über die Mitte hinaus.',
       'Lass den Arm langsam zurück, bis du die Brust gedehnt spürst. Brustkorb und Becken zeigen weiter nach vorn.',
-      'Dreh dich nach allen Wiederholungen um und wechsle die Seite. Beginne mit der schwächeren und mach auf beiden gleich viele.',
+      'Dreh dich nach dem Satz um und nimm den Griff in die andere Hand. Fang mit der schwächeren Seite an und mach auf beiden gleich viele Wiederholungen.',
     ],
     cues: ['Brustbein zeigt nach vorn', 'Über die Mitte hinaus', 'Freie Hand fühlt die Brust'],
     errors: [
       ['Rumpf dreht sich mit', 'Stell die Füße breiter und nimm weniger Gewicht. Nur der Arm bewegt sich, der Brustkorb bleibt stehen.'],
       ['Zu nah am Turm', 'Geh weiter weg, bis das Gewicht auch bei geöffnetem Arm nicht aufsetzt.'],
-      ['Ellbogen beugt sich gegen Satzende', 'Dann hilft der Bizeps mit. Halte den Winkel und beende den Satz, sobald das nicht mehr geht.'],
+      ['Ellbogen beugt sich gegen Satzende', 'Damit verkürzt du den Hebel und die Brust hat weniger zu tun. Beende den Satz, sobald du den Winkel nicht mehr hältst.'],
     ],
     tip: 'Einarmig kommt der Oberarm weiter über die Körpermitte als beidarmig: Halte dort 1 Sekunde und nutze so den ganzen Bewegungsweg.',
     range: [12, 15], rest: 60,
@@ -116,7 +116,7 @@ export default {
   'kabel-fly-sitzend': {
     steps: [
       'Stell eine Bank mit steiler Lehne mittig und ein Stück vor die Kabeltürme. Die Rollen sind im Sitzen etwa auf Brusthöhe.',
-      'Hol die Griffe nacheinander vor die Brust und setz dich. Gesäß und Rücken liegen fest an der Lehne, die Schulterblätter sind zusammen.',
+      'Hol die Griffe nacheinander vor die Brust und setz dich. Lehn Gesäß und Rücken fest an und zieh die Schulterblätter leicht zusammen.',
       'Öffne die Arme langsam im weiten Bogen, bis du eine klare Dehnung in der Brust spürst.',
       'Führe die Hände vor der Brust wieder zusammen. Der Rücken bleibt an der Lehne, die Ellbogen bleiben leicht gebeugt.',
     ],
@@ -139,10 +139,10 @@ export default {
     cues: ['Oben gegen den Zug halten', 'Bogen statt Drücken', 'Beide Arme gleich schnell'],
     errors: [
       ['Griffe im Liegen vom Boden angeln', 'Nimm sie schon im Sitzen oder lass sie dir anreichen. So verdrehst du die Schulter nicht unter Last.'],
-      ['Bank steht nicht auf Linie', 'Ziehen die Kabel Richtung Kopf oder Füße, rück die Bank nach. Der Zug soll genau von der Seite kommen.'],
+      ['Bank steht nicht auf Linie', 'Ziehen die Kabel Richtung Kopf oder Füße, rück die Bank nach. Der Zug soll genau seitlich nach außen gehen.'],
       ['Hände stoppen oben zu früh', 'Mit Kabeln bleibt auch oben Spannung. Führe die Hände ganz zusammen, statt wie bei Kurzhanteln früh umzukehren.'],
     ],
-    tip: 'Wähle Kabel statt Kurzhanteln, wenn du auch bei geschlossenen Armen Last willst, und nimm die Kurzhanteln, wenn der Schwerpunkt auf der Dehnung liegen soll.',
+    tip: 'Nimm Kabel, wenn die Brust auch mit den Händen in der Mitte arbeiten soll, und Kurzhanteln, wenn du den Schwerpunkt auf die Dehnung legst.',
     range: [10, 15], rest: 90,
   },
   'kabel-fly-schraegbank': {
@@ -154,9 +154,9 @@ export default {
     ],
     cues: ['Hände über das Schlüsselbein', 'Schultern bleiben hinten', 'Drei Sekunden öffnen'],
     errors: [
-      ['Hände treffen sich über dem Bauch', 'Dann arbeitet eher die mittlere und untere Brust. Führe den Bogen senkrecht über die Schulterlinie.'],
+      ['Hände treffen sich über dem Bauch', 'Dann arbeitet eher die mittlere und untere Brust. Führe die Hände im Bogen bis über das Schlüsselbein.'],
       ['Schultern schieben oben nach vorn', 'Halte die Schulterblätter an der Lehne und beende die Bewegung, sobald sich die Hände treffen.'],
-      ['Lehne zu steil eingestellt', 'Über etwa 45 Grad wird die vordere Schulter zum Hauptarbeiter. Senk die Lehne auf 15 bis 30 Grad.'],
+      ['Lehne zu steil eingestellt', 'Je steiler du sitzt, desto mehr arbeitet die vordere Schulter statt der oberen Brust. 15 bis 30 Grad reichen.'],
     ],
     tip: 'Leg dir leichte Kurzhanteln bereit: Nach dem letzten Fly drückst du auf derselben Bank direkt weiter und holst noch einige harte Wiederholungen heraus.',
     range: [10, 15], rest: 90,
@@ -187,7 +187,7 @@ export default {
     ],
     cues: ['Füße in den Boden', 'Oberer Rücken in die Lehne', 'Unterarme senkrecht'],
     errors: [
-      ['Lehne zu flach', 'Je flacher du liegst, desto mehr wird es Schrägbankdrücken. Stell die Lehne eine Stufe steiler.'],
+      ['Lehne zu flach', 'Je flacher du liegst, desto mehr wird daraus Schrägbankdrücken. Stell die Lehne eine Stufe steiler.'],
       ['Gesäß rutscht nach vorn', 'Setz dich vor jedem Satz neu ganz nach hinten und drück die Füße fest in den Boden.'],
       ['Umkehr schon auf Stirnhöhe', 'Nimm weniger Gewicht und senk bis auf Kinnhöhe oder tiefer ab, soweit deine Schulter es schmerzfrei zulässt.'],
     ],
@@ -204,7 +204,7 @@ export default {
     cues: ['Ellbogen leicht nach vorn', 'Tief absenken', 'Hanteln über den Ellbogen'],
     errors: [
       ['Umkehr schon auf Ohrhöhe', 'Senk die Hanteln fast bis zu den Schultern ab. Geht das nicht sauber, nimm die nächstleichteren.'],
-      ['Handgelenke knicken nach hinten', 'Leg den Griff tief in den Handballen und halte Hand, Handgelenk und Ellbogen übereinander.'],
+      ['Handgelenke knicken nach hinten', 'Leg den Griff tief in die Handfläche, nah am Handballen. Hand, Handgelenk und Ellbogen stehen übereinander.'],
       ['Hanteln schlagen oben zusammen', 'Stopp mit etwas Abstand. Das Zusammenschlagen bringt kaum zusätzlichen Reiz und kostet Stabilität.'],
     ],
     tip: 'Muskelversagen ist hier gut beherrschbar: Lass die Hanteln am Ende zu den Schultern sinken und setz sie über die Oberschenkel ab.',
@@ -214,12 +214,12 @@ export default {
     steps: [
       'Bring die Hanteln mit etwas Schwung aus den Beinen auf Schulterhöhe. Steh hüftbreit, die Füße fest am Boden.',
       'Spann Gesäß und Bauch an. Die Ellbogen stehen leicht vor dem Körper, die Handflächen zeigen nach vorn oder schräg zueinander.',
-      'Drück beide Hanteln gleichzeitig nach oben, bis sie über Schultern und Hüfte stehen. Beine und Rumpf bleiben ruhig.',
+      'Drück beide Hanteln gleichzeitig nach oben, bis sie genau über den Schultern stehen. Beine und Rumpf bleiben ruhig.',
       'Senk die Hanteln langsam auf Schulterhöhe ab und stabilisiere dich kurz, bevor du wieder drückst.',
     ],
-    cues: ['Bauch fest, Knie ruhig', 'Hanteln über die Hüfte', 'Unten kurz sammeln'],
+    cues: ['Bauch fest, Knie ruhig', 'Hanteln über die Schultern', 'Unten kurz sammeln'],
     errors: [
-      ['Oberkörper lehnt sich nach hinten', 'Spann das Gesäß an und halte die Rippen unten. Bleibt das Hohlkreuz, nimm leichtere Hanteln.'],
+      ['Oberkörper lehnt sich nach hinten', 'Stell einen Fuß leicht nach vorn und spann das Gesäß an. Bleibt das Hohlkreuz, nimm leichtere Hanteln.'],
       ['Hanteln driften nach vorn oder außen', 'Halte die Unterarme senkrecht. Die Hanteln stehen immer über den Ellbogen.'],
       ['Knie federn mit', 'Beinschwung ist nur zum Hochnehmen erlaubt. Während des Satzes bleiben die Knie ruhig.'],
     ],
@@ -236,9 +236,9 @@ export default {
     ],
     cues: ['Nicht zur Seite kippen', 'Becken waagerecht', 'Oberarm ans Ohr'],
     errors: [
-      ['Oberkörper neigt sich von der Hantel weg', 'Spann die freie Seite fest an und nimm weniger Gewicht. Der Kopf bleibt über dem Becken.'],
-      ['Hüfte schiebt seitlich heraus', 'Verteile dein Gewicht auf beide Füße und halte beide Gesäßhälften unter Spannung.'],
-      ['Schulter dreht beim Drücken nach vorn', 'Halte das Brustbein nach vorn gerichtet und führe die Hantel gerade nach oben.'],
+      ['Oberkörper neigt sich von der Hantel weg', 'Spann den Bauch rundum an und nimm eine leichtere Hantel. Der Kopf bleibt über dem Becken.'],
+      ['Hüfte schiebt sich zur Seite', 'Verteile dein Gewicht auf beide Füße und halte beide Gesäßhälften unter Spannung.'],
+      ['Oberkörper dreht sich beim Drücken mit', 'Halte das Brustbein nach vorn gerichtet und führe die Hantel gerade nach oben.'],
     ],
     tip: 'Gibt dein Rumpf vor der Schulter auf, halt dich mit der freien Hand am Rack fest: So kannst du mehr Gewicht drücken und die Schulter besser auslasten.',
     range: [8, 12], rest: 75,
@@ -246,7 +246,7 @@ export default {
   'arnold-press': {
     steps: [
       'Setz dich an eine steile Lehne. Halte die Hanteln vor den Schultern, die Handflächen zeigen zu dir und die Ellbogen nach vorn.',
-      'Öffne die Ellbogen zur Seite und beginne zu drücken. Dreh dabei die Handflächen nach vorn.',
+      'Führe die Ellbogen zur Seite und beginne zu drücken. Dreh dabei die Handflächen nach vorn.',
       'Drück weiter, bis die Arme über dem Kopf fast gestreckt sind. Drehen und Drücken gehen fließend ineinander über.',
       'Senk die Hanteln langsam ab und dreh die Handflächen wieder zu dir, bis die Ellbogen vor dem Körper stehen.',
     ],
@@ -286,7 +286,7 @@ export default {
     errors: [
       ['Sitz zu niedrig', 'Dann starten die Griffe auf Ohrhöhe und der Weg wird kurz. Stell den Sitz höher.'],
       ['Hohlkreuz bei den letzten Wiederholungen', 'Stell die Füße fest auf und spann den Bauch an. Löst sich der Rücken vom Polster, ist der Satz zu Ende.'],
-      ['Arme rasten oben hart ein', 'Stopp kurz vor der vollen Streckung und kehr weich um. So bleibt die Schulter unter Spannung.'],
+      ['Ellbogen rasten oben hart ein', 'Stopp kurz vor der vollen Streckung und kehr weich um. So bleibt die Schulter unter Spannung.'],
     ],
     tip: 'Nutze die Maschine nach dem freien Drücken: Du musst nichts ausbalancieren und kannst den letzten Satz mit einem Dropsatz bis zum Muskelversagen führen.',
     range: [8, 12], rest: 120,
@@ -301,7 +301,7 @@ export default {
     cues: ['Links und rechts gleich schnell', 'Handgelenke gerade', 'Kein Schwung am Anschlag'],
     errors: [
       ['Starke Seite ist früher oben', 'Richte dich nach der schwächeren Seite und warte oben, bis beide Hebel gleich hoch stehen.'],
-      ['Weg wird mit jeder Scheibe kürzer', 'Nimm Gewicht herunter, bis die Griffe wieder auf Schulterhöhe ankommen. Erst dann steigerst du.'],
+      ['Weg wird mit jeder Scheibe kürzer', 'Nimm Gewicht herunter, bis die Griffe wieder auf Schulterhöhe ankommen. Steigere erst, wenn der volle Weg sitzt.'],
       ['Hebel prallen am Anschlag ab', 'Kehr knapp davor um. Der Rückprall nimmt der Schulter Arbeit im unteren Bereich ab.'],
     ],
     tip: 'Laufen die Hebel getrennt, drück bei Seitenunterschieden einarmig: Die schwächere Seite beginnt und gibt die Zahl der Wiederholungen vor.',
@@ -318,7 +318,7 @@ export default {
     errors: [
       ['Kopf schiebt weit nach vorn', 'Die Stange sinkt tiefer, als deine Beweglichkeit es zulässt. Kürze den Weg und greif etwas weiter.'],
       ['Zu schwer eingestiegen', 'Starte mit leerer Stange und steigere in kleinen Schritten. Die Schulter ist hier weit nach außen gedreht.'],
-      ['Schnelles Ablassen in den Nacken', 'Senk in 3 Sekunden ab und kehr ohne Kontakt um. Die Stange soll nie auf die Halswirbel fallen.'],
+      ['Schnelles Ablassen in den Nacken', 'Senk in 3 Sekunden ab und kehr ohne Kontakt um. Die Stange soll nie auf den Nacken prallen.'],
     ],
     tip: 'Teste vorher mit einem Besenstiel: Kommst du mit aufrechter Brust nicht locker hinter den Kopf, sind Kurzhanteln die bessere Wahl.',
     range: [8, 12], rest: 120,
@@ -335,7 +335,7 @@ export default {
     errors: [
       ['Oberkörper kippt beim Auftakt vor', 'Schieb die Knie nach vorn statt die Hüfte nach hinten. So geht der Schub senkrecht in die Stange.'],
       ['Arme drücken zu früh', 'Lass die Stange auf den Schultern, bis die Beine fast gestreckt sind. Erst dann drückst du.'],
-      ['Auftakt zu tief und zu langsam', 'Ein kurzer, schneller Knick in den Knien reicht. Eine halbe Kniebeuge kostet nur Kraft.'],
+      ['Auftakt zu tief und zu langsam', 'Ein kurzer, schneller Knick in den Knien reicht. Eine halbe Kniebeuge kostet dich nur Kraft und Tempo.'],
     ],
     tip: 'Nutze die Beine für den Weg nach oben und senk in 3 Sekunden ab: So bremst die Schulter mehr Gewicht, als du strikt drücken könntest.',
     range: [5, 8], rest: 180,
@@ -345,13 +345,13 @@ export default {
       'Stell die Ablage so tief, dass du die Stange im Sitzen von Schulterhöhe herausheben kannst. Setz dich mit gestreckten Beinen davor auf den Boden.',
       'Spreiz die Beine etwas, richte dich auf und spann den Bauch an. Greif die Stange knapp weiter als schulterbreit.',
       'Drück sie dicht am Gesicht nach oben. Ohne Lehne und Beinhilfe hält allein dein Rumpf die Position.',
-      'Schieb oben den Kopf unter die Stange, bis sie über Schultern und Becken steht. Senk sie dann ruhig zur oberen Brust ab.',
+      'Schieb oben den Kopf unter die Stange, bis sie über Schultern und Becken steht. Senk sie langsam zur oberen Brust ab.',
     ],
     cues: ['Groß sitzen', 'Fersen in den Boden', 'Stange über das Becken'],
     errors: [
       ['Oberkörper sackt zusammen', 'Setz dich auf eine Scheibe oder ein festes Polster. Dann kippt das Becken leichter und du sitzt aufrechter.'],
       ['Du kippst nach hinten', 'Drück die Stange näher am Gesicht hoch und nimm weniger Gewicht. Zurücklehnen kannst du hier nicht abfangen.'],
-      ['Knie heben vom Boden ab', 'Spreiz die Beine weiter oder beuge die Knie leicht. Wichtig ist der aufrechte Rücken.'],
+      ['Knie heben vom Boden ab', 'Spreiz die Beine weiter. Leicht gebeugte Knie sind in Ordnung, solange die Fersen liegen und du aufrecht sitzt.'],
     ],
     tip: 'Rechne mit klar weniger Gewicht als im Stehen und stell die Sicherungen knapp unter Schulterhöhe, weil du unter der Stange nicht ausweichen kannst.',
     range: [6, 10], rest: 150,
@@ -362,13 +362,13 @@ export default {
       'Stell das Bein der freien Seite nach vorn, lehn dich leicht zur Stange und spann den Bauch an. Der Ellbogen bleibt nah am Körper.',
       'Drück die Stange schräg nach vorn oben, bis der Arm gestreckt ist. Schieb die Schulter am Ende aktiv mit nach vorn.',
       'Senk die Stange langsam bis vor die Schulter ab. Brust und Becken zeigen weiter zur Landmine.',
-      'Nimm nach dem Satz beide Hände zum Umgreifen, wechsle Arm und Schrittstellung und mach gleich viele Wiederholungen.',
+      'Nimm nach dem Satz beide Hände zum Umgreifen, wechsle Arm und Schrittstellung und mach auf beiden Seiten gleich viel.',
     ],
     cues: ['Schräg nach vorn oben', 'Schulter am Ende mitschieben', 'Becken bleibt gerade'],
     errors: [
-      ['Rumpf dreht sich in den Druck', 'Spann den Bauch vor jeder Wiederholung neu an und nimm weniger Gewicht. Nur Arm und Schulter arbeiten.'],
+      ['Rumpf dreht sich beim Drücken mit', 'Spann den Bauch vor jeder Wiederholung neu an und nimm weniger Gewicht. Nur Arm und Schulter bewegen sich.'],
       ['Schulterblatt bleibt festgezogen', 'Anders als beim Bankdrücken darf es mitgehen. Lass es am Ende der Bewegung nach vorn gleiten.'],
-      ['Ellbogen steht weit nach außen ab', 'Halte ihn etwa 30 bis 45 Grad vom Körper, sodass der Unterarm hinter der Stange bleibt.'],
+      ['Ellbogen steht weit nach außen ab', 'Halte ihn nah am Körper, höchstens etwa 45 Grad abgespreizt. So bleibt der Unterarm hinter der Stange.'],
     ],
     tip: 'Der schräge Druckwinkel braucht weniger Beweglichkeit über Kopf und eignet sich gut, wenn dir senkrechtes Drücken gerade nicht liegt.',
     range: [8, 12], rest: 90,
@@ -392,7 +392,7 @@ export default {
   'schulterdruecken-kb': {
     steps: [
       'Bring die Kettlebell an die Schulter: Faust unter dem Kinn, Kugel außen am Unterarm, Ellbogen nah an den Rippen.',
-      'Steh hüftbreit und spann Gesäß, Bauch und die freie Faust an. Das Handgelenk bleibt gerade.',
+      'Steh hüftbreit, spann Gesäß und Bauch an und ball die freie Hand zur Faust. Das Handgelenk der Druckhand bleibt gerade.',
       'Drück die Kettlebell in leichtem Bogen nach oben und dreh die Handfläche dabei nach vorn. Der Unterarm bleibt senkrecht.',
       'Oben ist der Arm gestreckt neben dem Ohr. Führe die Kettlebell langsam auf demselben Weg zur Schulter zurück.',
       'Setz sie nach allen Wiederholungen ab und bring sie mit der anderen Hand neu hoch. Die schwächere Seite beginnt.',
@@ -401,10 +401,10 @@ export default {
     errors: [
       ['Handgelenk knickt nach hinten', 'Leg den Griff schräg über den Handballen und halte die Knöchel zur Decke.'],
       ['Kugel schlägt auf den Unterarm', 'Führe die Kettlebell beim Hochnehmen eng am Körper und dreh die Hand früh um den Griff herum.'],
-      ['Hüfte weicht zur Seite aus', 'Spann beide Gesäßhälften an und halte den Kopf über dem Becken. Sonst nimm eine leichtere Kettlebell.'],
+      ['Hüfte weicht zur Seite aus', 'Drück beide Füße gleich stark in den Boden und spann das Gesäß an. Hilft das nicht, nimm eine leichtere Kettlebell.'],
     ],
     tip: 'Kettlebells gibt es oft nur in Schritten von 4 kg: Steigere erst auf 10 bis 12 saubere Wiederholungen, bevor du zur nächsten Größe greifst.',
-    range: [6, 10], rest: 90,
+    range: [6, 12], rest: 90,
   },
   'pike-liegestuetz': {
     steps: [
@@ -434,9 +434,9 @@ export default {
     errors: [
       ['Kopf fällt auf das Polster', 'Leg mehr Polster unter und verkürze den Weg, bis du jede Wiederholung bis unten bremsen kannst.'],
       ['Starkes Hohlkreuz an der Wand', 'Zieh die Rippen nach unten und spann das Gesäß an. Oft hilft es, die Hände etwas näher an die Wand zu setzen.'],
-      ['Ellbogen klappen nach außen', 'Dreh die Finger leicht nach außen und lass die Ellbogen schräg nach hinten zeigen.'],
+      ['Ellbogen klappen nach außen', 'Halte die Oberarme etwa 45 Grad zum Körper. Leicht nach außen gedrehte Finger helfen dabei.'],
     ],
-    tip: 'Geh hier nicht bis zum Muskelversagen, denn der Kopf ist unten: Hol dir die letzten harten Wiederholungen lieber mit Pike-Liegestützen.',
+    tip: 'Geh hier nicht bis zum Muskelversagen, sonst landest du unsanft auf dem Kopf: Hol dir die letzten harten Wiederholungen lieber mit Pike-Liegestützen.',
     range: [4, 8], rest: 180,
   },
 };

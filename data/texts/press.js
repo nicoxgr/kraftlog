@@ -14,13 +14,13 @@ export default {
       ['Ellbogen stehen im rechten Winkel ab', 'Führ sie etwas näher zum Rumpf und senk die Stange zur unteren Brust statt Richtung Hals.'],
       ['Po hebt beim Drücken ab', 'Stell die Füße etwas weiter nach vorn und nimm weniger Gewicht. Ein leichtes Hohlkreuz ist in Ordnung.'],
     ],
-    tip: 'Ohne Spotter oder Sicherungsablagen lässt du 1 bis 3 Wiederholungen übrig und die Verschlüsse weg. So kannst du die Scheiben notfalls abkippen.',
+    tip: 'Ohne Spotter oder Sicherungsablagen hörst du 1 bis 3 Wiederholungen vor dem Versagen auf und lässt die Verschlüsse weg. So kannst du die Scheiben notfalls abkippen.',
     range: [6, 10], rest: 150,
   },
   'schraegbankdruecken-lh': {
     steps: [
       'Stell die Lehne auf etwa 30 Grad. Setz dich fest in den Sitz, zieh die Schulterblätter zusammen und stell die Füße breit auf.',
-      'Greif etwas weiter als schulterbreit, heb die Stange heraus und halte sie senkrecht über den Schultern.',
+      'Greif etwas weiter als schulterbreit, heb die Stange aus der Ablage und halte sie senkrecht über den Schultern.',
       'Senk die Stange kontrolliert zur oberen Brust, ein paar Zentimeter unter das Schlüsselbein. Die Ellbogen bleiben unter der Stange.',
       'Drück sie fast senkrecht nach oben. Der Rücken bleibt an der Lehne, die Stange wandert nicht nach vorn weg.',
     ],
@@ -28,22 +28,22 @@ export default {
     errors: [
       ['Lehne steht zu steil', 'Ab etwa 45 Grad übernimmt die vordere Schulter immer mehr. Bleib bei 15 bis 30 Grad.'],
       ['Stange landet zu tief auf der Brust', 'Ziel höher als beim Flachbankdrücken. Sonst stehen die Unterarme schräg und du verlierst Kraft.'],
-      ['Starkes Hohlkreuz macht die Bank wieder flach', 'Lass Po und oberen Rücken an der Lehne. Eine kleine Wölbung reicht, sonst geht der Winkel verloren.'],
+      ['Starkes Hohlkreuz macht die Bank wieder flach', 'Lass den Po im Sitz und den oberen Rücken an der Lehne. Eine kleine Wölbung reicht, sonst geht der Winkel verloren.'],
     ],
-    tip: 'Plan weniger Gewicht ein als auf der Flachbank. In einer Studie mit Untrainierten wuchs die obere Brust mit der Schrägbank stärker, sie lohnt sich also im Plan.',
+    tip: 'Rechne mit weniger Gewicht als auf der Flachbank. In einer Studie mit Untrainierten wuchs die obere Brust durch Schrägbankdrücken stärker als durch flaches Drücken.',
     range: [6, 10], rest: 150,
   },
   'negativbankdruecken-lh': {
     steps: [
       'Stell die Bank auf etwa 15 bis 20 Grad Gefälle. Klemm die Füße unter die Polster, bevor du dich zurücklegst.',
-      'Zieh die Schulterblätter zusammen und greif etwas weiter als schulterbreit. Lass dir die Stange am besten herausreichen.',
-      'Halte die Stange über den Schultern und senk sie kontrolliert zum unteren Ende der Brust, etwa auf Höhe des Brustbeinendes.',
-      'Drück sie wieder senkrecht über die Schultern. Leg sie erst ab, wenn du beide Ablagen sicher triffst.',
+      'Zieh die Schulterblätter zusammen und greif etwas weiter als schulterbreit. Lass dir die Stange am besten anreichen.',
+      'Halte die Stange über den Schultern und senk sie kontrolliert zum unteren Rand der Brust, etwa auf Höhe der Brustbeinspitze.',
+      'Drück sie zurück, bis sie wieder über den Schultern steht. Leg sie erst ab, wenn du beide Ablagen sicher triffst.',
     ],
-    cues: ['Beine fest verankern', 'Stange zum Brustbeinende', 'Schultern weg von den Ohren'],
+    cues: ['Beine fest verankern', 'Stange zum unteren Brustrand', 'Schultern weg von den Ohren'],
     errors: [
       ['Stange wandert Richtung Gesicht', 'Halte sie oben genau über den Schultergelenken. Durch das Gefälle zieht sie schneller zum Kopf als auf der Flachbank.'],
-      ['Gefälle ist zu stark', 'Mehr als etwa 20 Grad verkürzt den Weg und drückt Blut in den Kopf. Ein flacher Winkel reicht.'],
+      ['Gefälle ist zu stark', 'Über 20 Grad wird der Weg kürzer und dir steigt mehr Blut in den Kopf. Ein flacher Winkel reicht.'],
       ['Schwer trainieren ohne Hilfe', 'Du kommst hier schlecht unter der Stange weg. Nimm einen Spotter oder stell Sicherungsablagen ein.'],
     ],
     tip: 'Die untere Brust arbeitet auch beim Flachbankdrücken und bei Dips kräftig mit. Nutze die Übung als Abwechslung oder wenn sie für deine Schultern angenehmer ist.',
@@ -52,15 +52,15 @@ export default {
   'bankdruecken-pause-lh': {
     steps: [
       'Richte dich ein wie beim normalen Bankdrücken: Schulterblätter zusammen, Füße fest, Griff etwas weiter als schulterbreit.',
-      'Senk die Stange langsam zur unteren Brust und bleib dabei überall angespannt.',
+      'Senk die Stange langsam zur unteren Brust und halte dabei den ganzen Körper unter Spannung.',
       'Halte sie dort 1 bis 2 Sekunden ruhig. Die Stange berührt die Brust, sinkt aber nicht ein.',
       'Drück ohne Schwung zügig nach oben, bis die Arme gestreckt sind. Atme erst nach dem schwersten Punkt aus.',
     ],
     cues: ['Unten still halten', 'Spannung nicht verlieren', 'Aus der Ruhe drücken'],
     errors: [
-      ['In der Pause locker lassen', 'Halte Brust, oberen Rücken und Beine fest. Die Stange liegt nur auf, dein Körper trägt sie weiter.'],
+      ['In der Pause locker lassen', 'Halte Brust, oberen Rücken und Beine fest. Die Stange berührt dich nur, Brust und Arme tragen sie weiter.'],
       ['Pause wird im Satz immer kürzer', 'Zähl jede Pause im Kopf mit. Schaffst du sie nicht mehr, ist der Satz vorbei.'],
-      ['Stange sackt vor dem Drücken ein', 'Schieb nicht mit dem Brustkorb nach. Drück direkt aus der ruhigen Position und nimm etwas weniger Gewicht.'],
+      ['Stange sackt vor dem Drücken ein', 'Hol keinen Schwung aus dem Brustkorb. Drück direkt aus der ruhigen Position und nimm etwas weniger Gewicht.'],
     ],
     tip: 'Starte mit etwa 10 % weniger Gewicht als ohne Pause. Bei der Variante Spoto Press stoppst du 2 bis 3 cm über der Brust und legst die Stange gar nicht auf.',
     range: [5, 8], rest: 180,
@@ -70,7 +70,7 @@ export default {
       'Stell die Ablagen im Rack so tief, dass du die Stange im Liegen mit fast gestreckten Armen erreichst. Leg dich mit den Augen unter die Stange.',
       'Stell die Füße auf und zieh die Schulterblätter zusammen. Greif etwa schulterbreit oder leicht weiter.',
       'Senk die Stange, bis deine Oberarme den Boden sanft berühren. Die Ellbogen zeigen etwa 45 Grad vom Rumpf weg.',
-      'Bleib kurz mit Spannung liegen und drück die Stange dann bis zur vollen Streckung nach oben.',
+      'Halte dort kurz die Spannung und drück die Stange dann bis zur vollen Streckung nach oben.',
     ],
     cues: ['Oberarme sanft ablegen', 'Unterarme bleiben senkrecht', 'Oben ganz durchstrecken'],
     errors: [
@@ -78,15 +78,15 @@ export default {
       ['Ellbogen weit nach außen gestellt', 'Führ die Oberarme etwa 45 Grad zum Rumpf. So stehen die Unterarme senkrecht unter der Stange.'],
       ['Unten entspannen', 'Leg die Oberarme ab, aber halte die Stange fest im Griff und Brust und Trizeps unter Spannung.'],
     ],
-    tip: 'Der Boden nimmt dir die tiefe Dehnung der Brust. Nutze die Übung für Trizeps und Streckung oder wenn die Schulter unten zwickt, und ergänze eine Übung mit vollem Weg.',
+    tip: 'Der Boden nimmt dir die tiefe Dehnung der Brust. Die Übung passt für den Trizeps oder wenn tiefes Drücken in der Schulter zwickt. Ergänze eine Übung mit vollem Weg.',
     range: [6, 10], rest: 150,
   },
   'bankdruecken-kh': {
     steps: [
       'Setz dich mit den Hanteln auf den Oberschenkeln ans Bankende. Leg dich zurück und bring sie mit den Knien nach oben.',
-      'Zieh die Schulterblätter zusammen, die Füße stehen fest. Halte die Hanteln über den Schultern, die Griffe leicht eingedreht.',
+      'Zieh die Schulterblätter zusammen, die Füße stehen fest. Halte die Hanteln über den Schultern, die Handflächen leicht zueinander gedreht.',
       'Senk sie seitlich neben die Brust, bis du eine deutliche Dehnung spürst. Die Unterarme bleiben senkrecht.',
-      'Drück die Hanteln in einem Bogen nach oben und leicht zusammen. Stopp kurz bevor sie sich berühren.',
+      'Drück die Hanteln in einem Bogen nach oben und leicht zusammen. Stopp, kurz bevor sie sich berühren.',
       'Zieh am Satzende die Knie an, setz die Hanteln auf die Oberschenkel und roll dich mit ihnen hoch.',
     ],
     cues: ['Tief in die Dehnung', 'Unterarme senkrecht', 'Im Bogen nach oben'],
@@ -107,17 +107,17 @@ export default {
     ],
     cues: ['Hanteln neben die obere Brust', 'Zur Decke drücken', 'Schultern bleiben hinten'],
     errors: [
-      ['Hanteln landen zu weit unten', 'Senk sie auf Höhe der oberen Brust ab. Zu tief geführt, ziehen sie dich nach vorn aus der Spur.'],
+      ['Hanteln landen zu weit unten', 'Senk sie neben die obere Brust. Landen sie auf Höhe der unteren Brust, kippen sie dir leicht nach vorn weg.'],
       ['Übung wird zum Schulterdrücken', 'Stell die Lehne flacher und halte die Brust hoch. Rund 30 Grad genügen.'],
-      ['Schultern rollen oben nach vorn', 'Streck die Arme, aber lass die Schulterblätter zusammen. So bleibt die Arbeit in der Brust.'],
+      ['Schultern rollen oben nach vorn', 'Streck die Arme, aber lass die Schulterblätter zusammen. So bleibt die Spannung auf der Brust.'],
     ],
-    tip: 'Du kommst hier tiefer als mit der Langhantel. Ist der nächste Hantelsprung zu groß, steigere erst die Wiederholungen bis 12 oder 14 und geh dann hoch.',
+    tip: 'Du kommst hier tiefer als mit der Langhantel. Ist der nächste Hantelsprung zu groß, steigere erst die Wiederholungen auf 12 bis 14 und nimm dann die schwereren Hanteln.',
     range: [8, 12], rest: 120,
   },
   'negativbankdruecken-kh': {
     steps: [
       'Stell die Bank auf 15 bis 20 Grad Gefälle und klemm die Beine fest. Halte die Hanteln auf den Oberschenkeln.',
-      'Leg dich langsam zurück und nimm die Hanteln eng an die Brust mit. Bei schweren Hanteln lässt du sie dir anreichen.',
+      'Leg dich langsam zurück und nimm die Hanteln eng an der Brust mit. Schwere Hanteln lässt du dir besser anreichen.',
       'Zieh die Schulterblätter zusammen und senk die Hanteln neben die untere Brust. Die Unterarme bleiben senkrecht.',
       'Drück sie über die Schultern nach oben und leicht zusammen, nicht Richtung Gesicht.',
       'Bring die Hanteln am Ende zur Brust und richte dich mit ihnen auf, oder gib sie nacheinander ab.',
@@ -136,12 +136,12 @@ export default {
       'Leg dich auf die Flachbank und halte die Hanteln mit neutralem Griff über der Brust. Die Handflächen zeigen zueinander.',
       'Press die Hanteln fest gegeneinander. Sechseckige Hanteln liegen dabei am ruhigsten.',
       'Senk beide zusammen zur Brustmitte. Die Ellbogen bleiben nah am Rumpf und der Druck nach innen lässt nicht nach.',
-      'Drück sie nach oben und press dabei weiter. Halte oben kurz und starte dann die nächste Wiederholung.',
+      'Drück sie nach oben und press dabei weiter. Halte oben kurz an und starte dann die nächste Wiederholung.',
     ],
     cues: ['Hanteln zusammenpressen', 'Druck bleibt auch unten', 'Ellbogen nah am Rumpf'],
     errors: [
       ['Druck geht beim Absenken verloren', 'Mach die Abwärtsbewegung langsamer und press aktiv nach innen. Sobald sich ein Spalt öffnet, ist es zu schwer.'],
-      ['Gewicht wie beim normalen Drücken', 'Nimm deutlich leichtere Hanteln. Der Druck nach innen ist hier der eigentliche Reiz für die Brust.'],
+      ['Gewicht wie beim normalen Drücken', 'Nimm deutlich leichtere Hanteln. Ein Teil deiner Kraft geht hier in den Druck nach innen.'],
       ['Handgelenke knicken nach außen', 'Halte Handrücken und Unterarm in einer Linie und press über die ganze Handfläche.'],
     ],
     tip: 'Die Brust wird hier kaum gedehnt. Setz die Übung deshalb ans Ende, nach Drücken mit vollem Weg, und mach saubere Sätze bis kurz vor das Versagen.',
@@ -174,8 +174,8 @@ export default {
     cues: ['Leise ablegen', 'Unten kurz stoppen', 'Handgelenke über die Ellbogen'],
     errors: [
       ['Oberarme fallen auf den Boden', 'Senk die Hanteln in 2 bis 3 Sekunden ab, sodass du den Boden kaum hörst.'],
-      ['Hanteln kippen zum Kopf oder nach außen', 'Halte die Unterarme von allen Seiten senkrecht. Wird es wackelig, nimm leichtere Hanteln.'],
-      ['Ellbogen liegen auf Schulterhöhe', 'Führ die Oberarme etwa 45 Grad zum Rumpf, das ist für viele Schultern angenehmer.'],
+      ['Hanteln kippen zum Kopf oder nach außen', 'Halte die Unterarme senkrecht, von vorn und von der Seite gesehen. Wird es wackelig, nimm leichtere Hanteln.'],
+      ['Ellbogen liegen auf Schulterhöhe', 'Leg die Oberarme etwa im 45-Grad-Winkel zum Rumpf ab. Das ist für viele Schultern angenehmer.'],
     ],
     tip: 'Gut fürs Training zu Hause ohne Bank. Schaffst du keine Wiederholung mehr, legst du die Oberarme ab und kippst die Hanteln neben dir auf den Boden.',
     range: [8, 12], rest: 120,
@@ -201,7 +201,7 @@ export default {
     steps: [
       'Stell die Lehne auf etwa 30 Grad. Schieb die Bank so, dass die Stange knapp unter dem Schlüsselbein auf die obere Brust trifft.',
       'Mach eine Probe mit der leeren Stange und stell die Stopper knapp unter den tiefsten Punkt.',
-      'Setz dich fest an die Lehne, zieh die Schulterblätter zusammen und dreh die Stange aus den Haken.',
+      'Lehn dich fest an, zieh die Schulterblätter zusammen und dreh die Stange aus den Haken.',
       'Senk sie kontrolliert zur oberen Brust. Die Ellbogen liegen von der Seite gesehen genau unter der Stange.',
       'Drück entlang der Schiene nach oben, ohne die Schultern nach vorn zu schieben.',
     ],
@@ -211,15 +211,15 @@ export default {
       ['Stange läuft vor Hals oder Gesicht', 'Schieb die Bank Richtung Kopfende. Unten soll die Stange die obere Brust treffen, nicht den Hals.'],
       ['Lehne auf 45 Grad oder steiler', 'Stell sie flacher. Bei steilem Winkel wird daraus zunehmend eine Übung für die vordere Schulter.'],
     ],
-    tip: 'Merk dir Lehnenwinkel und Bankposition und notiere sie beim Satz. Nur mit gleichem Aufbau siehst du, ob du wirklich stärker wirst.',
+    tip: 'Notiere Lehnenwinkel und Bankposition beim Satz. Nur mit gleichem Aufbau siehst du, ob du wirklich stärker wirst.',
     range: [8, 12], rest: 120,
   },
   'brustpresse-maschine': {
     steps: [
       'Stell den Sitz so hoch, dass die Griffe auf Höhe der mittleren bis unteren Brust sind. Stell den Startpunkt so weit nach hinten wie bequem möglich.',
-      'Setz dich mit Po und oberem Rücken ans Polster, zieh die Schulterblätter zusammen und stell die Füße fest auf.',
+      'Rutsch mit dem Po ganz nach hinten, lehn den oberen Rücken an, zieh die Schulterblätter zusammen und stell die Füße fest auf.',
       'Drück die Griffe nach vorn, bis die Arme fast gestreckt sind. Hat das Gerät ein Fußpedal, hilft es dir beim Start.',
-      'Lass die Griffe langsam zurück, bis die Brust deutlich gedehnt ist. Die Gewichte setzen dabei nicht ab.',
+      'Lass die Griffe langsam zurück, bis die Brust deutlich gedehnt ist. Der Gewichtsblock setzt dabei nicht auf.',
     ],
     cues: ['Brust raus, Schultern hinten', 'Weit zurück in die Dehnung', 'Gewichte nicht ablegen'],
     errors: [
@@ -233,13 +233,13 @@ export default {
   'brustpresse-isolateral': {
     steps: [
       'Lade beide Seiten gleich. Stell den Sitz so ein, dass die Griffe auf Höhe der mittleren bis unteren Brust liegen.',
-      'Drück Rücken und Po ans Polster, zieh die Schulterblätter zusammen und greif so, dass die Handgelenke gerade bleiben.',
+      'Drück den Rücken ans Polster, zieh die Schulterblätter zusammen und greif so, dass die Handgelenke gerade bleiben.',
       'Drück beide Hebel gleichzeitig nach vorn. Folge der Bahn der Maschine, die Griffe laufen meist leicht zusammen.',
       'Lass beide Arme gleich schnell zurück, bis du die Brust deutlich gedehnt spürst.',
     ],
     cues: ['Beide Seiten gleich schnell', 'Der Bahn der Hebel folgen', 'Rücken fest ans Polster'],
     errors: [
-      ['Eine Seite ist immer früher oben', 'Richte das Tempo nach der schwächeren Seite. Beide Hebel starten und enden zusammen.'],
+      ['Eine Seite ist immer früher vorn', 'Richte das Tempo nach der schwächeren Seite. Beide Hebel starten und enden zusammen.'],
       ['Oberkörper dreht sich im Sitz', 'Stell die Füße breit auf und halte beide Schulterblätter am Polster. Nimm notfalls Scheiben runter.'],
       ['Hebel krachen auf die Ablage', 'Dreh kurz vor dem Anschlag um. So bleibt die Spannung in der gedehnten Position erhalten.'],
     ],
@@ -255,11 +255,11 @@ export default {
     ],
     cues: ['Griffe auf Höhe der oberen Brust', 'Schräg nach oben drücken', 'Schultern tief lassen'],
     errors: [
-      ['Griffe starten auf Höhe des Halses', 'Stell den Sitz höher. Zu tief sitzend drückst du überwiegend mit der vorderen Schulter.'],
+      ['Griffe starten auf Höhe des Halses', 'Stell den Sitz höher. Sitzt du zu tief, drückst du überwiegend mit der vorderen Schulter.'],
       ['Hüfte rutscht nach vorn', 'Setz den Po ganz nach hinten. Rutschst du, wird aus der Schrägpresse eine flache Presse.'],
       ['Schultern wandern zu den Ohren', 'Zieh sie vor jedem Satz bewusst nach unten und halte sie dort, auch bei den letzten Wiederholungen.'],
     ],
-    tip: 'Im Vergleich zur freien Schrägbank musst du nichts stabilisieren und nichts hochheben. Das passt gut als zweite Brustübung mit Sätzen bis nah ans Versagen.',
+    tip: 'Anders als auf der freien Schrägbank musst du nichts stabilisieren und keine Hanteln in Position bringen. Gut als zweite Brustübung mit Sätzen bis nah ans Versagen.',
     range: [8, 12], rest: 120,
   },
   'negativbrustpresse-maschine': {
@@ -272,10 +272,10 @@ export default {
     cues: ['Nach vorn unten drücken', 'Schultern bleiben unten', 'Fest im Sitz bleiben'],
     errors: [
       ['Körper hebt vom Sitz ab', 'Fixier dich mit Gurt oder Beinpolster. Fehlt beides, stell die Füße fest auf und nimm weniger Gewicht.'],
-      ['Schultern ziehen beim Rückweg hoch', 'Bleib lang im Nacken und stopp dort, wo du die Schultern noch unten halten kannst.'],
+      ['Schultern ziehen beim Rückweg hoch', 'Halte den Nacken lang und stopp dort, wo du die Schultern noch unten halten kannst.'],
       ['Oberkörper beugt sich über die Griffe', 'Lass den Rücken am Polster. Sonst schiebst du mit dem Körpergewicht statt mit Brust und Trizeps.'],
     ],
-    tip: 'Die Bewegung ähnelt Dips, aber mit fein einstellbarem Gewicht und festem Rücken. Gut, wenn dir freie Dips zu schwer sind oder du mehr Wiederholungen willst.',
+    tip: 'Die Bewegung ähnelt Dips, aber mit Lehne im Rücken und frei wählbarem Gewicht. Gut, wenn dir freie Dips zu schwer sind oder du mehr Wiederholungen machen willst.',
     range: [8, 12], rest: 120,
   },
   'brustpresse-kabel': {
@@ -286,13 +286,13 @@ export default {
       'Lass die Hände langsam zurück, bis die Brust gedehnt ist. Die Unterarme bleiben in Linie mit dem Seil.',
       'Stell im nächsten Satz das andere Bein nach vorn, damit beide Seiten gleich viel Halt geben müssen.',
     ],
-    cues: ['Rumpf fest wie ein Brett', 'Hände vor der Brust zusammen', 'Unterarme in Linie mit dem Seil'],
+    cues: ['Oberkörper bleibt still', 'Hände vor der Brust zusammen', 'Unterarme in Linie mit dem Seil'],
     errors: [
       ['Kabel zieht dich nach hinten', 'Nimm weniger Gewicht, mach einen größeren Ausfallschritt und lehn dich etwas weiter vor.'],
       ['Hohlkreuz beim Drücken', 'Zieh die Rippen nach unten und spann den Bauch an, bevor du losdrückst.'],
-      ['Ellbogen sinken unter die Hände', 'Halte sie knapp unter Schulterhöhe hinter den Griffen. Sonst übernimmt der Trizeps zu viel.'],
+      ['Ellbogen sinken unter die Hände', 'Halte sie knapp unter Schulterhöhe hinter den Griffen. Sonst drückst du schräg zum Seil und verlierst Kraft.'],
     ],
-    tip: 'Oft gibt der Stand vor der Brust nach. Stell eine Bank mit hoher Lehne vor den Turm und drück im Sitzen, dann kannst du die Brust härter fordern.',
+    tip: 'Oft verlierst du den Halt, bevor die Brust müde ist. Stell eine Bank mit steiler Lehne mittig vor die Rollen und drück im Sitzen, dann forderst du die Brust härter.',
     range: [10, 15], rest: 90,
   },
   'svend-press': {
@@ -313,7 +313,7 @@ export default {
   },
   'liegestuetz': {
     steps: [
-      'Stell die Hände auf Brusthöhe auf, etwas weiter als schulterbreit. Streck die Beine und bilde eine Linie von Kopf bis Ferse.',
+      'Stell die Hände neben der Brust auf, etwas weiter als schulterbreit. Streck die Beine und bilde eine Linie von Kopf bis Ferse.',
       'Spann Bauch und Po an. Der Blick geht zum Boden, knapp vor die Hände.',
       'Senk dich ab, bis die Brust knapp über dem Boden ist. Die Ellbogen zeigen schräg nach hinten, etwa 45 Grad.',
       'Drück dich hoch, bis die Arme gestreckt sind. Schieb den Boden oben noch ein Stück weg, sodass die Schulterblätter auseinandergehen.',
@@ -324,7 +324,7 @@ export default {
       ['Nur der Kopf geht zum Boden', 'Halte den Nacken lang. Die Brust kommt zuerst unten an, nicht Nase oder Kinn.'],
       ['Halbe Wiederholungen', 'Geh jedes Mal bis knapp über den Boden. Schaffst du das nicht, stell die Hände auf eine Bank.'],
     ],
-    tip: 'Du drückst rund zwei Drittel deines Körpergewichts. Schaffst du mehr als 20 saubere, nimm eine Gewichtsweste, einen Rucksack oder die Defizit-Variante.',
+    tip: 'Du drückst rund zwei Drittel deines Körpergewichts. Ab 20 sauberen Wiederholungen nimmst du eine Gewichtsweste, einen Rucksack oder die Defizit-Variante.',
     range: [10, 20], rest: 90,
   },
   'liegestuetz-knie': {
@@ -340,7 +340,7 @@ export default {
       ['Hände stehen zu weit vorn', 'Stell sie so, dass sie unten neben der Brust sind, nicht neben dem Gesicht.'],
       ['Knie schmerzen auf hartem Boden', 'Leg eine Matte oder ein Kissen unter und verlagere das Gewicht auf die Stelle knapp oberhalb der Kniescheiben.'],
     ],
-    tip: 'Du drückst hier etwa die Hälfte deines Körpergewichts. Als Brücke zum vollen Liegestütz senkst du dich langsam auf den Zehen ab und drückst dich auf den Knien hoch.',
+    tip: 'Du drückst etwa die Hälfte deines Körpergewichts. Als Brücke zum vollen Liegestütz senkst du dich mit gestreckten Beinen langsam ab und drückst dich auf den Knien hoch.',
     range: [8, 15], rest: 90,
   },
   'liegestuetz-erhoeht': {
@@ -356,7 +356,7 @@ export default {
       ['Erhöhung rutscht oder wackelt', 'Stell die Bank an eine Wand oder nimm die Multipresse. Prüf den Halt vor dem ersten Satz.'],
       ['Hüfte knickt ein', 'Halte Schulter, Hüfte und Knöchel in einer Linie. Klappt das nicht, wähl eine höhere Kante.'],
     ],
-    tip: 'Je höher die Hände, desto leichter. Schaffst du 15 saubere, stell die Stange der Multipresse eine Stufe tiefer. So kommst du Schritt für Schritt zum Boden.',
+    tip: 'Je höher die Hände, desto leichter. Schaffst du 15 saubere Wiederholungen, stell die Stange der Multipresse eine Stufe tiefer. So kommst du Schritt für Schritt zum Boden.',
     range: [8, 15], rest: 90,
   },
   'liegestuetz-fuesse-erhoeht': {
@@ -384,7 +384,7 @@ export default {
     ],
     cues: ['Brust tiefer als die Hände', 'Unten kurz halten', 'Schultern weg von den Ohren'],
     errors: [
-      ['In die Tiefe fallen lassen', 'Senk dich in 2 bis 3 Sekunden ab und halte die Spannung. Schwung hilft nur über die gedehnte Stelle hinweg.'],
+      ['In die Tiefe fallen lassen', 'Senk dich in 2 bis 3 Sekunden ab und halte die Spannung. Mit Schwung überspringst du genau die gedehnte Position.'],
       ['Erhöhung zu hoch gewählt', 'Geh nur so tief, wie deine Schultern es ohne Ziehen zulassen. Steigere die Höhe nach und nach.'],
       ['Hüfte setzt zuerst auf', 'Halte Bauch und Po fest, damit die Brust der tiefste Punkt bleibt.'],
     ],
@@ -400,7 +400,7 @@ export default {
     ],
     cues: ['Oberkörper nach vorn', 'Schultern unten halten', 'Langsam in die Dehnung'],
     errors: [
-      ['Oberkörper bleibt aufrecht', 'Neig dich vor und schieb die Beine nach hinten. Aufrecht arbeitet der Trizeps mehr als die Brust.'],
+      ['Oberkörper bleibt aufrecht', 'Neig dich vor und schieb die Beine nach hinten. Aufrecht verlagert sich mehr Arbeit auf den Trizeps.'],
       ['Schultern rollen unten nach vorn', 'Geh nur so tief, wie du die Brust offen halten kannst. Die Tiefe kommt mit der Zeit.'],
       ['Schwung aus den Beinen', 'Kreuz die Füße und spann den Bauch an. Pendelst du, warte oben im Stütz, bis du ruhig bist.'],
     ],

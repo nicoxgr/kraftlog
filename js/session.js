@@ -4,7 +4,7 @@
 // Workout  { id, name, start, end, note, tpl?, items: [item] }
 // item     { k, ex, note?, ss?, rest?, sides?, goal?: [lo, hi], sets: [set] }
 // set      { t, w, r, r2?, mini?: [reps], p?, s, d, fail?, rir?, tempo?, note?, done: timestamp,
-//            targets: gw (weight), lo, hi (reps), gs (seconds), gd (metres), gr (RIR) }
+//            targets: gw (weight), lo, hi (reps), gs (seconds), gd (metres), gr (RIR), auto: gw was calculated }
 // Template { id, name, folder, order, note?, items: [{ ex, ss?, rest?, note?, sides?, sets: [{ t, w?, lo?, hi?, s?, d?, rir?, tempo? }] }] }
 
 import { uid } from './format.js';
@@ -38,6 +38,9 @@ export function toTemplate(w, goalOf, kindOf, old) {
     }),
   })) });
 }
+/** A template in the shape of a workout and back, so the same editor works for both. */
+export const openTemplate = (t) => { const w = fromTemplate(t); return { ...w, id: t.id, note: t.note || '', folder: t.folder, order: t.order }; };
+export const closeTemplate = (d) => clean({ id: d.id, name: d.name, folder: d.folder, order: d.order, note: d.note, items: d.items.map((it) => clean({ ex: it.ex, ss: it.ss, rest: it.rest, sides: it.sides, note: it.note, sets: it.sets.map((s) => clean({ t: s.t, w: s.gw, lo: s.lo, hi: s.hi, s: s.gs, d: s.gd, rir: s.gr, tempo: s.tempo })) })) });
 /** True when the exercises, set counts or set types differ from the template. */
 export function differs(w, t) {
   const sig = (items) => items.map((it) => `${it.ex}|${it.ss || ''}|${it.sets.map((s) => s.t || 'n').join('')}`).join(';');
@@ -68,6 +71,8 @@ export function hints(sets, prevSets) {
     else o.w = p?.w ?? (c === 'w' ? undefined : above?.o.w);
     o.r = p?.r; o.r2 = p?.r2 ?? p?.r;
     if (!p && above && c === 'n') { o.r = above.s.r ?? above.o.r; o.r2 = above.s.r2 ?? o.r; }
+    // a fixed number is a plan of its own, for example in a calculated warm-up
+    if (s.lo && s.lo === s.hi && (c === 'w' || o.r === undefined)) o.r = o.r2 = s.lo;
     o.s = s.gs ?? p?.s ?? above?.o.s; o.d = s.gd ?? p?.d ?? above?.o.d;
     for (const k of ['w', 'r', 'r2', 's', 'd']) if (o[k] === undefined) delete o[k];
     if (c !== 'w') lastOf[c] = { s, p, o };
@@ -154,10 +159,22 @@ export function addDrops(it, j, count, percent, weight, step) {
   const rows = [];
   for (let k = 0; k < count; k++) {
     if (w > 0) { const n = Math.max(0, Math.round((w * (1 - percent / 100)) / step) * step); w = n < w ? Math.round(n * 100) / 100 : Math.max(0, w - step); }
-    rows.push(clean({ t: 'd', gw: w > 0 ? w : undefined }));
+    rows.push(clean({ t: 'd', gw: w > 0 ? w : undefined, auto: true }));
   }
   it.sets.splice(j + 1, 0, ...rows);
   return rows.length;
+}
+/** Weights planned from set j on: drops and back-off sets follow the weight that was really used. auto marks them as calculated. */
+export function retarget(it, j, percent, step) {
+  const s = it.sets[j], less = (w, p) => Math.max(0, Math.round((Math.round((w * (1 - p / 100)) / step) * step) * 100) / 100);
+  if (!(s?.w > 0) || !step) return;
+  let w = s.w;
+  for (let k = j + 1; it.sets[k] && cls(it.sets[k]) === 'd'; k++) {
+    const d = it.sets[k];
+    if (d.w === undefined && (d.gw === undefined || d.auto)) { d.gw = Math.min(less(w, percent), Math.max(0, w - step)); d.auto = true; }
+    w = d.w ?? d.gw;
+  }
+  if (s.t === 'top') for (const b of it.sets.slice(j + 1)) if (b.t === 'bo' && b.w === undefined && (b.gw === undefined || b.auto)) { b.gw = less(s.w, 12); b.auto = true; }
 }
 /** Last set index including its drops, starting from set j. */
 export function endOfChain(sets, j) { while (sets[j + 1] && cls(sets[j + 1]) === 'd') j++; return j; }
@@ -169,7 +186,7 @@ export const doneSets = (w) => w.items.reduce((a, it) => a + it.sets.filter((s) 
 export function finished(w, now = Date.now()) {
   const out = clone(w);
   delete out.rest; delete out.pausedAt;
-  out.items = out.items.map((it) => ({ ...it, sets: it.sets.filter((s) => s.done).map((s) => { delete s.gw; delete s.gs; delete s.gd; return s; }) })).filter((it) => it.sets.length);
+  out.items = out.items.map((it) => ({ ...it, sets: it.sets.filter((s) => s.done).map((s) => { for (const k of ['gw', 'gs', 'gd', 'auto']) delete s[k]; return s; }) })).filter((it) => it.sets.length);
   tidyGroups(out.items);
   out.end = Math.max(now, out.start + 60000);
   return out;
