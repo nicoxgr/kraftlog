@@ -1,8 +1,517 @@
 // Deadlifts, hamstrings, glutes, hip machines.
 
+import { Rig, DIM, lerpPose } from '../rig.js';
+import { stand, mix, sit, prone, lerp, clamp, downUp, upDown, sin, cos } from './lib.js';
 
-export const MOVES = {  };
+// ---------- helpers for the whole section ----------
+
+const probe = new Rig(); // scratch rig, used by drive() to find out where a pose puts a point
+
+/** Smooth value at u through keys [u, value]. Never overshoots and stays still between equal keys. */
+const track = (u, keys) => {
+  const n = keys.length - 1;
+  if (u <= keys[0][0]) return keys[0][1];
+  if (u >= keys[n][0]) return keys[n][1];
+  let i = 0; while (u > keys[i + 1][0]) i++;
+  const rise = (j) => (keys[j + 1][1] - keys[j][1]) / (keys[j + 1][0] - keys[j][0]);
+  const slope = (j) => { if (j === 0 || j === n) return rise(j ? n - 1 : 0); const a = rise(j - 1), b = rise(j); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
+  const h = keys[i + 1][0] - keys[i][0], t = (u - keys[i][0]) / h, v = 1 - t;
+  return v * v * (1 + 2 * t) * keys[i][1] + t * t * (3 - 2 * t) * keys[i + 1][1] + h * t * v * (v * slope(i) - t * slope(i + 1));
+};
+
+/** Moves the hips forward or back so that a point of the figure stays at world z, e.g. a bar over the middle of the foot. */
+const plumb = (p, z, point) => { p.pelvis.p[2] += z - point(probe.solve(p)).z; };
+
+/** Keeps the hips low enough for flat feet, with the knees never fully locked. max: longest distance from hip to ankle. */
+const softKnees = (p, max = 0.848) => {
+  for (const f of [(p.legL || p.legs).foot, p.legR?.foot]) if (f) {
+    const [x, y, z] = p.pelvis.p, dx = Math.abs(f[0]) - DIM.hip[0] - x * Math.sign(f[0]), dz = z - f[2];
+    p.pelvis.p[1] = Math.min(y, f[1] + DIM.ankle + Math.sqrt(max * max - dx * dx - dz * dz));
+  }
+};
+
+/** Height of a hand that hangs from the shoulder on a long arm, with the hand at x (outwards) and z in the world. */
+const hangY = (p, x, z, reach) => { const s = probe.solve(p).b.uarmL.p; return s.y - Math.sqrt(reach * reach - (x - s.x) ** 2 - (z - s.z) ** 2); };
+
+/** Points along a line of the body through y / z that leans like a pelvis pitch (0 = standing, 90 = face down, -90 = on the back, sitting thigh = -90).
+ *  l = distance towards the feet, n = distance in front of the line. A pad with rot [90 + pitch, 0, 0] lies flat against this line. */
+const along = (y, z, pitch) => (l, n = 0, x = 0) => [x, y - l * cos(pitch) - n * sin(pitch), z - l * sin(pitch) + n * cos(pitch)];
+
+/** Axle [y, z] of a lever whose end passes through three points [y, z]. */
+const axleOf = ([a, b], [c, d], [e, f]) => {
+  const p = a * a + b * b, q = c * c + d * d, r = e * e + f * f, n = 2 * (a * (d - f) + c * (f - b) + e * (b - d));
+  return [(p * (d - f) + q * (f - b) + r * (b - d)) / n, (p * (e - c) + q * (a - e) + r * (c - a)) / n];
+};
+
+/** Arms crossed on the chest, the right one on top. */
+const CROSS = {
+  armL: { space: 'chest', thumb: [0.6, 0.75, 0.1], palm: [-0.125, 0.15, 0.117], fingers: [-0.8, 0.6, -0.16], pole: [0.7, -1, 0.35] },
+  armR: { space: 'chest', thumb: [0.6, 0.75, 0.1], palm: [-0.13, 0.13, 0.132], fingers: [-0.85, 0.5, -0.3], pole: [0.7, -1, 0.95] }, hands: 'open',
+};
+
+/** Plates on a horn along X, from the inside out. */
+const loadPlates = (k, s, x, y, z, parent, radii = [0.2, 0.2]) => {
+  k.rod([s * (x - 0.05), y, z], [s * (x + radii.length * 0.046 + 0.06), y, z], 0.022, 'steel', parent);
+  radii.forEach((r, i) => { const px = s * (x + 0.022 + i * 0.046); k.disc([px, y, z], r, 0.04, [1, 0, 0], 'rubber', parent); k.disc([px, y, z], r * 0.4, 0.045, [1, 0, 0], 'accent', parent); });
+};
+
+/** Half rack at z in front of the lifter, or behind him with dir = -1. hooks: height of the bar hooks, arms: height of the top of the safety arms,
+ *  which reach over to z = to. x: sideways offset. */
+function halfRack(k, { z = 0.62, dir = 1, w = 1.12, h = 2.2, x = 0, hooks, arms, to = -0.3 } = {}) {
+  for (const s of [-1, 1]) {
+    const X = x + s * w / 2;
+    k.beam([X, 0, z], [X, h, z], 0.06);
+    k.beam([X, 0.03, z - dir * 0.3], [X, 0.03, z + dir * 0.45], 0.06);
+    if (hooks) { k.box(0.045, 0.022, 0.1, [X, hooks, z - dir * 0.075], { m: 'accent' }); k.box(0.045, 0.06, 0.016, [X, hooks + 0.025, z - dir * 0.12], { m: 'accent' }); }
+    if (arms) {
+      const len = Math.abs(z - to);
+      k.box(0.05, 0.05, len, [X, arms - 0.031, (z + to) / 2], { m: 'dark' });
+      k.box(0.052, 0.012, len - 0.04, [X, arms - 0.006, (z + to) / 2 - dir * 0.01], { m: 'rubber' });
+      k.box(0.05, 0.05, 0.016, [X, arms + 0.004, to], { m: 'accent' });
+      k.beam([X, arms - 0.22, z - dir * 0.03], [X, arms - 0.05, z - dir * 0.2], 0.035, 'dark');
+    }
+  }
+  const back = z + dir * 0.45;
+  k.beam([x - w / 2, 0.03, back], [x + w / 2, 0.03, back], 0.06); k.beam([x - w / 2, h, z], [x + w / 2, h, z], 0.06);
+}
+
+/** Smith machine with the plates outside the frame. */
+function smithRack(k, z) {
+  const bar = k.smith({ z, plates: [] });
+  for (const s of [-1, 1]) loadPlates(k, s, 0.735, 0, 0, bar, [0.2]);
+}
+
+/** Hexagonal trap bar that stays level and follows the raised handles. rise: handles above the frame, x: half distance of the handles. */
+function trapBar(k, { x, rise }) {
+  const g = k.groupAt(), hex = [[0.6, 0], [x, 0.37], [-x, 0.37], [-0.6, 0], [-x, -0.37], [x, -0.37], [0.6, 0]].map(([a, b]) => [a, 0, b]);
+  hex.slice(1).forEach((q, i) => { k.rod(hex[i], q, 0.017, 'steel', g); const c = k.disc(q, 0.017, 0.034, [0, 1, 0], 'steel', g); c.castShadow = false; });
+  for (const s of [-1, 1]) {
+    k.rod([s * x, 0, -0.37], [s * x, 0, 0.37], 0.015, 'steel', g);
+    k.tube([[s * x, 0, -0.13], [s * x, rise * 0.85, -0.115], [s * x, rise, -0.09], [s * x, rise, 0.09], [s * x, rise * 0.85, 0.115], [s * x, 0, 0.13]], 0.0145, 'steel', g);
+    k.rod([s * x, rise, -0.065], [s * x, rise, 0.065], 0.0165, 'dark', g);
+    k.rod([s * 0.6, 0, 0], [s * 0.94, 0, 0], 0.024, 'steel', g);
+    [0.225, 0.19].forEach((r, i) => { const w = i ? 0.032 : 0.045, px = s * (0.672 + i * 0.044); k.disc([px, 0, 0], r, w, [1, 0, 0], 'rubber', g); k.disc([px, 0, 0], r * 0.45, w * 1.12, [1, 0, 0], 'dark', g); k.disc([px, 0, 0], r * 0.36, w * 1.18, [1, 0, 0], 'accent', g); });
+  }
+  k.onAfter((rig) => { g.position.copy(rig.gripMid()); g.position.y -= rise; });
+}
+
+// ---------- deadlifts ----------
+
+const PLATE = 0.225; // radius of the big plates, height of a bar on the floor
+
+/** Phases of a pull from the floor (or from supports) and of a hinge that starts standing. */
+const fromFloor = ({ up = 'Boden wegdrücken', top = 'Aufrecht stehen, Gesäß anspannen', down = 'Hüfte zuerst zurückschieben', set = 'Rücken gerade, Spannung aufbauen' } = {}, { u = 1.5, hold = 0.45, d = 1.7, rest = 0.55 } = {}) =>
+  [['b', u, up], ['b', hold, top], ['a', d, down], ['a', rest, set]];
+const fromStanding = ({ down = 'Hüfte weit zurückschieben', low = 'Dehnung spüren, Rücken gerade', up = 'Hüfte nach vorn bringen', top = 'Oben Gesäß anspannen' } = {}, { d = 2.3, hold = 0.35, u = 1.3, rest = 0.45 } = {}) =>
+  [['a', d, down], ['a', hold, low], ['b', u, up], ['b', rest, top]];
+
+/** Every lift with the weight hanging from long arms. The only free number of a pose is `u`: 0 = lowest point, 1 = standing upright.
+ *  path: [u, hip height, hip z, weight z, lean]. The height of the weight follows from shoulder and arm length, so the arms stay long and nothing
+ *  drifts apart. low: height of the weight at u = 0, this decides about the lean there (the lean in the path is only the first guess).
+ *  w / yaw / foot: stance, grip: half grip width, thumb: direction of the hand (see README), flex: longest distance hip to ankle, smaller = softer knees. */
+function deadlift({ path, low, w = 0.125, yaw = 12, foot = 0, grip = 0.25, thumb = [-1, 0, 0], pole = [0.35, 0, -1], reach = 0.645, flex = 0.8525, start = 'floor', seq, gear, view, still }) {
+  const keys = path.map((k) => [...k]), at = (u, i) => track(u, keys.map((k) => [k[0], k[i]]));
+  const body = (u, lean = at(u, 4)) => {
+    const p = { pelvis: { p: [0, at(u, 1), at(u, 2)], r: [lean, 0, 0] }, spine: [0, 0, 0], chest: [-2 + 2 * u, 0, 0], neck: [-lean * 0.36, 0, 0], legs: { foot: [w, 0, foot], yaw } };
+    softKnees(p, flex);
+    return p;
+  };
+  if (low !== undefined) {
+    let a = 15, b = 120; // the further the trunk leans, the lower the hands
+    for (let i = 0; i < 30; i++) { const m = (a + b) / 2; if (hangY(body(0, m), grip, keys[0][3], reach) > low) a = m; else b = m; }
+    keys[0][4] = a;
+  }
+  const poses = start === 'floor' ? { a: { u: 0 }, b: { u: 1 } } : { b: { u: 1 }, a: { u: 0 } };
+  return {
+    view: { yaw: 55, pitch: 8, pad: 0.24, alt: 90, ...view },
+    poses, seq: seq || (start === 'floor' ? fromFloor() : fromStanding()),
+    drive: (p) => { const z = at(p.u, 3); Object.assign(p, body(p.u)); p.arms = { grip: [grip, hangY(p, grip, z, reach), z], thumb, pole }; },
+    gear: gear || ((k) => k.barbell()),
+    thumb: still ?? (start === 'floor' ? 0.62 : 1.75),
+  };
+}
+
+// ---------- the other hip hinges ----------
+
+/** Bow with the bar on the upper back. lean: trunk angle at the bottom. In the poses `line` = z of the bar (0.045 = middle of the foot), `reach` = longest distance hip to ankle. */
+function goodMorning({ lean = 72, w = 0.16, yaw = 14, } = {}) {
+  const legs = { foot: [w, 0, 0], yaw }, arms = { space: 'chest', grip: [0.42, 0.24, -0.125], thumb: [-1, 0, 0], pole: [0.3, -1, -0.25] };
+  return {
+    view: { yaw: 58, pitch: 8, pad: 0.26, alt: 90 },
+    poses: {
+      a: stand(w, { pelvis: { p: [0, 0.932, 0], r: [8, 0, 0] }, legs, arms, line: 0.005, reach: 0.852 }),
+      b: { pelvis: { p: [0, 0.932, -0.3], r: [lean, 0, 0] }, spine: [0, 0, 0], chest: [-3, 0, 0], neck: [-lean * 0.36, 0, 0], legs, arms, line: 0.045, reach: 0.812 },
+    },
+    seq: downUp('Hüfte weit zurückschieben', 'Hüfte nach vorn bringen', { d: 2.2, u: 1.3, hold: 0.35, top: 0.45, holdLabel: 'Dehnung spüren, Rücken gerade' }),
+    drive: (p) => { plumb(p, p.line, (rig) => rig.gripMid()); softKnees(p, p.reach); },
+    gear: (k) => { k.barbell({ plates: [0.19, 0.14] }); halfRack(k, { z: 0.95, hooks: 1.36, arms: 0.84, to: -0.06 }); },
+  };
+}
+
+/** Romanian deadlift on the left leg, dumbbell in the right hand, the left hand rests on the safety arm of a rack. lean: trunk angle at the bottom,
+ *  rail: x and height of that support. */
+function singleLegRdl({ lean = 76, back = -0.2, flex = 0.835, rail = [0.44, 0.99] } = {}) {
+  const [rx, ry] = rail, rest = (z) => ({ palm: [rx - 0.005, ry + 0.002, z], fingers: [0.12, -0.12, 1], thumb: [-1, 0, 0.1], pole: [1, 0.1, -0.7] });
+  const legL = { foot: [0.09, 0, 0], yaw: 6 };
+  return {
+    view: { yaw: 66, pitch: 8, pad: 0.17, alt: 130, at: [0, 0.86, -0.12] },
+    poses: {
+      a: { pelvis: { p: [0.07, 0.93, 0], r: [3, 0, 0] }, spine: [0, 0, 0], chest: [-2, 0, 0], neck: [0, 0, 0], legL, legR: { el: 3, az: 180, rot: 4, knee: 34, ankle: 4 }, armL: rest(0.4), handL: 'open', down: 0 },
+      b: { pelvis: { p: [0.05, 0.93, back], r: [lean, 0, 0] }, spine: [0, 0, 0], chest: [-3, 0, 0], neck: [-lean * 0.36, 0, 0], legL, legR: { el: 0, az: 180, rot: 0, knee: 5, ankle: 6 }, armL: rest(0.52), handL: 'open', down: 1 },
+    },
+    seq: downUp('Freies Bein lang nach hinten', 'Hüfte nach vorn bringen', { d: 2.2, u: 1.4, hold: 0.4, top: 0.4, holdLabel: 'Becken gerade halten' }),
+    drive(p) {
+      const [x, y, z] = p.pelvis.p, d = p.down;
+      p.pelvis.p[1] = Math.min(y, DIM.ankle + Math.sqrt(flex * flex - (x + DIM.hip[0] - p.legL.foot[0]) ** 2 - z * z));
+      // the dumbbell starts in front of the free thigh and ends close to the shin of the standing leg
+      const s = probe.solve(p).b.uarmR.p, X = -0.19 + 0.12 * d, Z = 0.14 - 0.06 * d;
+      p.armR = { grip: [-X, s.y - Math.sqrt(0.64 ** 2 - (X - s.x) ** 2 - (Z - s.z) ** 2), Z], thumb: [-0.8, 0, 0.6], pole: [0.4, 0, -1] };
+    },
+    gear: (k) => { k.dumbbells({ sides: 'R', r: 0.066, w: 0.075 }); halfRack(k, { z: 0.98, x: rx - 0.56, hooks: 1.36, arms: ry, to: 0.24 }); },
+    thumb: 2,
+  };
+}
+
+/** Back extension on a 45° roman chair, arms crossed on the chest. All parts are placed along the line of the legs:
+ *  l = distance from the hip joint towards the feet, n = distance in front of that line. */
+function backExtension({ line = 45, low = 122, hip = 0.96 } = {}) {
+  const at = along(hip, 0, line);
+  const foot = at(0.848 + DIM.ankle, 0, 0.1), legs = { foot, yaw: 6, pitch: line, pole: [0.1, 0.2, 1] };
+  return {
+    view: { yaw: 66, pitch: 9, pad: 0.12, alt: 100, at: [0, 0.86, -0.2] },
+    poses: {
+      a: { pelvis: { p: [0, hip, 0], r: [line, 0, 0] }, spine: [0, 0, 0], chest: [-2, 0, 0], neck: [-4, 0, 0], legs, ...CROSS },
+      b: { pelvis: { p: [0, hip, 0], r: [low, 0, 0] }, spine: [4, 0, 0], chest: [3, 0, 0], neck: [-10, 0, 0], legs, ...CROSS },
+    },
+    seq: downUp('Oberkörper langsam absenken', 'Aufrichten bis zur geraden Linie', { d: 2.2, u: 1.5, hold: 0.35, top: 1, holdLabel: 'Dehnung spüren' }).map((q, i) => (i === 3 ? [q[0], q[1], 'Oben halten, nicht überstrecken'] : q)),
+    gear(k) {
+      for (const s of [-1, 1]) {
+        k.pad(0.16, 0.07, 0.27, at(0.225, 0.083 + 0.035, s * 0.095), { rot: [90 + line, 0, 0] });
+        k.beam(at(0.2, 0.17, s * 0.1), at(0.3, 0.17, 0), 0.04, 'dark');
+        // handles in front of the hip pads
+        k.tube([at(0.3, 0.17, s * 0.1), at(0.32, 0.2, s * 0.27), at(0.27, 0.28, s * 0.29), at(0.18, 0.37, s * 0.29)], 0.014, 'steel');
+        k.rod(at(0.26, 0.29, s * 0.29), at(0.17, 0.38, s * 0.29), 0.019, 'rubber');
+      }
+      // slide of the hip pad, main tube along the legs, foot plate with the roller behind the ankles
+      k.beam(at(0.28, 0.16), at(0.94, 0.16), 0.07);
+      k.box(0.46, 0.03, 0.34, at(0.848 + DIM.ankle + 0.017, 0.06), { rot: [line, 0, 0], m: 'dark' });
+      k.beam(at(0.94, 0.16), at(0.94, -0.12), 0.05);
+      k.beam(at(0.95, -0.14), at(0.7, -0.14), 0.045); k.roller(at(0.76, -0.074), 0.44, 0.05);
+      const [, fy, fz] = at(0.94, 0.16), front = 0.52, rear = -0.98;
+      k.beam([0, 0.035, rear], [0, 0.035, front], 0.07);
+      k.beam(at(0.33, 0.17), [0, 0.05, 0.3], 0.07); k.beam([0, fy, fz], [0, 0.05, fz + 0.02], 0.07);
+      for (const z of [rear, front]) { k.box(0.62, 0.06, 0.08, [0, 0.032, z]); for (const s of [-1, 1]) k.box(0.05, 0.064, 0.085, [s * 0.3, 0.032, z], { m: 'rubber' }); }
+      k.disc(at(0.42, 0.16, 0.05), 0.022, 0.05, [1, 0, 0], 'accent');
+    },
+  };
+}
+
+// ---------- leg curls ----------
+
+/** One leg curl machine per kind. hip: [y, z] of the hip joint, trunk / thigh: their pitch as in along(), range: knee flexion from start to end.
+ *  The lever turns about the knees, so gear only builds the frame around the figure. T = along the thigh, B = along the trunk (l negative = up the back). */
+const CURL = {
+  lying: {
+    hip: [0.8, 0.02], trunk: 101, thigh: 82, range: [6, 126],
+    pose: { spine: [-2, 0, 0], chest: [-2, 0, 0], neck: [-14, 0, 0], arms: { grip: [0.25, 0.5, 0.74], thumb: [0, 1, 0.3], pole: [0.35, -1, -0.5] } },
+    view: { yaw: 66, pitch: 10, pad: 0.1, alt: 112, at: [0, 0.66, -0.02] },
+    seq: ['Fersen zum Gesäß ziehen', 'Hüfte bleibt auf dem Polster', 'Langsam ablassen'],
+    gear(k, T, B, [, ky, kz]) {
+      k.pad(0.42, 0.07, 0.44, B(-0.24, 0.155), { rot: [90 + this.trunk, 0, 0] }); k.pad(0.42, 0.07, 0.33, T(0.185, 0.112), { rot: [90 + this.thigh, 0, 0] });
+      const f = B(-0.36, 0.21), r = T(0.2, 0.17);
+      k.beam(B(-0.44, 0.215), B(-0.02, 0.215), 0.06); k.beam(T(-0.02, 0.17), T(0.33, 0.17), 0.06);
+      k.beam([0, 0.03, -0.62], [0, 0.03, 0.72], 0.07); k.beam([0, 0.05, f[2] + 0.1], f, 0.07); k.beam([0, 0.05, r[2] - 0.08], r, 0.07);
+      for (const z of [-0.6, 0.7]) { k.box(0.62, 0.06, 0.08, [0, 0.032, z]); for (const s of [-1, 1]) k.box(0.05, 0.064, 0.085, [s * 0.3, 0.032, z], { m: 'rubber' }); }
+      k.beams([T(0.3, 0.17), T(0.3, 0.17, 0.275), [0.275, ky, kz]], 0.045);
+      for (const s of [-1, 1]) { // handles in front of the shoulders
+        k.beams([[0, 0.36, 0.55], [s * 0.25, 0.36, 0.74]], 0.035, 'dark'); k.rod([s * 0.25, 0.37, 0.7], [s * 0.25, 0.58, 0.763], 0.016, 'rubber');
+      }
+      k.beam([0, 0.05, 0.6], [0, 0.37, 0.55], 0.05);
+      return k.stack({ at: [-0.62, 0, 0.12], yaw: 90, h: 1.35 });
+    },
+  },
+  seated: {
+    hip: [0.728, 0], trunk: -20, thigh: -90, range: [4, 112],
+    pose: { spine: [4, 0, 0], neck: [10, 0, 0], arms: { grip: [0.2, 0.9, 0.3], thumb: [-1, 0, 0], pole: [1, -0.5, -0.4] } },
+    view: { yaw: 66, pitch: 9, pad: 0.12, alt: 90, at: [0, 0.8, 0.08] },
+    seq: ['Fersen unter den Sitz ziehen', 'Oberschenkel bleiben fest', 'Bis fast gestreckt zurück'],
+    gear(k, T, B, [, ky, kz]) {
+      const y = ky - 0.108;
+      k.pad(0.44, 0.08, 0.38, [0, y - 0.04, 0.1]); k.pad(0.44, 0.08, 0.66, B(-0.34, -0.158), { rot: [90 + this.trunk, 0, 0] });
+      for (const s of [-1, 1]) {
+        k.beam([s * 0.29, 0.03, -0.42], [s * 0.29, 0.03, 0.6]); k.beam([s * 0.29, 0.03, 0.42], [s * 0.29, ky, kz], 0.05); k.beam([s * 0.29, 0.03, -0.32], [s * 0.29, y - 0.05, -0.16], 0.05);
+        k.beam([s * 0.29, y - 0.06, -0.2], [s * 0.29, y - 0.06, kz], 0.05);
+        k.beam([s * 0.29, y - 0.06, 0.24], [s * 0.29, ky + 0.13, 0.315], 0.035, 'dark'); // yoke of the thigh roller
+      }
+      k.beam([-0.29, y - 0.1, 0.02], [0.29, y - 0.1, 0.02], 0.05); k.beam([-0.29, 0.03, -0.42], [0.29, 0.03, -0.42]); k.beam(B(-0.62, -0.215), [0, 0.05, -0.42], 0.055);
+      k.rod([-0.31, ky + 0.13, 0.315], [0.31, ky + 0.13, 0.315], 0.014); k.roller([0, ky + 0.13, 0.315], 0.42, 0.06);
+      return k.stack({ at: [0, 0, -0.78], h: 1.45 });
+    },
+  },
+  standing: {
+    single: true, hip: [0.985, 0], trunk: 24, thigh: 3, range: [8, 112],
+    pose: { spine: [2, 0, 0], chest: [-2, 0, 0], neck: [-8, 0, 0], legR: { foot: [0.1, 0.06, -0.02], yaw: 6 }, arms: { grip: [0.24, 1.14, 0.5], thumb: [0, 1, 0.45], pole: [0.8, -1, -0.3] } },
+    view: { yaw: 70, pitch: 8, pad: 0.12, alt: 125 },
+    seq: ['Linke Ferse hochziehen', 'Oberschenkel bleibt am Polster', 'Langsam ablassen'],
+    gear(k, T, B, [, ky, kz]) {
+      k.pad(0.36, 0.07, 0.36, B(-0.26, 0.168), { rot: [90 + this.trunk, 0, 0] }); k.pad(0.17, 0.07, 0.2, T(0.27, 0.107, 0.1), { rot: [90 + this.thigh, 0, 0] }); // the thigh pad is only there for the working leg
+      k.box(0.24, 0.06, 0.42, [-0.13, 0.03, 0.02], { m: 'dark' }); // step for the standing leg
+      k.beam([0, 0.03, -0.4], [0, 0.03, 0.75], 0.07); k.beam([0, 0.05, 0.36], [0, 1.08, 0.36], 0.07); k.beam([0, 1.08, 0.36], B(-0.26, 0.2), 0.05); k.beams([[0, T(0.27)[1], 0.36], T(0.27, 0.25, 0.1), T(0.27, 0.14, 0.1)], 0.045);
+      k.box(0.56, 0.06, 0.08, [0, 0.032, -0.4]);
+      k.beams([[0, ky - 0.1, 0.36], [0.24, ky - 0.1, 0.3], [0.24, ky, kz]], 0.045);
+      for (const s of [-1, 1]) { k.beam([0, 1.06, 0.38], [s * 0.24, 1.06, 0.464], 0.035, 'dark'); k.rod([s * 0.24, 1.05, 0.46], [s * 0.24, 1.23, 0.54], 0.016, 'rubber'); }
+      return k.stack({ at: [0, 0, 0.72], yaw: 180, h: 1.45 });
+    },
+  },
+};
+function legCurl({ kind = 'lying' } = {}) {
+  const m = CURL[kind], [hy, hz] = m.hip, T = along(hy, hz, m.thigh), knee = T(DIM.thigh), [lo, hi] = m.range;
+  const body = mix({ pelvis: { p: [0, hy, hz], r: [m.trunk, 0, 0] } }, m.pose), [up, hold, down] = m.seq;
+  let lever, stack;
+  return {
+    view: m.view,
+    poses: { a: mix(body, { k: lo }), b: mix(body, { k: hi }) },
+    drive(p) {
+      const leg = { el: m.trunk - m.thigh, az: 0, rot: 0, knee: p.k, ankle: -4 };
+      if (m.single) p.legL = leg; else p.legs = leg;
+      lever.set(m.thigh + p.k); stack.lift(0.32 * (p.k - lo) / (hi - lo));
+    },
+    seq: upDown(up, down, { u: 1.2, d: 2, hold: 0.45, rest: 0.35, holdLabel: hold }),
+    gear(k) {
+      stack = m.gear(k, T, along(hy, hz, m.trunk), knee);
+      // lever in the frame of a shin that hangs straight down: arm outside of the left calf, roller behind the ankles
+      const x = m.single ? 0.215 : 0.245, w = m.single ? 0.2 : 0.42;
+      lever = k.lever(knee);
+      k.disc([x, 0, 0], 0.045, 0.035, [1, 0, 0], 'accent', lever.group);
+      k.beams([[x, 0, 0], [x, -0.08, -0.1], [x, -0.345, -0.1]], 0.032, 'frame', lever.group);
+      k.roller([x - 0.02 - w / 2, -0.345, -0.1], w, 0.05, lever.group); k.rod([x - 0.03, -0.345, -0.1], [x + 0.02, -0.345, -0.1], 0.015, 'steel', lever.group);
+    },
+  };
+}
+
+/** Leg curl on the back with the heels on a big ball. In the poses `lift` = how far the hips are above the shoulders (degrees), `z` = place of the ball.
+ *  The legs are turned about the hips until heel or calf touch the ball. */
+function ballCurl({ r = 0.275 } = {}) {
+  const S = [0.134, -0.5], arms = { palm: [0.46, 0.008, -0.02], fingers: [0.35, 0, 1], thumb: [-1, 0, 0.35], pole: [1, 0, -0.3] };
+  let ball;
+  return {
+    view: { yaw: 68, pitch: 10, pad: 0.12, alt: 110 },
+    poses: { a: { lift: 21, k: 6, z: 0.83, ankle: -6 }, b: { lift: 41, k: 102, z: 0.52, ankle: 20 } },
+    drive(p) {
+      Object.assign(p, { pelvis: { p: along(...S, -90 - p.lift)(0.483), r: [-90 - p.lift, 0, 0] }, spine: [0, 0, 0], chest: [0, 0, 0], neck: [p.lift * 1.3 + 5, 0, 0], arms, hands: 'open' });
+      const c = [r, p.z], gap = (rig, bone, y, z, own) => { const q = rig.at(bone, [0, y, z]); return Math.hypot(q.y - c[0], q.z - c[1]) - r - own; };
+      let lo = -10, hi = 120;
+      for (let i = 0; i < 22; i++) {
+        const el = (lo + hi) / 2; p.legs = { el, az: 0, rot: 0, knee: p.k, ankle: p.ankle };
+        const rig = probe.solve(p), d = Math.min(gap(rig, 'footL', -0.045, -0.03, 0.037), ...[0.15, 0.22, 0.29, 0.36, 0.4].map((l) => gap(rig, 'shinL', -l, 0, l > 0.33 ? 0.045 : 0.06)));
+        if (d > 0) hi = el; else lo = el;
+      }
+      ball.position.set(0, r, p.z); ball.rotation.x = p.z / r;
+    },
+    seq: upDown('Fersen zum Gesäß ziehen', 'Ball langsam ausrollen', { u: 1.3, d: 1.9, hold: 0.4, rest: 0.4, holdLabel: 'Hüfte hoch halten' }).map((q, i) => (i === 3 ? [q[0], q[1], 'Körper bleibt gestreckt'] : q)),
+    gear(k) { k.floorMat({ at: [0, 0, -0.42], d: 1.15 }); ball = k.ball({ r }); },
+  };
+}
+
+// ---------- hip thrusts ----------
+
+/** Flat bench standing crosswise, z = its front edge. */
+function crossBench(k, { y, z = 0, w = 0.3, len = 1.1 }) {
+  k.pad(len, 0.07, w, [0, y - 0.035, z - w / 2]); k.box(len * 0.8, 0.04, 0.06, [0, y - 0.09, z - w / 2]);
+  for (const s of [-1, 1]) { k.beam([s * len * 0.36, 0.05, z - w / 2], [s * len * 0.36, y - 0.08, z - w / 2], 0.06); k.box(0.06, 0.05, 0.42, [s * len * 0.36, 0.026, z - w / 2]); }
+}
+
+/** Hip thrust with the shoulder blades on a support. The trunk turns about that support, its pitch `lean` is the only free number of the poses.
+ *  load: 'none' (arms crossed), 'bar' or 'machine' (plate loaded lever with a hip pad, the back pad turns with the trunk). */
+function hipThrust({ load = 'none', w = 0.16, yaw = 14 } = {}) {
+  const machine = load === 'machine', low = -42, top = -91;
+  const [ey, ez] = machine ? [0.47, -0.05] : [0.42, 0], behind = machine ? 0.165 : 0.115; // turning point: edge of the bench or axle of the back pad
+  const legs = machine ? { foot: [w, 0.1, 0.8], yaw, pitch: -14 } : { foot: [w, 0, 0.79], yaw };
+  const thick = machine ? 0.145 : 0.13; // from the hip joint to the middle of the weight, measured across trunk and thighs
+  /** [y, z] of the hip crease in front of the figure: the same distance to trunk and thighs. */
+  const crease = (p) => {
+    const rig = probe.solve(p), [, y, z] = p.pelvis.p, q = rig.b.shinL.p, a = p.pelvis.r[0], b = Math.atan2(z - q.z, y - q.y) * 180 / Math.PI;
+    return along(y, z, (a + b) / 2)(-0.01, thick / cos((a - b) / 2)).slice(1);
+  };
+  const body = (lean, neck = 0) => {
+    const o = along(0, 0, lean)(-0.385, -behind);
+    return { pelvis: { p: [0, ey - o[1], ez - o[2]], r: [lean, 0, 0] }, spine: [0, 0, 0], chest: [0, 0, 0], neck: [neck, 0, 0], legs };
+  };
+  const axle = axleOf(...[low, (low + top) / 2, top].map((l) => crease(body(l)))), reach = Math.hypot(crease(body(top))[0] - axle[0], crease(body(top))[1] - axle[1]);
+  let lever, back;
+  return {
+    view: { yaw: 62, pitch: 10, pad: load === 'none' ? 0.12 : 0.2, alt: 90 },
+    poses: { a: { lean: low, neck: 14 }, b: { lean: top, neck: 36 } },
+    drive(p) {
+      Object.assign(p, body(p.lean, p.neck));
+      if (load === 'none') return void Object.assign(p, CROSS);
+      const [y, z] = crease(p);
+      if (!machine) p.arms = { grip: [0.33, y, z], thumb: [-1, 0, 0], pole: [1, 0.05, -0.1] };
+      else { p.arms = { grip: [0.36, 0.34, 0.25], thumb: [0, 0, 1], pole: [0.8, 0, -1] }; lever.set(-Math.atan2(y - axle[0], z - axle[1]) * 180 / Math.PI); back.rotation.x = (p.lean + 90) * Math.PI / 180; }
+    },
+    seq: upDown('Hüfte kraftvoll nach oben schieben', 'Kontrolliert absenken', { u: 1.1, d: 1.7, hold: 0.7, rest: 0.3, holdLabel: 'Gesäß fest, Rippen tief' }),
+    gear(k) {
+      if (!machine) {
+        crossBench(k, { y: ey });
+        if (load === 'bar') { k.barbell(); const s = k.roller([0, 0, 0], 0.4, 0.042); k.onAfter((rig) => s.position.copy(rig.gripMid())); }
+        return;
+      }
+      back = k.groupAt([0, ey, ez]); k.pad(0.46, 0.09, 0.32, [0, 0, 0], { parent: back }); k.box(0.3, 0.03, 0.2, [0, -0.055, 0], { parent: back });
+      k.beam([0, 0.05, ez - 0.1], [0, ey - 0.06, ez], 0.08); k.beam([0, 0.035, -0.45], [0, 0.035, 1.05], 0.07);
+      k.box(0.62, 0.03, 0.42, [0, 0.098, 0.87], { rot: [-14, 0, 0], m: 'dark' });
+      for (const z of [-0.45, 1.05]) k.box(0.66, 0.06, 0.08, [0, 0.032, z]);
+      k.beam([-0.47, 0.035, axle[1]], [0.47, 0.035, axle[1]], 0.06);
+      lever = k.lever([0, ...axle]);
+      for (const s of [-1, 1]) {
+        k.beam([s * 0.47, 0.035, axle[1]], [s * 0.47, ...axle], 0.055); k.disc([s * 0.43, ...axle], 0.045, 0.03, [1, 0, 0], 'accent');
+        k.beams([[s * 0.36, 0.035, axle[1]], [s * 0.36, 0.035, 0.25], [s * 0.36, 0.3, 0.25]], 0.04, 'dark'); k.rod([s * 0.36, 0.34, 0.18], [s * 0.36, 0.34, 0.33], 0.017, 'rubber'); k.beam([s * 0.36, 0.3, 0.25], [s * 0.36, 0.33, 0.25], 0.03, 'dark');
+        k.beam([s * 0.43, 0, 0], [s * 0.43, 0, reach + 0.03], 0.04, 'frame', lever.group); k.beam([s * 0.43, 0, reach], [s * 0.43, 0.2, reach + 0.03], 0.036, 'frame', lever.group);
+        loadPlates(k, s, 0.47, 0.2, reach + 0.03, lever.group, [0.17]);
+      }
+      k.rod([-0.43, 0, reach], [0.43, 0, reach], 0.018, 'steel', lever.group); k.roller([0, 0, reach], 0.42, 0.058, lever.group);
+    },
+  };
+}
+
+// ---------- Nordic curl, glute ham raise ----------
+
+/** The straight body tips forward about the knees while the feet are held. lean: 0 = upright on the knees, 90 = horizontal, hip = bend in the hips.
+ *  bench: glute ham bench with footplate, round pads and crossed arms, otherwise on a mat with the hands ready to catch the body. */
+function kneelingCurl({ bench = false } = {}) {
+  const K = bench ? 0.88 : 0.15; // height of the knees
+  const body = (lean, hip = 0) => ({
+    pelvis: { p: [0, K + DIM.thigh * cos(lean), DIM.thigh * sin(lean)], r: [lean + hip, 0, 0] }, spine: [0, 0, 0], chest: [0, 0, 0], neck: [-lean * 0.12, 0, 0],
+    legs: { el: hip, az: 0, rot: 0, knee: 90 - lean, ankle: bench ? 4 : 78 },
+  });
+  // open hands in front of the shoulders, `ready` = lean at which they touch the floor. From there they stay where they are.
+  const hands = (lean) => probe.solve(body(lean)).at('chest', [0.25, 0.15, 0.4]);
+  let ready = 30; while (!bench && hands(ready).y > 0.004) ready += 0.25;
+  const floor = bench ? 0 : hands(ready).z;
+  const [down, up] = [[['b', 3, 'Körper gerade, langsam ablassen'], ['b', 0.35, 'Mit den Händen abfangen'], ['a', 1.7, 'Abdrücken und zurückziehen'], ['a', 0.45, 'Hüfte gestreckt lassen']],
+    [['b', 1.7, 'Gestreckt nach vorn absenken'], ['c', 1.1, 'Oberkörper hängen lassen'], ['c', 0.2, 'Dehnung spüren'], ['b', 1, 'Rumpf bis zur Geraden heben'], ['a', 1.5, 'Fersen anziehen, aufrichten'], ['a', 0.4, 'Oben Gesäß anspannen']]];
+  return {
+    view: bench ? { yaw: 66, pitch: 8, pad: 0.12, alt: 100 } : { yaw: 64, pitch: 9, pad: 0.1, alt: 100 },
+    poses: bench ? { a: { lean: 3, hip: 0 }, b: { lean: 88, hip: 0 }, c: { lean: 88, hip: 52 } } : { a: { lean: 2, hip: 0 }, b: { lean: 81, hip: 3 } },
+    drive(p) {
+      Object.assign(p, body(p.lean, p.hip));
+      if (bench) return void Object.assign(p, CROSS);
+      const e = 80 * clamp(1 - p.lean / ready), at = hands(p.lean);
+      p.arms = { palm: p.lean < ready ? [0.25, at.y, at.z] : [0.25, 0.004, floor], fingers: [0, sin(e), cos(e)], thumb: [-1, 0, 0], pole: [0.8, -0.6, -0.8] }; p.hands = 'open';
+    },
+    seq: bench ? up : down,
+    gear(k) {
+      if (!bench) {
+        k.pad(0.5, 0.06, 0.62, [0, 0.068, -0.2]); k.box(0.56, 0.036, 0.86, [0, 0.019, -0.26], { m: 'dark' });
+        k.roller([0, K + 0.092, -0.37], 0.44, 0.045); k.rod([-0.27, K + 0.092, -0.37], [0.27, K + 0.092, -0.37], 0.014);
+        for (const s of [-1, 1]) { k.beam([s * 0.27, 0.02, -0.37], [s * 0.27, K + 0.13, -0.37], 0.045); k.disc([s * 0.3, K + 0.092, -0.37], 0.025, 0.02, [1, 0, 0], 'accent'); }
+        return;
+      }
+      // round split pad under the lower thighs, footplate with a pair of rollers around the ankles
+      for (const s of [-1, 1]) {
+        k.roller([s * 0.115, K - 0.064 - 0.12, 0.08], 0.19, 0.12);
+        k.beam([s * 0.3, 0.035, 0.35], [s * 0.3, K - 0.02, 0.3], 0.045); k.rod([s * 0.3, K - 0.03, 0.27], [s * 0.3, K - 0.03, 0.44], 0.017, 'rubber'); // handles
+      }
+      k.rod([-0.21, K - 0.184, 0.08], [0.21, K - 0.184, 0.08], 0.03, 'dark');
+      k.box(0.44, 0.4, 0.03, [0, K - 0.05, -0.525], { m: 'dark' });
+      k.roller([0, K + 0.094, -0.36], 0.42, 0.05); k.roller([0, K - 0.094, -0.33], 0.42, 0.05);
+      for (const s of [-1, 1]) k.beam([s * 0.23, K - 0.12, -0.52], [s * 0.23, K - 0.12, -0.3], 0.035); 
+      for (const s of [-1, 1]) k.beam([s * 0.23, K - 0.12, -0.345], [s * 0.23, K + 0.115, -0.36], 0.035);
+      k.beam([0, 0.05, -0.56], [0, K + 0.1, -0.56], 0.07); k.beam([0, 0.035, -0.75], [0, 0.035, 0.55], 0.07); k.beam([0, 0.05, 0.08], [0, K - 0.2, 0.08], 0.08); k.beam([0, 0.42, 0.08], [0, 0.42, -0.55], 0.05);
+      k.beam([-0.3, 0.035, 0.35], [0.3, 0.035, 0.35], 0.05);
+      for (const z of [-0.75, 0.55]) k.box(0.62, 0.06, 0.08, [0, 0.032, z]);
+    },
+  };
+}
+
+// ---------- reverse hyper, back machine ----------
+
+/** Reverse hyper: the trunk lies on a high table, the legs swing a loaded pendulum that turns about the hip joints. swing: 0 = legs hang straight down, 90 = in line with the trunk. */
+function reverseHyper({ H = 1.14 } = {}) {
+  let pend;
+  return {
+    view: { yaw: 70, pitch: 8, pad: 0.12, alt: 112 },
+    poses: { a: { swing: -10, bend: 4 }, b: { swing: 88, bend: 2 } },
+    drive(p) {
+      const legs = { el: 90 - p.swing, az: 0, rot: 0, knee: p.bend, ankle: 12 };
+      Object.assign(p, { pelvis: { p: [0, H, 0], r: [90, 0, 0] }, spine: [0, 0, 0], chest: [0, 0, 0], neck: [-12, 0, 0], legs, arms: { grip: [0.27, H - 0.5, 0.56], thumb: [0, 0, 1], pole: [0.7, 0, -1] } });
+      pend.set(p.swing);
+    },
+    seq: upDown('Beine gestreckt anheben', 'Kontrolliert zurückpendeln', { u: 1.3, d: 1.7, hold: 0.45, rest: 0.25, holdLabel: 'Gesäß anspannen, kein Hohlkreuz' }),
+    gear(k) {
+      k.pad(0.4, 0.08, 0.56, [0, H - 0.155, 0.37]);
+      k.beam([0, H - 0.22, 0.12], [0, H - 0.22, 0.66], 0.06); k.beam([0, H - 0.24, 0.62], [0, 0.05, 0.66], 0.08);
+      for (const s of [-1, 1]) {
+        k.beam([s * 0.31, H, 0], [s * 0.31, 0.05, 0.42], 0.06); k.beam([s * 0.31, H - 0.22, 0.1], [0, H - 0.22, 0.3], 0.05); k.beam([s * 0.31, 0.035, -0.35], [s * 0.31, 0.035, 0.66], 0.06);
+        k.rod([s * 0.27, H - 0.5, 0.48], [s * 0.27, H - 0.5, 0.65], 0.017, 'rubber');
+      }
+      k.beam([-0.27, H - 0.5, 0.66], [0.27, H - 0.5, 0.66], 0.045, 'dark'); k.beam([-0.31, 0.035, 0.66], [0.31, 0.035, 0.66], 0.06);
+      pend = k.lever([0, H, 0]); const g = pend.group;
+      for (const s of [-1, 1]) {
+        k.disc([s * 0.265, 0, 0], 0.045, 0.03, [1, 0, 0], 'accent', g);
+        k.beams([[s * 0.265, 0, 0], [s * 0.265, -0.13, 0.13], [s * 0.265, -0.77, 0.13], [s * 0.265, -0.77, -0.095]], 0.036, 'frame', g);
+        for (const x of [0.06, 0.105]) { k.disc([s * x, -0.5, 0.29], 0.16, 0.04, [1, 0, 0], 'rubber', g); k.disc([s * x, -0.5, 0.29], 0.064, 0.045, [1, 0, 0], 'accent', g); }
+      }
+      k.roller([0, -0.77, -0.095], 0.5, 0.05, g); k.beam([-0.265, -0.5, 0.13], [0.265, -0.5, 0.13], 0.036, 'frame', g); k.beam([0, -0.5, 0.13], [0, -0.5, 0.3], 0.036, 'frame', g); k.rod([-0.16, -0.5, 0.29], [0.16, -0.5, 0.29], 0.022, 'steel', g);
+    },
+  };
+}
+
+/** Seated back extension: the hips stay on the seat, the back pushes a roller backwards. The lever turns about the axle that keeps the roller at the same place of the back. */
+function backMachine({ seat = 0.5 } = {}) {
+  const hip = seat + 0.108, r = 0.06, touch = (p) => { const q = probe.solve(p).at('chest', [0, 0.1, -0.116 - r]); return [q.y, q.z]; };
+  const body = { pelvis: { p: [0, hip, 0], r: [20, 0, 0] }, spine: [16, 0, 0], chest: [12, 0, 0], neck: [-8, 0, 0], legs: { foot: [0.13, 0.15, 0.5], yaw: 8, pitch: -20 }, ...CROSS };
+  const end = mix(body, { pelvis: { r: [-10, 0, 0] }, spine: [-3, 0, 0], chest: [-4, 0, 0], neck: [10, 0, 0] });
+  const half = lerpPose(body, end, 0.5), axle = axleOf(touch(body), touch(half), touch(end)), reach = Math.hypot(touch(end)[0] - axle[0], touch(end)[1] - axle[1]);
+  const turn = (p) => { const [y, z] = touch(p); return Math.atan2(z - axle[1], y - axle[0]) * 180 / Math.PI; }, from = turn(body), to = turn(end);
+  let lever, stack;
+  return {
+    view: { yaw: 66, pitch: 8, pad: 0.12, alt: 100 },
+    poses: { a: body, b: end },
+    drive(p) { const t = turn(p); lever.set(t); stack.lift(0.3 * (t - from) / (to - from)); },
+    seq: upDown('Rücken gegen das Polster strecken', 'Langsam nach vorn beugen', { u: 1.4, d: 2, hold: 0.5, rest: 0.35, holdLabel: 'Gestreckt stoppen, kein Hohlkreuz' }),
+    gear(k) {
+      k.pad(0.42, 0.08, 0.4, [0, seat - 0.04, 0.06]); k.pad(0.36, 0.06, 0.17, [0, hip + 0.09, -0.185], { rot: [84, 0, 0] });
+      k.box(0.5, 0.03, 0.36, [0, 0.16, 0.565], { rot: [-20, 0, 0], m: 'dark' });
+      for (const s of [-1, 1]) {
+        k.beam([s * 0.3, 0.035, -0.5], [s * 0.3, 0.035, 0.7], 0.06); k.beam([s * 0.3, 0.035, axle[1] - 0.02], [s * 0.3, ...axle], 0.05); k.beam([s * 0.3, 0.05, 0.68], [s * 0.2, 0.18, 0.62], 0.04);
+      }
+      k.beam([-0.3, seat - 0.1, axle[1]], [0.3, seat - 0.1, axle[1]], 0.05); k.beam([0, 0.035, -0.5], [0, hip + 0.09, -0.225], 0.05); k.beam([-0.3, 0.035, -0.5], [0.3, 0.035, -0.5], 0.06); k.beam([-0.3, 0.035, 0.7], [0.3, 0.035, 0.7], 0.06);
+      stack = k.stack({ at: [0, 0, -0.8], h: 1.45 });
+      lever = k.lever([0, ...axle]); const g = lever.group;
+      for (const s of [-1, 1]) { k.disc([s * 0.265, 0, 0], 0.045, 0.03, [1, 0, 0], 'accent', g); k.beam([s * 0.265, 0, 0], [s * 0.265, reach, 0], 0.036, 'frame', g); }
+      k.roller([0, reach, 0], 0.44, r, g); k.rod([-0.28, reach, 0], [0.28, reach, 0], 0.016, 'steel', g);
+    },
+  };
+}
+
+export const MOVES = { deadlift, goodMorning, singleLegRdl, backExtension, legCurl, ballCurl, hipThrust, kneelingCurl, reverseHyper, backMachine };
+
+const CONVENTIONAL = [[0, 0.6, -0.275, 0.102, 57], [0.42, 0.83, -0.25, 0.1, 52], [1, 0.94, 0, 0.108, 0]];
+const ROMANIAN = [[0, 0.882, -0.235, 0.04, 72], [0.5, 0.9, -0.16, 0.055, 44], [1, 0.935, 0, 0.108, 0]];
+const wideDb = { grip: 0.19, thumb: [-0.85, 0, 0.55] };
 
 /** Exercise id -> [family, options] */
 export const ANIM = {
+  'kreuzheben': ['deadlift', { path: CONVENTIONAL, low: PLATE }],
+  'sumo-kreuzheben': ['deadlift', { path: [[0, 0.51, -0.2, 0.08, 42], [0.45, 0.7, -0.17, 0.08, 36], [1, 0.88, -0.01, 0.095, 0]], low: PLATE, w: 0.42, yaw: 38, grip: 0.19, view: { yaw: 32, pitch: 10 }, seq: fromFloor({ up: 'Knie nach außen, Boden wegdrücken', set: 'Hüfte nah an die Stange' }) }],
+  'trapbar-kreuzheben': ['deadlift', { path: [[0, 0.58, -0.23, 0.05, 40], [0.45, 0.78, -0.17, 0.045, 32], [1, 0.94, 0, 0.03, 0]], low: PLATE + 0.1, grip: 0.31, thumb: [0, 0, 1], gear: (k) => trapBar(k, { x: 0.31, rise: 0.1 }), seq: fromFloor({ up: 'Mit den Beinen hochdrücken', down: 'Hüfte und Knie beugen', set: 'Brust raus, Rahmen gerade' }) }],
+  'gestrecktes-kreuzheben': ['deadlift', { path: [[0, 0.87, -0.29, 0.045, 88], [0.5, 0.905, -0.19, 0.05, 52], [1, 0.94, 0, 0.108, 0]], low: PLATE, flex: 0.849, seq: fromFloor({ up: 'Knie fast gestreckt lassen', set: 'Kurz absetzen, Rücken gerade' }) }],
+  'rack-pull': ['deadlift', { path: [[0, 0.82, -0.25, 0.1, 52], [1, 0.94, 0, 0.108, 0]], low: 0.48, gear: (k) => { k.barbell(); halfRack(k, { z: -0.72, dir: -1, arms: 0.48 - 0.0142, to: 0.32 }); }, seq: fromFloor({ up: 'Hüfte nach vorn schieben', down: 'Kontrolliert zur Ablage zurück', set: 'Auf der Ablage Spannung aufbauen' }) }],
+  'rumaenisches-kreuzheben-lh': ['deadlift', { path: ROMANIAN, start: 'top', grip: 0.27, flex: 0.843 }],
+  'rumaenisches-kreuzheben-kh': ['deadlift', { path: [[0, 0.882, -0.235, 0.1, 72], [0.5, 0.9, -0.16, 0.11, 44], [1, 0.935, 0, 0.15, 0]], start: 'top', flex: 0.843, ...wideDb, gear: (k) => k.dumbbells({ r: 0.066, w: 0.075 }), view: { yaw: 62, pad: 0.13 } }],
+  'rdl-smith': ['deadlift', { path: [[0, 0.88, -0.21, 0.105, 72], [0.5, 0.9, -0.14, 0.105, 44], [1, 0.935, 0, 0.105, 0]], start: 'top', grip: 0.27, flex: 0.843, foot: 0.05, gear: (k) => smithRack(k, 0.105), seq: fromStanding({ down: 'Hüfte gerade nach hinten schieben' }) }],
+  'good-morning': ['goodMorning'],
+  'rdl-einbeinig': ['singleLegRdl'],
+  'rueckenstrecker': ['backExtension'],
+  'beinbeuger-liegend': ['legCurl'],
+  'beinbeuger-sitzend': ['legCurl', { kind: 'seated' }],
+  'beinbeuger-stehend': ['legCurl', { kind: 'standing' }],
+  'beinbeuger-ball': ['ballCurl'],
+  'hip-thrust-lh': ['hipThrust', { load: 'bar' }],
+  'hip-thrust-maschine': ['hipThrust', { load: 'machine' }],
+  'hip-thrust-kg': ['hipThrust'],
+  'nordic-curl': ['kneelingCurl'],
+  'glute-ham-raise': ['kneelingCurl', { bench: true }],
+  'reverse-hyper': ['reverseHyper'],
+  'rueckenstrecker-maschine': ['backMachine'],
 };
