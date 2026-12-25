@@ -50,6 +50,56 @@ const loopBand = (k, { up = 0.095, r = 0.066, w = 0.05, thick = 0.006, n = 12 } 
   return o;
 };
 
+/** Flat elastic band along a moving line. line(rig, pose) returns n points as [position, direction the outside faces, width factor]. */
+const ribbon = (k, line, n, { w = 0.042, thick = 0.004, m = 'band' } = {}) => {
+  const pos = new BufferAttribute(new Float32Array(n * 8 * 3), 3), index = [];
+  for (let i = 0; i < n - 1; i++) for (let s = 0; s < 4; s++) { const a = i * 8 + s * 2, b = a + 8; index.push(a, b, b + 1, a, b + 1, a + 1); }
+  const g = new BufferGeometry(); g.setAttribute('position', pos); g.setIndex(index);
+  const o = k.mesh(g, m); o.frustumCulled = false;
+  k.onAfter((rig, pose) => {
+    const pts = line(rig, pose); let v = 0;
+    pts.forEach(([p, out, f = 1], i) => {
+      const t = pts[Math.min(n - 1, i + 1)][0].clone().sub(pts[Math.max(0, i - 1)][0]).normalize(), up = new Vector3().crossVectors(out, t).normalize(), z = new Vector3().crossVectors(t, up);
+      const c = (d, l) => p.clone().addScaledVector(z, d).addScaledVector(up, l * f * w / 2);
+      const [om, op, im, ip] = [c(thick, 1), c(thick, -1), c(0, 1), c(0, -1)];
+      for (const q of [om, op, op, ip, ip, im, im, om]) pos.setXYZ(v++, q.x, q.y, q.z);
+    });
+    pos.needsUpdate = true; g.computeVertexNormals();
+  });
+  return o;
+};
+
+/** Resistance band held in both fists. It runs straight from hand to hand and lies against the front of the chest where the trunk is in the way. */
+const handBand = (k, { w = 0.042 } = {}) => {
+  const n = 34, chest = []; let rest = null;
+  for (let a = 180; a >= 0; a -= 7.5) chest.push([0.165 * cos(a), 0.137 * sin(a) ** 0.72]); // outline of the chest seen from above
+  return ribbon(k, (rig) => {
+    const inv = rig.b.chest.q.clone().invert(), local = (v) => v.sub(rig.b.chest.p).applyQuaternion(inv), end = (s, d) => local(rig.grip(s).addScaledVector(rig.thumb(s), d));
+    const R = end('R', 0.05), L = end('L', 0.05), hull = []; // upper hull from the right to the left hand, x to the side, z to the front
+    for (const q of [[R.x, R.z], ...chest.filter(([x]) => x > R.x && x < L.x), [L.x, L.z]]) {
+      while (hull.length > 1) { const [a, b] = hull.slice(-2); if ((b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) < 0) break; hull.pop(); }
+      hull.push(q);
+    }
+    const len = [0]; hull.slice(1).forEach((q, i) => len.push(len[i] + Math.hypot(q[0] - hull[i][0], q[1] - hull[i][1])));
+    const total = len.at(-1); rest ??= total;
+    const f = Math.max(0.5, Math.min(1, Math.sqrt(rest / total))), out = [];
+    const world = (x, y, z) => new Vector3(x, y, z).applyQuaternion(rig.b.chest.q).add(rig.b.chest.p), front = rig.dir('chest', [0, 0, 1]);
+    for (let i = 0; i < n - 2; i++) {
+      const u = i / (n - 3) * total, j = Math.max(1, len.findIndex((l) => l >= u - 1e-9)), t = (u - len[j - 1]) / (len[j] - len[j - 1] || 1), a = hull[j - 1], b = hull[j];
+      const x = a[0] + (b[0] - a[0]) * t; out.push([world(x, R.y + (L.y - R.y) * u / total, a[1] + (b[1] - a[1]) * t), front, f]);
+    }
+    const palm = (s) => [rig.grip(s).addScaledVector(rig.thumb(s), -0.045), front, f];
+    return [palm('R'), ...out, palm('L')];
+  }, n, { w });
+};
+
+/** Folded towel between the upper arm and the ribs. */
+const towel = (k, side = 'L') => {
+  const g = k.groupAt(), s = side === 'L' ? 1 : -1;
+  for (const i of [-1, 0, 1]) k.pad(0.15, 0.017, 0.12, [0, i * 0.0175, 0], { m: 'mat', parent: g, r: 0.015 });
+  k.onAfter((rig) => { g.position.copy(rig.at('uarm' + side, [-s * 0.068, -0.235, 0])); g.quaternion.copy(rig.b.chest.q).multiply(new Quaternion().setFromAxisAngle(new Vector3(0, 0, 1), Math.PI / 2 + s * 0.09)); });
+};
+
 // ---------- on all fours ----------
 
 const KNEE = MAT + 0.055; // height of the knee joint when kneeling
@@ -205,22 +255,37 @@ const onSide = (o = {}) => mix({
   armR: { palm: [0.87, MAT, 0.35], fingers: [0.1, 0, 1], thumb: [-1, 0, 0.1], pole: [1, 0.05, -0.4], protract: 35 },
 }, o);
 
+/** Side lying legs with bent knees, one on top of the other. The upper knee can open about the line from hip to heel. */
+const bentLegs = (p, open = 0) => {
+  const rig = probe.solve(p), H = rig.b.thighL.p.clone(), A = new Vector3(0.6, MAT + 0.13, -0.02); // upper ankle on top of the lower one
+  const ax = A.clone().sub(H), d = ax.length(); ax.normalize();
+  const c = (DIM.thigh ** 2 + d * d - DIM.shin ** 2) / (2 * d), r = Math.sqrt(DIM.thigh ** 2 - c * c);
+  const fwd = new Vector3(0, 0, 1).addScaledVector(ax, -ax.z).normalize(), up = new Vector3().crossVectors(fwd, ax);
+  const C = H.clone().addScaledVector(ax, c), rest = Math.asin((MAT + 0.165 - C.y) / r) * 180 / Math.PI, a = rest + open;
+  const K = C.addScaledVector(fwd, r * cos(a)).addScaledVector(up, r * sin(a));
+  p.legL = legAlong(rig, 'L', K.clone().sub(H), A.clone().sub(K), null, { ankle: 12 });
+  const h = rig.b.thighR.p.clone(), k = new Vector3(h.x + 0.305, MAT + 0.06, h.z + 0.305);
+  p.legR = legAlong(rig, 'R', k.clone().sub(h), new Vector3(0.6, MAT + 0.052, -0.02).sub(k), null, { ankle: 12 });
+};
+
+/** External rotation lying on the side: the forearm opens like a door, the elbow stays on the towel. Turns back just above the horizontal. */
+function sideRotation() {
+  const pose = (rot) => onSide({ armL: { el: 9, az: 88, rot, elbow: 90, pro: 0, protract: -6 }, handL: 'fist' });
+  return {
+    view: { yaw: 16, pitch: 17, pad: 0.13, alt: 70 },
+    poses: { a: pose(-56), b: pose(17) },
+    drive(p) { bentLegs(p); },
+    seq: upDown('Unterarm wie eine Tür öffnen', 'In drei Sekunden absenken', { u: 1.3, hold: 0.5, d: 3, rest: 0.4, holdLabel: 'Knapp über der Waagerechten stoppen' }),
+    gear(k) { k.floorMat({ at: [-0.06, 0, 0.12], w: 1.77, d: 0.85 }); k.dumbbells({ sides: 'L', r: 0.045, w: 0.05, handle: 0.115 }); towel(k); },
+  };
+}
+
 /** Clamshell: the upper knee turns about the line from hip to heel, so the feet stay together and the pelvis does not move. */
 function clamshell() {
   return {
     view: { yaw: 14, pitch: 17, pad: 0.14, alt: 60 },
     poses: { a: onSide({ armL: ON_HIP, open: 0 }), b: onSide({ armL: ON_HIP, open: 52 }) },
-    drive(p) {
-      const rig = probe.solve(p), H = rig.b.thighL.p.clone(), A = new Vector3(0.6, MAT + 0.13, -0.02); // upper ankle on top of the lower one
-      const ax = A.clone().sub(H), d = ax.length(); ax.normalize();
-      const c = (DIM.thigh ** 2 + d * d - DIM.shin ** 2) / (2 * d), r = Math.sqrt(DIM.thigh ** 2 - c * c);
-      const fwd = new Vector3(0, 0, 1).addScaledVector(ax, -ax.z).normalize(), up = new Vector3().crossVectors(fwd, ax);
-      const C = H.clone().addScaledVector(ax, c), rest = Math.asin((MAT + 0.165 - C.y) / r) * 180 / Math.PI, a = rest + p.open;
-      const K = C.addScaledVector(fwd, r * cos(a)).addScaledVector(up, r * sin(a));
-      p.legL = legAlong(rig, 'L', K.clone().sub(H), A.clone().sub(K), null, { ankle: 12 });
-      const h = rig.b.thighR.p.clone(), k = new Vector3(h.x + 0.305, MAT + 0.06, h.z + 0.305);
-      p.legR = legAlong(rig, 'R', k.clone().sub(h), new Vector3(0.6, MAT + 0.052, -0.02).sub(k), null, { ankle: 12 });
-    },
+    drive(p) { bentLegs(p, p.open); },
     seq: upDown('Oberes Knie nach oben öffnen', 'Knie langsam schließen', { u: 1.2, hold: 1, d: 1.8, rest: 0.4, holdLabel: 'Becken senkrecht, Füße zusammen' }),
     gear(k) { k.floorMat({ at: [-0.06, 0, 0.12], w: 1.77, d: 0.85 }); loopBand(k); },
   };
@@ -312,7 +377,53 @@ function stepDown({ h = 0.16 } = {}) {
   };
 }
 
-export const MOVES = { birdDog, catCow, deadBug, curlUp, bridge, superman, pressUp, clamshell, sideRaise, kneeSidePlank, monsterWalk, stepDown };
+/** Single leg stance: weight over the left foot, right knee up to hip height, small corrections while holding. */
+function balance() {
+  const pose = (x, o) => stand(0.09, { pelvis: { p: [x, 0.93, -0.008] }, arms: null, armL: ON_HIP, armR: ON_HIP, handL: 'open', handR: 'open', legs: null, legL: { foot: [0.09, 0, 0], yaw: 5, roll: 0 }, legR: { foot: [0.09, 0, 0], yaw: 5, pitch: 0, pole: [0.05, 0.2, 1] }, ...o });
+  const up = { foot: [0.055, 0.42, 0.375], yaw: 3, pitch: 14 };
+  return {
+    view: { yaw: 34, pitch: 7, pad: 0.12, alt: 90 },
+    poses: { a: pose(0), s: pose(0.063), b: mix(pose(0.063), { legR: up }), c: mix(pose(0.071), { pelvis: { r: [2, 0, 0.8] }, legL: { roll: 1.5 }, legR: { ...up, foot: [0.05, 0.425, 0.375] } }) },
+    seq: [['s', 0.7, 'Gewicht auf das Standbein'], ['b', 1.3, 'Knie bis Hüfthöhe heben'], ['c', 1.3, 'Drei Punkte am Fuß belasten'], ['b', 1.3, 'Becken waagerecht halten'], ['c', 1.3, 'Einen festen Punkt anschauen'], ['s', 1.4, 'Fuß leise abstellen'], ['a', 0.7, 'Dann das Bein wechseln']],
+    thumb: 2,
+    gear(k) { k.floorMat({ at: [0, 0, 0.12], w: 0.8, d: 0.9 }); },
+  };
+}
+
+/** Band pull-apart: almost straight arms in an arc to the side until the band touches the chest. */
+function pullApart() {
+  const pose = (az, rot, pro, protract) => stand(0.12, { chest: [-1, 0, 0], arms: { el: 83, az, rot, elbow: 9, pro, protract, shrug: -4 } });
+  return {
+    view: { yaw: 30, pitch: 13, pad: 0.13, alt: 150 },
+    poses: { a: pose(1, -78, 12, 9), b: pose(88, -4, 0, -16) },
+    seq: upDown('Band im Bogen auseinanderziehen', 'Langsam nach vorn, Spannung halten', { u: 1.3, hold: 1, d: 2, rest: 0.4, holdLabel: 'Band berührt die Brust' }),
+    gear(k) { handBand(k); },
+  };
+}
+
+/** Rotation of the upper arm with the elbow at the side, only the forearm turns.
+ *  gear 'cable': left arm, pulley at elbow height. dir 'out' has the tower on the far side, 'in' on the side of the working arm. gear 'band': both arms outwards, palms up. */
+function rotation({ dir = 'out', gear = 'cable' } = {}) {
+  const band = gear === 'band', out = dir === 'out';
+  const arm = (rot) => ({ el: 9, az: band ? 72 : 62, rot, elbow: 90, pro: band ? -82 : 0, protract: out ? -8 : -5 });
+  const pose = (rot) => stand(0.13, band ? { arms: arm(rot) } : { arms: null, armL: arm(rot), armR: ON_HIP, handR: 'open' });
+  const X = out ? -0.98 : 1.28, z = 0.24;
+  return {
+    view: band ? { yaw: 16, pitch: 20, pad: 0.13, alt: 90 } : { yaw: out ? 22 : -20, pitch: 19, pad: 0.1, alt: out ? 90 : 60, include: [[X, 1.2, z]] },
+    poses: { a: pose(band ? -9 : out ? -47 : 47), b: pose(band ? 52 : out ? 47 : -47) },
+    seq: band ? upDown('Beide Unterarme nach außen drehen', 'Langsam zurück, Spannung bleibt', { u: 1.2, hold: 1, d: 1.9, rest: 0.4, holdLabel: 'Ellbogen bleiben an den Rippen' })
+      : out ? upDown('Unterarm nach außen drehen', 'Langsam vor den Bauch zurück', { u: 1.3, hold: 0.5, d: 2.5, rest: 0.5, holdLabel: 'Ellbogen hält das Handtuch' })
+        : upDown('Hand zum Bauchnabel drehen', 'Außen langsam nachgeben', { u: 1.3, hold: 0.5, d: 2.3, rest: 0.6, holdLabel: 'Schulter bleibt hinten' }),
+    gear(k) {
+      if (band) { handBand(k); return; }
+      const t = k.tower({ at: [X, 0, z], yaw: out ? 90 : -90, pulley: 1.1, h: 2.1, used: 2 });
+      k.cable(t, k.handle('L', t));
+      if (out) towel(k);
+    },
+  };
+}
+
+export const MOVES = { birdDog, catCow, deadBug, curlUp, bridge, superman, pressUp, clamshell, sideRaise, kneeSidePlank, monsterWalk, stepDown, balance, pullApart, rotation, sideRotation };
 
 /** Exercise id -> [family, options] */
 export const ANIM = {
@@ -329,4 +440,10 @@ export const ANIM = {
   'abduktion-seitlage': ['sideRaise'],
   'monster-walk': ['monsterWalk'],
   'step-down': ['stepDown'],
+  'einbeinstand': ['balance'],
+  'band-pull-apart': ['pullApart'],
+  'aussenrotation-kabel': ['rotation'],
+  'aussenrotation-band': ['rotation', { gear: 'band' }],
+  'aussenrotation-seitlage': ['sideRotation'],
+  'innenrotation-kabel': ['rotation', { dir: 'in' }],
 };
