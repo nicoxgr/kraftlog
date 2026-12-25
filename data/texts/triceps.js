@@ -158,7 +158,7 @@ export default {
     ],
     cues: ['Ellbogen zeigt nach oben', 'Hantel hinter den Kopf', 'Oberkörper gerade'],
     errors: [
-      ['Zu schwer angefangen', 'Einarmig über Kopf geht überraschend wenig. Starte leicht und steiger zuerst die Wiederholungen.'],
+      ['Zu schwer angefangen', 'Einarmig über Kopf geht überraschend wenig. Starte leicht und steigere zuerst die Wiederholungen.'],
       ['Oberarm kippt nach außen weg', 'Führ ihn mit der freien Hand sanft zum Kopf. Ganz senkrecht muss er nicht stehen, nur ruhig.'],
       ['Handgelenk klappt unter der Hantel ab', 'Greif in der Mitte des Griffs und halte die Faust in Verlängerung des Unterarms.'],
     ],

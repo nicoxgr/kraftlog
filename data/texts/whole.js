@@ -4,13 +4,13 @@ export default {
     steps: [
       'Stell die Füße hüftbreit hin, die Stange liegt über dem Mittelfuß. Greif knapp neben den Beinen, der Rücken ist neutral, die Schultern stehen leicht vor der Stange.',
       'Drück den Boden weg und heb die Stange kontrolliert bis über die Knie. Der Winkel des Oberkörpers bleibt dabei gleich.',
-      'Streck ab Mitte Oberschenkel Knie, Hüfte und Füße explosiv. Die Stange steigt dicht am Körper, die Arme bleiben bis dahin lang.',
-      'Zieh dich unter die Stange und dreh die Ellbogen schnell nach vorn. Fang sie in einer Viertelkniebeuge auf den vorderen Schultern.',
+      'Streck ab Mitte Oberschenkel Knie, Hüfte und Füße explosiv. Die Stange steigt dicht am Körper, die Arme bleiben dabei noch lang.',
+      'Zieh dich unter die Stange und dreh die Ellbogen schnell nach vorn. Fang die Stange in einer Viertelkniebeuge auf den vorderen Schultern.',
       'Steh ganz auf. Senk die Stange erst zur Hüfte und dann zum Boden, oder lass sie mit Gummischeiben kontrolliert fallen.',
     ],
     cues: ['Stange nah am Körper', 'Erst strecken, dann ziehen', 'Ellbogen schnell nach vorn'],
     errors: [
-      ['Arme beugen schon am Boden', 'Denk an lange Seile. Der Schwung kommt aus Beinen und Hüfte, die Arme helfen erst nach der Streckung.'],
+      ['Arme schon am Boden gebeugt', 'Denk an lange Seile. Der Schwung kommt aus Beinen und Hüfte, die Arme helfen erst nach der Streckung.'],
       ['Stange fliegt im Bogen nach vorn', 'Halte sie mit dem Latissimus am Oberschenkel und streck dich nach oben, statt die Hüfte gegen die Stange zu stoßen.'],
       ['Stange landet auf den Handgelenken', 'Lockere beim Umsetzen den Griff und bring die Ellbogen hoch. Die Schultern tragen, die Finger halten nur.'],
     ],
@@ -28,7 +28,7 @@ export default {
     cues: ['Ellbogen hoch in der Hocke', 'Aus den Beinen drücken', 'Kopf durch die Arme'],
     errors: [
       ['Zwischen Kniebeuge und Drücken anhalten', 'Dann fehlt den Schultern der Schub. Mach aus beiden Teilen eine flüssige Bewegung.'],
-      ['Oberkörper kippt in der Hocke nach vorn', 'Halte die Ellbogen oben und nimm weniger Gewicht. Bei steifen Knöcheln helfen Schuhe mit Absatz.'],
+      ['Oberkörper kippt in der Hocke nach vorn', 'Halte die Ellbogen oben und nimm weniger Gewicht. Bei steifen Sprunggelenken helfen Schuhe mit Absatz.'],
       ['Hohlkreuz beim Drücken', 'Spann Po und Bauch an, bevor die Stange die Schultern verlässt. Atme oben aus und neu ein.'],
     ],
     tip: 'Die Schultern begrenzen das Gewicht, die Beine sind selten ausgelastet. Für viel Beinmasse nimm Frontkniebeugen, der Thruster spart vor allem Zeit.',
@@ -45,7 +45,7 @@ export default {
     cues: ['Hanteln eng am Körper', 'Auf den Schultern kurz stehen', 'Rippen unten beim Drücken'],
     errors: [
       ['Hanteln mit den Armen hochcurlen', 'Hol den Schwung aus der Hüfte. Die Arme lenken die Hanteln nur auf die Schultern.'],
-      ['Hanteln schwingen weit nach außen', 'Zieh die Ellbogen nah am Körper hoch und dreh erst auf Brusthöhe um. So fallen die Hanteln nicht hart auf die Schultern.'],
+      ['Hanteln schwingen weit vom Körper weg', 'Zieh die Ellbogen eng am Körper hoch und dreh sie erst auf Brusthöhe nach vorn. So landen die Hanteln weich.'],
       ['Direkt aus dem Umsetzen weiterdrücken', 'Mach auf den Schultern eine kurze Pause. Erst wenn du stabil stehst, drückst du nach oben.'],
     ],
     tip: 'Das Drücken begrenzt den Satz. Schaffst du es nicht mehr sauber, hol mit den Knien leicht Schwung und senk die Hanteln dafür in 3 Sekunden ab.',
@@ -53,7 +53,7 @@ export default {
   },
   'turkish-get-up': {
     steps: [
-      'Leg dich auf den Rücken und drück die Kettlebell mit einem Arm hoch. Stell das Bein derselben Seite auf. Der freie Arm und das andere Bein liegen schräg zur Seite.',
+      'Drück die Kettlebell in Rückenlage mit beiden Händen hoch und halte sie dann mit einem Arm. Stell das Bein dieser Seite auf, freier Arm und anderes Bein liegen schräg.',
       'Roll dich schräg auf den freien Ellbogen und dann auf die Hand. Der Blick bleibt auf der Kettlebell.',
       'Heb das Becken und zieh das gestreckte Bein unter dir nach hinten, bis du auf dem Knie stehst. Richte den Oberkörper auf.',
       'Steh aus dem Ausfallschritt auf, der Arm bleibt gestreckt über der Schulter.',
@@ -63,7 +63,7 @@ export default {
     errors: [
       ['Mit Schwung zum Sitz hochkommen', 'Drück den aufgestellten Fuß in den Boden und roll über den Ellbogen. Ein gerader Sit-up ist hier der falsche Weg.'],
       ['Arm knickt ein oder kippt weg', 'Halte Ellbogen und Handgelenk gerade und die Schulter tief. Wackelt es, nimm eine leichtere Kettlebell.'],
-      ['Hand und Knie stehen eng beieinander', 'Setz das Knie so ab, dass Hand, Knie und Fuß eine breite, stabile Basis bilden.'],
+      ['Hand und Knie zu eng beieinander', 'Setz das Knie so ab, dass Hand, Knie und Fuß eine breite, stabile Basis bilden.'],
     ],
     tip: 'Hier zählen Kontrolle und Schulterstabilität, nicht das Versagen. Üb den Ablauf zuerst mit einem Schuh auf der Faust und steigere das Gewicht langsam.',
     range: [2, 4], rest: 90,
@@ -80,7 +80,7 @@ export default {
     errors: [
       ['Becken sackt beim Zurückspringen durch', 'Spann Bauch und Po an, bevor die Füße landen. Zur Not steigst du mit einem Fuß nach dem anderen zurück.'],
       ['Aufstehen auf den Zehenspitzen', 'Spring mit den Füßen breiter neben die Hände. So bekommst du die Fersen auf den Boden.'],
-      ['Zu schneller Start', 'Wähle ein Tempo, das du den ganzen Satz hältst. Sauber und gleichmäßig bringt mehr als zehn hektische am Anfang.'],
+      ['Zu schneller Start', 'Wähle ein Tempo, das du den ganzen Satz hältst. Zehn hektische Wiederholungen am Anfang kosten dich hinten zu viel.'],
     ],
     tip: 'Burpees trainieren vor allem die Kondition und bauen wenig Muskeln auf. Setz sie ans Ende der Einheit, damit Bankdrücken und Kniebeugen nicht darunter leiden.',
     range: [8, 15], rest: 75,
@@ -111,7 +111,7 @@ export default {
     cues: ['Schultern auf einer Höhe', 'Nicht zum Gewicht kippen', 'Langsam gehen'],
     errors: [
       ['Oberkörper lehnt sich zur freien Seite', 'So balancierst du das Gewicht nur aus. Bleib senkrecht, am besten prüfst du das in einem Spiegel.'],
-      ['Hantel liegt am Oberschenkel auf', 'Halte sie eine Handbreit vom Bein weg. Dann muss der Rumpf wirklich arbeiten.'],
+      ['Hantel liegt am Oberschenkel auf', 'Halte sie knapp neben dem Bein, ohne sie anzulehnen. Sonst nimmt der Oberschenkel dem Rumpf Arbeit ab.'],
       ['Hüfte knickt bei jedem Schritt ab', 'Spann den Po des Standbeins an und mach kleinere Schritte. Geht das nicht, nimm weniger Gewicht.'],
     ],
     tip: 'Zu leicht bringt hier wenig. Taste dich an das Gewicht heran, das du beim Farmers Walk pro Hand trägst. Starte mit der schwächeren Seite.',
@@ -130,7 +130,7 @@ export default {
       ['Trippeln auf der Stelle', 'Der Schlitten ist zu schwer oder du stehst zu aufrecht. Nimm Scheiben ab und lehn dich stärker vor.'],
       ['Füße rutschen weg', 'Trag Schuhe mit griffiger Sohle und reib sie vorher trocken. Auf Kunstrasen klappt es meist am besten.'],
     ],
-    tip: 'Der Schlitten hat keine Bremsphase und macht deshalb meist wenig Muskelkater. Er passt gut ans Ende vom Beintag, ersetzt aber keine Kniebeugen.',
+    tip: 'Beim Schieben musst du kein Gewicht ablassen, deshalb gibt es meist wenig Muskelkater. Gut als Abschluss am Beintag, aber kein Ersatz für Kniebeugen.',
     range: [15, 30], rest: 120,
   },
   'battle-ropes': {
@@ -142,11 +142,11 @@ export default {
     ],
     cues: ['Wellen bis zum Anker', 'Rumpf bleibt ruhig', 'Schultern weg von den Ohren'],
     errors: [
-      ['Wellen verlaufen nach der Hälfte im Seil', 'Geh einen halben Schritt zum Anker, damit das Seil lockerer hängt. Schlag dann kräftig nach unten.'],
-      ['Aufrecht mit gestreckten Knien stehen', 'Geh leicht in die Hocke. Dann fängt der Rumpf die Schläge ab und der untere Rücken bleibt ruhig.'],
+      ['Wellen verebben auf halber Strecke', 'Schlag kräftiger nach unten. Reicht das nicht, geh einen halben Schritt zurück, damit das Seil weniger durchhängt.'],
+      ['Aufrecht mit gestreckten Knien stehen', 'Geh leicht in die Hocke. Dann federn die Beine die Schläge ab und der Rumpf bleibt stabil.'],
       ['Seil wird krampfhaft festgehalten', 'Greif fest, aber nicht mit voller Kraft. Sonst brennen die Unterarme, bevor der Puls oben ist.'],
     ],
-    tip: 'Battle Ropes sind Kondition für den Oberkörper und schonen die Beine. Für den Aufbau der Schultern fehlt die schwere Last, dafür bleibt Seitheben die bessere Wahl.',
+    tip: 'Battle Ropes sind Kondition für den Oberkörper und schonen die Beine. Für den Muskelaufbau lässt sich die Last schlecht steigern, da sind Drücken und Seitheben besser.',
     range: [20, 40], rest: 60,
   },
   'med-ball-slam': {
@@ -160,7 +160,7 @@ export default {
     errors: [
       ['Ball springt ins Gesicht zurück', 'Nimm keinen Medizinball aus Gummi. Wirf ihn ein Stück vor die Füße und halte den Kopf zurück.'],
       ['Nur die Arme werfen', 'Beug beim Wurf Rumpf und Hüfte kräftig mit. Der Ball soll auf den Boden knallen, nicht fallen.'],
-      ['Hohlkreuz über dem Kopf', 'Halte die Rippen unten und spann den Po an, bevor du wirfst.'],
+      ['Hohlkreuz beim Ausholen', 'Halte die Rippen unten und spann den Po an, bevor du wirfst.'],
     ],
     tip: 'Ein leichter Ball mit vollem Tempo bringt hier mehr als ein schwerer. Hör auf, wenn die Würfe langsamer werden. Für den Bauchaufbau passt der Kabel-Crunch besser.',
     range: [8, 12], rest: 75,
@@ -176,9 +176,9 @@ export default {
     errors: [
       ['Zu große Schritte', 'Der Fuß landet dann weit vor dem Körper und bremst. Erhöh lieber die Schrittfrequenz etwas.'],
       ['Festhalten an den Griffen', 'Nimm Tempo raus, bis du frei laufen kannst. Die Griffe sind nur zum Auf- und Absteigen da.'],
-      ['Umfang zu schnell gesteigert', 'Sehnen und Knochen brauchen länger als die Ausdauer. Leg pro Woche nur ein paar Minuten drauf.'],
+      ['Umfang zu schnell gesteigert', 'Sehnen und Knochen passen sich langsamer an als die Ausdauer. Leg pro Woche nur ein paar Minuten drauf.'],
     ],
-    tip: 'Laufen ermüdet die Beine stärker als Rad oder Gehen. Haben deine Beine Priorität, leg es auf einen freien Tag und halte Abstand zum Beintraining.',
+    tip: 'Laufen ermüdet die Beine stärker als Rad oder Gehen. Haben deine Beine Priorität, lauf an einem Tag mit Abstand zum Beintraining.',
     range: [20, 40], rest: 0,
   },
   'gehen-steigung': {
@@ -199,7 +199,7 @@ export default {
   },
   'radergometer': {
     steps: [
-      'Stell den Sattel so hoch, dass dein Bein mit der Ferse auf dem tiefen Pedal gerade gestreckt ist. Mit dem Fußballen bleibt das Knie dann leicht gebeugt.',
+      'Stell den Sattel so hoch, dass dein Bein mit der Ferse auf dem unteren Pedal gerade so gestreckt ist. Mit dem Fußballen bleibt das Knie dann leicht gebeugt.',
       'Stell den Lenker so ein, dass du ihn mit leicht gebeugten Armen erreichst. Der Fußballen steht über der Pedalachse.',
       'Tritt 5 Minuten locker. Erhöh dann den Widerstand und halte 70 bis 90 Umdrehungen pro Minute.',
       'Tritt rund und gleichmäßig, das Becken bleibt ruhig. Fahr am Ende 3 Minuten locker aus.',
@@ -210,7 +210,7 @@ export default {
       ['Sattel zu hoch, Hüfte kippt', 'Rutschst du bei jedem Tritt zur Seite, stell den Sattel ein bis zwei Stufen tiefer.'],
       ['Leerlauf mit kaum Widerstand', 'Stell so viel ein, dass du jeden Tritt spürst. Du sollst schneller atmen, aber noch sprechen können.'],
     ],
-    tip: 'Radfahren ist neben dem Beintraining die vorsichtige Wahl: keine Stöße und kaum Muskelkater. Merk dir die Wattzahl, dann siehst du deinen Fortschritt.',
+    tip: 'Radfahren verträgt sich gut mit dem Beintraining: keine Stöße und kaum Muskelkater. Merk dir Watt und Puls, dann siehst du deinen Fortschritt.',
     range: [20, 45], rest: 0,
   },
   'crosstrainer': {
@@ -222,11 +222,11 @@ export default {
     ],
     cues: ['Aufrecht bleiben', 'Arme schieben und ziehen', 'Fersen unten lassen'],
     errors: [
-      ['Auf die Griffe stützen', 'Dann tragen die Arme einen Teil deines Gewichts. Steh frei über den Füßen und halte die Hebel nur locker.'],
-      ['Nur auf den Zehen stehen', 'Das macht die Füße schnell taub. Verteil den Druck auf die ganze Sohle und lockere die Zehen.'],
+      ['Auf die Griffe stützen', 'Dann tragen die Arme einen Teil deines Gewichts. Steh frei über den Füßen. Die Hebel sind zum Schieben und Ziehen da.'],
+      ['Nur auf den Zehen stehen', 'Dann schlafen die Füße leichter ein. Verteil den Druck auf die ganze Sohle und lockere die Zehen.'],
       ['Schwung statt Widerstand', 'Laufen die Pedale fast von allein, stell zwei bis drei Stufen mehr ein.'],
     ],
-    tip: 'Hat das Gerät eine Steigung, stell sie höher: Hüfte und Knie beugen dann weiter und Po und Oberschenkel arbeiten mehr. Rückwärts treten fordert eher die Vorderseite.',
+    tip: 'Lässt sich die Steigung verstellen, stell sie höher. Hüfte und Knie beugen dann weiter. Rückwärts verlagert sich die Arbeit eher auf den Quadrizeps.',
     range: [20, 40], rest: 0,
   },
   'ruderergometer': {
@@ -242,12 +242,12 @@ export default {
       ['Po schießt weg, Griff bleibt stehen', 'Halte den Rumpf fest, damit Sitz und Griff zusammen starten.'],
       ['Griff hebt sich über die Knie', 'Streck erst die Arme und beug dann die Knie. So bleibt die Kette waagerecht.'],
     ],
-    tip: 'Halte 18 bis 24 Züge pro Minute und werde über mehr Druck schneller, nicht über Hektik. Der untere Rücken ermüdet mit, also besser nicht direkt vor Kreuzheben.',
+    tip: 'Bleib bei 18 bis 24 Zügen pro Minute. Schneller wirst du über mehr Druck aus den Beinen. Rudere nicht direkt vor dem Kreuzheben, der untere Rücken ermüdet mit.',
     range: [15, 30], rest: 0,
   },
   'treppensteiger': {
     steps: [
-      'Halte dich beim Aufsteigen fest und starte auf einer niedrigen Stufe. Lass die Griffe los, sobald du sicher im Takt bist.',
+      'Halte dich beim Aufsteigen fest und starte mit niedrigem Tempo. Lass die Griffe los, sobald du sicher im Takt bist.',
       'Setz den ganzen Fuß auf jede Stufe. Der Oberkörper ist leicht nach vorn geneigt, der Rücken lang.',
       'Drück dich über die ganze Sohle hoch, bis das Bein fast gestreckt ist. Steig dann ruhig auf die nächste Stufe.',
       'Wähle ein Tempo, das du ohne Abstützen hältst. Werde vor dem Absteigen langsamer und warte, bis die Stufen stehen.',
@@ -256,14 +256,14 @@ export default {
     errors: [
       ['Mit gestreckten Armen aufstützen', 'So nimmst du den Beinen viel Arbeit ab. Stell ein langsameres Tempo ein und leg höchstens die Finger auf.'],
       ['Kleine Schritte auf den Zehen', 'Dann übernehmen vor allem die Waden. Setz die Ferse mit auf und drück dich ganz hoch.'],
-      ['Zu weit unten auf der Treppe', 'Bleib in der oberen Hälfte der Stufen. Rutschst du nach unten, ist das Tempo zu hoch.'],
+      ['Zu weit unten auf der Treppe', 'Bleib in der oberen Hälfte der Treppe. Trägt sie dich nach unten, ist das Tempo zu hoch.'],
     ],
     tip: 'Der Treppensteiger ermüdet Po und Oberschenkel spürbar. Leg ihn nicht auf den Tag vor dem Beintraining und zähl ihn nicht als Arbeitssatz für die Beine.',
     range: [10, 25], rest: 0,
   },
   'air-bike': {
     steps: [
-      'Stell den Sattel etwa auf Hüfthöhe. Am tiefsten Punkt bleibt das Knie leicht gebeugt, die Griffe erreichst du ohne runden Rücken.',
+      'Stell den Sattel etwa auf Hüfthöhe. Am tiefsten Punkt bleibt das Knie leicht gebeugt, die Griffe erreichst du in aufrechter Haltung.',
       'Tritt 3 bis 5 Minuten locker an. Der Widerstand kommt vom Luftrad und steigt mit deinem Tempo von allein.',
       'Tritt und arbeite gleichzeitig mit den Armen. Drück eine Seite weg und zieh die andere heran.',
       'Halte ein festes Tempo oder wechsle zwischen 15 Sekunden schnell und 45 Sekunden locker. Roll am Ende aus.',
@@ -274,12 +274,12 @@ export default {
       ['Nur die Beine arbeiten', 'Schieb und zieh die Griffe aktiv, sonst schleppen die Beine auch noch deine Arme mit.'],
       ['Oberkörper wippt vor und zurück', 'Halte den Bauch fest und bleib aufrecht. Die Kraft geht in Pedale und Griffe, nicht ins Schaukeln.'],
     ],
-    tip: 'Gut für kurze, harte Intervalle ohne Stöße. Halte davon einen Tag Abstand zum Beintraining. Für lockere Einheiten ist das normale Rad angenehmer.',
+    tip: 'Gut für kurze, harte Intervalle ohne Stöße. Halte damit einen Tag Abstand zum Beintraining. Für lockere Einheiten ist das normale Rad angenehmer.',
     range: [8, 20], rest: 0,
   },
   'ski-ergometer': {
     steps: [
-      'Stell dich hüftbreit eine Armlänge vor das Gerät. Der Luftwiderstand steht auf 3 bis 5, die Hände greifen über Kopfhöhe.',
+      'Stell dich hüftbreit eine Armlänge vor das Gerät. Der Luftwiderstand steht auf 3 bis 5, die Hände halten die Griffe knapp über Kopfhöhe.',
       'Spann den Bauch an und zieh die Griffe mit leicht gebeugten Ellbogen nach unten. Beug dabei Rumpf, Hüfte und Knie mit.',
       'Drück die Hände bis neben die Oberschenkel durch, die Arme sind am Ende gestreckt.',
       'Richte dich auf und lass die Arme nach oben mitgehen, bis du wieder ganz lang bist. Finde einen ruhigen Rhythmus.',
@@ -302,7 +302,7 @@ export default {
     ],
     cues: ['Flach springen', 'Handgelenke drehen das Seil', 'Leise landen'],
     errors: [
-      ['Arme kreisen aus den Schultern', 'Klemm die Ellbogen an den Körper. So bleibt das Seil gleich lang und du bleibst seltener hängen.'],
+      ['Arme kreisen aus den Schultern', 'Klemm die Ellbogen an den Körper. Wandern die Hände nach außen, wird das Seil zu kurz und du bleibst hängen.'],
       ['Zu hohe Sprünge', 'Das Seil ist nur ein paar Millimeter dick. Spring flach und dreh dafür etwas schneller.'],
       ['Gleich viele Minuten am Stück', 'Waden und Achillessehnen brauchen Gewöhnung. Starte mit Runden von 30 Sekunden und steigere über Wochen.'],
     ],
@@ -322,7 +322,7 @@ export default {
       ['Knie fallen beim Landen nach innen', 'Lass die Zehen leicht nach außen zeigen und halte die Knie über den Füßen.'],
       ['Arme nur bis zur Schulter heben', 'Führ sie bis über den Kopf, sonst fehlt der Teil, der die Schultern warm macht.'],
     ],
-    tip: 'Ein bis zwei Sätze reichen als Aufwärmen, um Puls und Temperatur zu heben. Willst du nicht springen, tritt abwechselnd mit einem Fuß zur Seite.',
+    tip: 'Ein bis zwei Sätze bringen dich in Schwung, ersetzen aber keine Aufwärmsätze. Willst du nicht springen, tritt abwechselnd mit einem Fuß zur Seite.',
     range: [20, 50], rest: 30,
   },
 };

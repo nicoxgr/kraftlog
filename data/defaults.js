@@ -108,7 +108,7 @@ export const DEFAULTS = {
   't-bar-rudern-brustgestuetzt': [8,12,120],
   'meadows-row': [8,12,90],
   'kabelrudern-eng': [8,12,120],
-  'kabelrudern-breit': [10,15,120],
+  'kabelrudern-breit': [10,15,90],
   'kabelrudern-einarmig': [10,15,75],
   'rudermaschine-sitzend': [8,12,120],
   'rudern-isolateral': [8,12,120],
