@@ -67,7 +67,14 @@ export async function mountPlayer(root, e, lv = levels(e)) {
   });
   const drop = (ev) => { if (drag && !drag.on && ev.type === 'pointerup') setPlay(!on); drag = null; };
   canvas.addEventListener('pointerup', drop); canvas.addEventListener('pointercancel', drop);
-  canvas.addEventListener('webglcontextlost', (ev) => { ev.preventDefault(); dead = true; root.innerHTML = '<div class="wait">Die Animation wurde vom System angehalten. Öffne die Übung noch einmal.</div>'; });
+  // iOS may drop the 3D context of a page in the background
+  let again = null;
+  canvas.addEventListener('webglcontextlost', (ev) => {
+    if (dead) return;
+    ev.preventDefault(); stop(); delete root.dataset.ready;
+    root.innerHTML = '<button type="button" class="wait">Die Animation wurde vom System angehalten. Tippe hier, um sie neu zu laden.</button>';
+    $('button', root).addEventListener('click', () => { again = mountPlayer(root, e, lv); }, { once: true });
+  });
   bar.addEventListener('input', () => { if (on) setPlay(false); t = (bar.value / 1000) * clip.duration * 0.9999; draw(); });
 
   const steps = () => { const a = near.yaw, l = [0, view - a, 180 - a]; return l.filter((v, i) => l.findIndex((w) => Math.abs(w - v) < 25) === i); };
@@ -78,9 +85,17 @@ export async function mountPlayer(root, e, lv = levels(e)) {
   });
   const io = new IntersectionObserver(([x]) => { seen = x.isIntersecting; if (seen) { last = performance.now(); kick(); } }); io.observe(root);
   const ro = new ResizeObserver(size); ro.observe(root);
+  const night = matchMedia('(prefers-color-scheme: dark)'), look = new MutationObserver(retheme);
+  function retheme() {
+    const v = isDark() ? 'dark' : 'light';
+    if (v === theme) return;
+    theme = v; root.classList.toggle('dark', v === 'dark'); stage.setTheme(v); clip.kit.setTheme(v); fig.setTheme(v); draw();
+  }
+  night.addEventListener('change', retheme); look.observe(document.documentElement, { attributeFilter: ['data-theme'] });
   size(); setPlay(on);
   root.dataset.ready = '';
   // for tests and screenshots
   root.seek = (part) => { setPlay(false); t = part * clip.duration * 0.9999; draw(); };
-  return () => { if (stage.gone) return; stage.gone = dead = true; cancelAnimationFrame(raf); off(); io.disconnect(); ro.disconnect(); clip.dispose(); fig.dispose(); stage.dispose(); };
+  function stop() { if (stage.gone) return; stage.gone = dead = true; cancelAnimationFrame(raf); off(); io.disconnect(); ro.disconnect(); look.disconnect(); night.removeEventListener('change', retheme); clip.dispose(); fig.dispose(); stage.dispose(); }
+  return () => { stop(); again?.then((f) => f()); };
 }

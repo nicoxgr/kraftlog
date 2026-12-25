@@ -1,6 +1,6 @@
 // Knowledge tab: articles with sources, split finder, plans.
 
-import { S, exercise, saveFolder, saveTemplate } from '../store.js';
+import { S, exercise, saveFolder, saveTemplate, setSetting } from '../store.js';
 import { ARTICLES } from '../../data/wissen/index.js';
 import { PLANS, planDays } from '../../data/plans.js';
 import { defaultsOf } from '../editor.js';
@@ -100,7 +100,8 @@ export function planView({ id }) {
         const names = new Set(S.folders.map((f) => f.name)); let name = p.name, n = 2; while (names.has(name)) name = `${p.name} (${n++})`;
         const f = saveFolder({ id: uid('f-'), name });
         for (const d of days) saveTemplate({ id: uid('t-'), name: d.name, folder: f.id, items: d.items });
-        go('/'); toast(`Plan mit ${num(days.length)} Vorlagen gespeichert`);
+        setSetting({ goalPerWeek: p.days });
+        go('/'); toast(`${num(days.length)} Vorlagen gespeichert, Wochenziel: ${p.days} Trainings`);
       },
     },
   };
