@@ -28,6 +28,7 @@ const ASSETS = [
   'js/anim/rig.js',
   'js/anim/stage.js',
   'js/app.js',
+  'js/backup.js',
   'js/calc.js',
   'js/csv.js',
   'js/db.js',

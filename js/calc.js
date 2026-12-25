@@ -56,7 +56,9 @@ export function bests(sets, kind) {
   for (const s of sets) {
     if (!s.done || !isWork(s)) continue;
     const r = sideReps(s);
-    if (kind === 'w' || kind === 'b') { put('weight', r > 0 ? s.w : 0, s); put('volume', setVolume(s, kind), s); }
+    if (kind === 'w' || kind === 'b') put('volume', setVolume(s, kind), s);
+    if (s.t === 'lp') continue; // partials do not compare with full reps
+    if (kind === 'w' || kind === 'b') put('weight', r > 0 ? s.w : 0, s);
     if (kind === 'w') put('e1rm', e1rm(s.w, r), s);
     if (kind === 'b' && !(s.w > 0)) put('reps', r, s);
     if (kind === 'r') put('reps', r, s);
@@ -88,7 +90,7 @@ export class Records {
     if (this.kind === 'w' || this.kind === 'b') {
       let top = null;
       for (const s of sets) {
-        if (!s.done || !isWork(s) || !(s.w > 0)) continue;
+        if (!s.done || !isWork(s) || s.t === 'lp' || !(s.w > 0)) continue;
         const r = sideReps(s), prev = this.atWeight.get(s.w);
         if (prev && r > prev && (!top || s.w > top.w || (s.w === top.w && r > sideReps(top)))) top = s;
       }
@@ -101,7 +103,7 @@ export class Records {
     const { out, now } = this.check(sets);
     if (!sets.some((s) => s.done && isWork(s))) return out;
     for (const [k, v] of Object.entries(now)) if (!this.best[k] || v.value > this.best[k].value) this.best[k] = v;
-    for (const s of sets) if (s.done && isWork(s) && s.w > 0) this.atWeight.set(s.w, Math.max(this.atWeight.get(s.w) || 0, sideReps(s)));
+    for (const s of sets) if (s.done && isWork(s) && s.t !== 'lp' && s.w > 0) this.atWeight.set(s.w, Math.max(this.atWeight.get(s.w) || 0, sideReps(s)));
     this.sessions++;
     return out;
   }
@@ -128,9 +130,9 @@ export function advise(kind, goal, last, jump) {
   if (!work.length) return null;
   const w = Math.max(...work.map((s) => s.w || 0)), top = work.filter((s) => (s.w || 0) === w);
   if (kind === 'w' && !w) return null;
-  const [lo, hi] = goal;
-  if (top.length >= Math.min(2, work.length) && top.every((s) => sideReps(s) >= hi)) return { dir: 'up', w: roundTo(w + jump, 0.25), from: w };
-  if (w > 0 && top.every((s) => sideReps(s) < lo - 1)) return { dir: 'down', w: Math.max(0, roundTo(w * 0.93, Math.max(jump, 1))), from: w };
+  const [lo, hi] = goal, step = Math.max(jump, 1), to = (dir, x) => (x === w || (kind === 'w' && !x) ? { dir: 'hold', w, from: w } : { dir, w: x, from: w });
+  if (top.length >= Math.min(2, work.length) && top.every((s) => sideReps(s) >= hi)) return to('up', roundTo(w + jump, 0.25));
+  if (w > 0 && top.every((s) => sideReps(s) < lo - 1)) return to('down', Math.max(0, Math.min(roundTo(w - step, 0.01), roundTo(w * 0.93, step))));
   return { dir: 'hold', w, from: w };
 }
 

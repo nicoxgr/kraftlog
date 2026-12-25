@@ -5,20 +5,22 @@ import { EXERCISES, BY_ID } from '../data/exercises.js';
 import { loadAll, write } from './db.js';
 import { uid, fold } from './format.js';
 import { Records, isWork, JUMP } from './calc.js';
+import { checkBackup } from './backup.js';
 
 const DEFAULTS = {
   theme: 'auto', effort: 'rir', hints: true, sound: true, awake: true, autoRest: true, warmRest: 60, dropPercent: 20, goalPerWeek: 4,
   plates: [25, 20, 15, 10, 5, 2.5, 1.25], bars: { lh: 20, sz: 10, sm: 20 }, lastBackup: 0, pinned: [],
 };
-const ACTIVE = 'kraftlog-active';
+const ACTIVE = 'kraftlog-active', LAST = 'kraftlog-last';
 
 export const S = { workouts: [], templates: [], folders: [], customs: new Map(), prefs: new Map(), measures: [], settings: { ...DEFAULTS }, active: null, ready: false };
 const bus = new EventTarget();
-/** type: 'data' (stored records changed), 'active' (running workout started or ended), 'settings', 'error' */
+/** type: 'data' (stored records changed), 'active' (running workout started or ended), 'sync' (changed from outside the page), 'settings', 'error' */
 export const on = (type, fn) => { bus.addEventListener(type, fn); return () => bus.removeEventListener(type, fn); };
 export const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));
 
-const save = (...ops) => write(ops).catch((e) => { console.error(e); emit('error', e); });
+const save = (...ops) => write(ops).then(() => true, (e) => { console.error(e); emit('error', e); return false; });
+const local = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 
 export async function init() {
   const d = await loadAll();
@@ -29,10 +31,19 @@ export async function init() {
   S.prefs = new Map(d.prefs.map((p) => [p.id, p]));
   S.measures = d.measures.sort((a, b) => a.date - b.date);
   Object.assign(S.settings, d.kv.find((r) => r.id === 'settings')?.value);
-  try { S.active = JSON.parse(localStorage.getItem(ACTIVE)); } catch { S.active = null; }
+  S.active = local(ACTIVE);
+  const last = local(LAST);
+  if (last?.items) saveWorkout(last); // the app was closed before the database had it
   S.ready = true;
   if (S.workouts.length || S.active) persist();
 }
+/** A second window shows the same running workout. */
+globalThis.window?.addEventListener('storage', (e) => {
+  if (e.key !== ACTIVE) return;
+  const was = S.active; S.active = local(ACTIVE);
+  if (!was !== !S.active) emit('active');
+  if (S.active) emit('sync'); else setTimeout(() => init().then(() => { emit('data'); emit('sync'); }), 500);
+});
 /** Asks the browser not to evict the data. */
 export const persist = () => navigator.storage?.persist?.().catch(() => {});
 
@@ -42,9 +53,10 @@ const expand = (c) => ({ group: null, en: '', names: [], secondary: [], uni: fal
 export const exercise = (id) => BY_ID[id] || (S.customs.has(id) ? expand(S.customs.get(id)) : GONE(id));
 export const allExercises = () => [...EXERCISES, ...[...S.customs.values()].map(expand)].filter((e) => !e.gone);
 export function saveCustom(c) { c.id ||= uid('c-'); S.customs.set(c.id, c); save(['customs', 'put', c]); emit('data'); return c; }
-/** Keeps the record when it is still used in the log, only hides it from the lists. */
+export const customUsed = (id) => [S.active, ...S.templates].some((x) => x?.items.some((it) => it.ex === id)) || historyOf(id).length > 0;
+/** Keeps the record when it is still used somewhere, only hides it from the lists. */
 export function removeCustom(id) {
-  if (historyOf(id).length) { saveCustom({ ...S.customs.get(id), gone: true }); return; }
+  if (customUsed(id)) { saveCustom({ ...S.customs.get(id), gone: true }); return; }
   S.customs.delete(id); save(['customs', 'delete', id]); emit('data');
 }
 export const pref = (id) => S.prefs.get(id) || {};
@@ -95,14 +107,17 @@ export function lastSession(ex, skip, before = Infinity) {
 }
 export const workoutById = (id) => S.workouts.find((w) => w.id === id);
 
+/** A copy stays in localStorage until the database has confirmed the workout. */
 export function saveWorkout(w) {
   S.workouts = [w, ...S.workouts.filter((x) => x.id !== w.id)].sort((a, b) => b.start - a.start);
-  save(['workouts', 'put', w]); emit('data');
+  try { localStorage.setItem(LAST, JSON.stringify(w)); } catch { /* full, the database still gets it */ }
+  save(['workouts', 'put', w]).then((ok) => { if (ok) forget(w.id); }); emit('data');
 }
-export function removeWorkout(id) { S.workouts = S.workouts.filter((w) => w.id !== id); save(['workouts', 'delete', id]); emit('data'); }
-/** Adds many workouts at once (import). Existing ids are skipped. Returns the number of new ones. */
+const forget = (id) => { if (!id || local(LAST)?.id === id) localStorage.removeItem(LAST); };
+export function removeWorkout(id) { forget(id); S.workouts = S.workouts.filter((w) => w.id !== id); save(['workouts', 'delete', id]); emit('data'); }
+/** Adds many workouts at once (import). Existing ones are skipped, known by id or start. Returns the number of new ones. */
 export async function addWorkouts(list, customs = []) {
-  const have = new Set(S.workouts.map((w) => w.id)), fresh = list.filter((w) => !have.has(w.id));
+  const at = (w) => Math.floor(w.start / 1000), have = new Set(S.workouts.flatMap((w) => [w.id, at(w)])), fresh = list.filter((w) => !have.has(w.id) && !have.has(at(w)));
   for (const c of customs) S.customs.set(c.id, c);
   S.workouts = [...fresh, ...S.workouts].sort((a, b) => b.start - a.start);
   await write([...customs.map((c) => ['customs', 'put', c]), ...fresh.map((w) => ['workouts', 'put', w])]);
@@ -166,13 +181,14 @@ export function saveActive() {
 export function backup() {
   return { app: 'kraftlog', format: 1, created: Date.now(), workouts: S.workouts, templates: S.templates, folders: S.folders, customs: [...S.customs.values()], prefs: [...S.prefs.values()], measures: S.measures, settings: S.settings };
 }
+/** Throws with a message for the user when the file is not usable. */
+export const readBackup = (data) => checkBackup(data, DEFAULTS);
 export async function restore(data) {
-  if (data?.app !== 'kraftlog' || !Array.isArray(data.workouts)) throw new Error('Das ist kein Kraftlog-Backup.');
-  const ops = [];
-  for (const s of ['workouts', 'templates', 'folders', 'customs', 'prefs', 'measures']) { ops.push([s, 'clear']); for (const r of data[s] || []) if (r?.id) ops.push([s, 'put', r]); }
-  ops.push(['kv', 'put', { id: 'settings', value: { ...DEFAULTS, ...data.settings } }]);
+  const d = readBackup(data), ops = [];
+  for (const s of ['workouts', 'templates', 'folders', 'customs', 'prefs', 'measures']) { ops.push([s, 'clear']); for (const r of d[s]) ops.push([s, 'put', r]); }
+  ops.push(['kv', 'put', { id: 'settings', value: { ...DEFAULTS, ...d.settings } }]);
   await write(ops);
-  const keep = S.active;
+  const keep = S.active; forget();
   Object.assign(S.settings, DEFAULTS);
   await init();
   S.active = keep; saveActive();
@@ -181,7 +197,7 @@ export async function restore(data) {
 export async function wipe() {
   await write(['workouts', 'templates', 'folders', 'customs', 'prefs', 'measures', 'kv'].map((s) => [s, 'clear']));
   Object.assign(S, { workouts: [], templates: [], folders: [], customs: new Map(), prefs: new Map(), measures: [], settings: { ...DEFAULTS } });
-  setActive(null); emit('data'); emit('settings');
+  forget(); setActive(null); emit('data'); emit('settings');
 }
 
 /** Finds a catalogue exercise by German, English or alias name. */

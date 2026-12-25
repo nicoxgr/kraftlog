@@ -8,7 +8,7 @@
 // Template { id, name, folder, order, note?, items: [{ ex, ss?, rest?, note?, sides?, sets: [{ t, w?, lo?, hi?, s?, d?, rir?, tempo? }] }] }
 
 import { uid } from './format.js';
-import { TYPES, FIELDS, MAIN, isWork, filled } from './calc.js';
+import { TYPES, FIELDS, MAIN, isWork, filled, roundTo } from './calc.js';
 
 const cls = (s) => (s.t === 'w' ? 'w' : TYPES[s.t]?.drop ? 'd' : 'n');
 const clean = (o) => { for (const k in o) if (o[k] === undefined || o[k] === null || o[k] === '' || o[k] === false) delete o[k]; return o; };
@@ -28,15 +28,19 @@ export function fromTemplate(t, now = Date.now()) {
 export function fromWorkout(w, now = Date.now()) {
   return clean({ id: uid('w-'), name: w.name, start: now, tpl: w.tpl, items: w.items.map((it) => newItem(it.ex, it.sets.map((s) => clean({ t: s.t, lo: s.lo, hi: s.hi, gr: s.gr, tempo: s.tempo })), { ss: it.ss, rest: it.rest, sides: it.sides })) });
 }
-/** Template from a finished workout. goalOf(ex) returns the default rep range, used where the workout has no targets. */
+/**
+ * Template from a finished workout. goalOf(ex) returns the default rep range, used where the workout has no targets.
+ * Planned weights and times come from the old template, a finished workout no longer has them.
+ */
 export function toTemplate(w, goalOf, kindOf, old) {
-  return clean({ id: old?.id, order: old?.order, folder: old?.folder, name: old?.name || w.name, note: old?.note, items: w.items.map((it) => clean({
-    ex: it.ex, ss: it.ss, rest: it.rest, sides: it.sides, note: old?.items.find((o) => o.ex === it.ex)?.note,
-    sets: it.sets.map((s) => {
-      const kind = kindOf(it.ex), g = s.lo ? [s.lo, s.hi] : goalOf(it.ex, s.t), byReps = FIELDS[kind].includes('r');
-      return clean({ t: s.t, w: s.gw, lo: byReps ? g?.[0] : undefined, hi: byReps ? g?.[1] : undefined, s: FIELDS[kind].includes('s') ? s.gs || s.s : undefined, d: FIELDS[kind].includes('d') ? s.gd || s.d : undefined, rir: s.gr, tempo: s.tempo });
-    }),
-  })) });
+  const left = clone(old?.items || []), take = (list, ok) => { const i = list.findIndex(ok); return i < 0 ? undefined : list.splice(i, 1)[0]; };
+  return clean({ id: old?.id, order: old?.order, folder: old?.folder, name: old?.name || w.name, note: old?.note, items: w.items.map((it) => {
+    const was = take(left, (x) => x.ex === it.ex), kind = kindOf(it.ex), has = (f) => FIELDS[kind].includes(f);
+    return clean({ ex: it.ex, ss: it.ss, rest: it.rest, sides: it.sides, note: was?.note, sets: it.sets.map((s) => {
+      const o = was && take(was.sets, (x) => (x.t || 'n') === s.t), g = s.lo ? [s.lo, s.hi] : cls(s) === 'n' ? goalOf(it.ex, s.t) : null, plan = (a, b, c) => a ?? b ?? (was ? undefined : c);
+      return clean({ t: s.t, w: s.auto ? undefined : s.gw ?? o?.w, lo: has('r') ? g?.[0] : undefined, hi: has('r') ? g?.[1] : undefined, s: has('s') ? plan(s.gs, o?.s, s.s) : undefined, d: has('d') ? plan(s.gd, o?.d, s.d) : undefined, rir: s.gr, tempo: s.tempo });
+    }) });
+  }) });
 }
 /** A template in the shape of a workout and back, so the same editor works for both. */
 export const openTemplate = (t) => { const w = fromTemplate(t); return { ...w, id: t.id, note: t.note || '', folder: t.folder, order: t.order }; };
@@ -123,9 +127,10 @@ export function unlink(items, i) {
 }
 
 // ---------- After a set ----------
-/** Round of a set in its item: drops belong to the set above. */
-const roundOf = (sets, j) => sets.slice(0, j + 1).filter((s) => cls(s) !== 'd').length - 1;
-const firstOpen = (it) => it.sets.findIndex((s) => !s.done);
+/** Round of a set in its item: drops belong to the set above, warm-ups come before round 0. */
+const roundOf = (sets, j) => sets.slice(0, j + 1).filter((s) => cls(s) === 'n').length - 1;
+/** Open sets of an item. Warm-ups are over once a work set is done. */
+const todo = (it) => { const cold = !it.sets.some((s) => s.done && cls(s) !== 'w'); return it.sets.flatMap((s, x) => (s.done || (cls(s) === 'w' && !cold) ? [] : [x])); };
 
 /**
  * What follows after items[i].sets[j] was ticked off: { rest: bool, next: [i, j] | null }.
@@ -134,16 +139,15 @@ const firstOpen = (it) => it.sets.findIndex((s) => !s.done);
 export function follow(items, i, j) {
   const it = items[i], after = it.sets[j + 1];
   if (after && !after.done && cls(after) === 'd') return { rest: false, next: [i, j + 1] };
-  const [a, b] = groupAt(items, i), round = roundOf(it.sets, j);
-  if (b > a) {
-    for (let k = i + 1; k <= b; k++) {
-      const q = items[k].sets.findIndex((s, x) => !s.done && roundOf(items[k].sets, x) <= round);
-      if (q >= 0) return { rest: false, next: [k, q] };
-    }
-    // the round is over: whoever has open sets left, starting at the top
-    for (let k = a; k <= b; k++) { const q = firstOpen(items[k]); if (q >= 0) return { rest: true, next: [k, q] }; }
-  } else { const q = firstOpen(it); if (q >= 0) return { rest: true, next: [i, q] }; }
-  for (let n = 1; n <= items.length; n++) { const k = (b + n) % items.length, q = firstOpen(items[k]); if (q >= 0) return { rest: true, next: [k, q] }; }
+  const [a, b] = groupAt(items, i), warm = cls(it.sets[j]) === 'w', open = [];
+  for (let k = a; k <= b; k++) for (const x of todo(items[k])) open.push([k, x, roundOf(items[k].sets, x)]);
+  const same = !warm && open.find(([k, , r]) => k > i && r <= roundOf(it.sets, j));
+  if (same) return { rest: false, next: same.slice(0, 2) };
+  // the round is over: the lowest open round from the top, warm-ups stay with their exercise
+  const own = (o) => (warm && o[0] === i ? 0 : 1);
+  open.sort((x, y) => x[2] - y[2] || own(x) - own(y) || x[0] - y[0] || x[1] - y[1]);
+  if (open.length) return { rest: true, next: open[0].slice(0, 2) };
+  for (let n = 1; n <= items.length; n++) { const k = (b + n) % items.length, q = todo(items[k])[0]; if (q !== undefined) return { rest: true, next: [k, q] }; }
   return { rest: false, next: null };
 }
 
@@ -153,28 +157,31 @@ export function nextSet(it) {
   const l = [...it.sets].reverse().find((s) => cls(s) === 'n');
   return clean({ t: l && !['top', 'am'].includes(l.t) ? l.t : 'n', lo: l?.lo, hi: l?.hi, gr: l?.gr, tempo: l?.tempo, gs: l?.gs, gd: l?.gd });
 }
-/** Drops below set j. each: percent less per drop. */
-export function addDrops(it, j, count, percent, weight, step) {
+/** Weight p percent lighter. On assisted exercises that means more counterweight. */
+const lighter = (w, p, step, assist) => Math.max(0, roundTo(w * (1 + (assist ? p : -p) / 100), step));
+const dropTo = (w, p, step, assist) => (assist ? Math.max(lighter(w, p, step, true), roundTo(w + step, 0.01)) : Math.min(lighter(w, p, step), Math.max(0, roundTo(w - step, 0.01))));
+/** Drops below set j. percent: less per drop. */
+export function addDrops(it, j, count, percent, weight, step, assist) {
   let w = weight;
   const rows = [];
   for (let k = 0; k < count; k++) {
-    if (w > 0) { const n = Math.max(0, Math.round((w * (1 - percent / 100)) / step) * step); w = n < w ? Math.round(n * 100) / 100 : Math.max(0, w - step); }
+    if (w > 0) w = dropTo(w, percent, step, assist);
     rows.push(clean({ t: 'd', gw: w > 0 ? w : undefined, auto: true }));
   }
   it.sets.splice(j + 1, 0, ...rows);
   return rows.length;
 }
 /** Weights planned from set j on: drops and back-off sets follow the weight that was really used. auto marks them as calculated. */
-export function retarget(it, j, percent, step) {
-  const s = it.sets[j], less = (w, p) => Math.max(0, Math.round((Math.round((w * (1 - p / 100)) / step) * step) * 100) / 100);
+export function retarget(it, j, percent, step, assist) {
+  const s = it.sets[j];
   if (!(s?.w > 0) || !step) return;
   let w = s.w;
   for (let k = j + 1; it.sets[k] && cls(it.sets[k]) === 'd'; k++) {
     const d = it.sets[k];
-    if (d.w === undefined && (d.gw === undefined || d.auto)) { d.gw = Math.min(less(w, percent), Math.max(0, w - step)); d.auto = true; }
+    if (d.w === undefined && (d.gw === undefined || d.auto)) { d.gw = dropTo(w, percent, step, assist); d.auto = true; }
     w = d.w ?? d.gw;
   }
-  if (s.t === 'top') for (const b of it.sets.slice(j + 1)) if (b.t === 'bo' && b.w === undefined && (b.gw === undefined || b.auto)) { b.gw = less(s.w, 12); b.auto = true; }
+  if (s.t === 'top') for (const b of it.sets.slice(j + 1)) if (b.t === 'bo' && b.w === undefined && (b.gw === undefined || b.auto)) { b.gw = lighter(s.w, 12, step, assist); b.auto = true; }
 }
 /** Last set index including its drops, starting from set j. */
 export function endOfChain(sets, j) { while (sets[j + 1] && cls(sets[j + 1]) === 'd') j++; return j; }
