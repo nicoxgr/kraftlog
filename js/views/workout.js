@@ -37,7 +37,11 @@ export function workoutView() {
     if (open) {
       const a = await ask(`${plural(open, 'Satz ist', 'Sätze sind')} noch offen`, 'Offene Sätze werden nicht gespeichert.', [...(done ? [{ id: 'skip', label: 'Offene weglassen und beenden', cls: 'primary' }] : []), { id: 'all', label: 'Alle abhaken und beenden', cls: done ? 'soft' : 'primary' }, { id: 'stay', label: 'Weiter trainieren', cls: 'soft' }]);
       if (a !== 'skip' && a !== 'all') return;
-      if (a === 'all') w.items.forEach((it, i) => { const h = ed.hints(i), k = exercise(it.ex).kind; it.sets.forEach((s, j) => { if (!s.done && fill(s, h[j], fieldsOf(it, k), k)) s.done = Date.now(); }); });
+      if (a === 'all') {
+        // forgotten for hours: the time of the last real set counts, not the moment of tidying up
+        const now = Date.now(), last = Math.max(0, ...w.items.flatMap((it) => it.sets.map((s) => s.done || 0))), at = last && now - last > 45 * 60000 ? last : !last && now - w.start > 4 * 36e5 ? w.start + 59 * 60000 : now;
+        w.items.forEach((it, i) => { const h = ed.hints(i), k = exercise(it.ex).kind; it.sets.forEach((s, j) => { if (!s.done && fill(s, h[j], fieldsOf(it, k), k)) s.done = at; }); });
+      }
       if (!doneSets(w)) return toast('Ohne Werte lässt sich kein Satz abhaken.');
     }
     const saved = finish();

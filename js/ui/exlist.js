@@ -9,7 +9,10 @@ import { $, actions } from './dom.js';
 import { menu } from './sheet.js';
 
 const TAGS = { cardio: 'Cardio', reha: 'Reha und Mobilität', whole: 'Ganzkörper' };
-export const partOf = (e) => (e.tag === 'cardio' ? 'Cardio' : (PARTS.find((p) => p[2].includes(e.primary[0]))?.[1] || TAGS[e.tag] || 'Sonstiges'));
+const partFor = (e) => PARTS.find((p) => p[2].includes(e.primary[0]));
+/** Filter that shows similar exercises. */
+export const partKey = (e) => (TAGS[e.tag] && e.tag !== 'whole' ? e.tag : partFor(e)?.[0] || (TAGS[e.tag] ? e.tag : null));
+export const partOf = (e) => (e.tag === 'cardio' ? 'Cardio' : e.primary[0] === 'adductors' ? 'Adduktoren' : (PARTS.find((p) => p[2].includes(e.primary[0]))?.[1] || TAGS[e.tag] || 'Sonstiges'));
 export const gearOf = (e) => GEAR[e.gear] || 'Sonstiges';
 export const freshState = () => ({ q: '', part: null, gear: null, fav: false });
 

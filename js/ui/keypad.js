@@ -18,7 +18,8 @@ function build() {
   // pointerdown reacts faster than click and allows typing with two thumbs
   el.addEventListener('pointerdown', (e) => {
     const b = e.target.closest('[data-k]');
-    if (!b || e.button) return;
+    // keys that redraw or close the pad wait for the click, otherwise it lands on what is there by then
+    if (!b || e.button || !/^(\d|[,+–]|back|up|down)$/.test(b.dataset.k)) return;
     e.preventDefault(); b.dataset.p = '1'; fire(b); stop();
     if (['up', 'down', 'back'].includes(b.dataset.k)) hold = setTimeout(() => { hold = setInterval(() => fire(b), 90); }, 420);
   });

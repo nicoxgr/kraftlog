@@ -43,7 +43,7 @@ export function platesSheet(e, total) {
   });
 }
 
-/** Resolves with [{ w, r }] */
+/** Resolves with [{ w, r }], target is the working weight it was calculated for. */
 export function warmSheet(e, target) {
   let n = target >= 60 ? 3 : 2, w = target || 0;
   const plan = () => warmup(w, { bar: barOf(e), step: hasBar(e) ? 2.5 : jumpOf(e) || 1, sets: n });
@@ -51,7 +51,7 @@ export function warmSheet(e, target) {
   const draw = (el) => { $('[data-out]', el.closest('dialog')).innerHTML = body(); };
   return openSheet({
     title: 'Aufwärmsätze', html: `<label class="field inline"><span>Arbeitsgewicht in kg</span><input name="w" type="text" inputmode="decimal" value="${w ? num(w).replace('.', '') : ''}"></label>${segments('n', [1, 2, 3, 4].map((x) => [x, plural(x, 'Satz', 'Sätze')]), n, 'Anzahl')}<div data-out>${body()}</div><p class="hint">Wenige Wiederholungen, damit du frisch bleibst. Aufwärmsätze zählen nicht zum Volumen.</p><button type="button" class="btn primary" data-a="ok">Einfügen</button>`,
-    on: { n: (el) => { n = Number(el.dataset.v); setSegment(el); draw(el); }, ok: (el, ev, close) => close(plan()) },
+    on: { n: (el) => { n = Number(el.dataset.v); setSegment(el); draw(el); }, ok: (el, ev, close) => close(Object.assign(plan(), { target: w || undefined })) },
     mount(d) { const i = $('input', d); i.oninput = () => { w = parseFloat(i.value.replace(',', '.')) || 0; draw(i); }; },
   });
 }

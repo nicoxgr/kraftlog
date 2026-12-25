@@ -1,13 +1,13 @@
 // App shell: router, top bar, tab bar, bar of the running workout, service worker updates.
 
-import { S, init, on } from './store.js';
-import { onNavigate, path, position, back, go } from './nav.js';
+import { S, init, on, readDraft } from './store.js';
+import { onNavigate, path, position, back, go, refresh } from './nav.js';
 import { elapsed, restNow, resume, unlockAudio } from './live.js';
 import { progress } from './session.js';
 import { clock, esc } from './format.js';
-import { $, $$, actions } from './ui/dom.js';
+import { $, $$, actions, calm } from './ui/dom.js';
 import { ic } from './ui/icons.js';
-import { closeSheets, toast } from './ui/sheet.js';
+import { closeSheets, sheetOpen, toast } from './ui/sheet.js';
 import { hideKeypad } from './ui/keypad.js';
 import { redrawMaps } from './ui/body.js';
 
@@ -74,7 +74,7 @@ async function render(stay = false) {
 onNavigate(render);
 addEventListener('hashchange', () => { if (history.state?.i === undefined) history.replaceState({ i: (page?.i ?? -1) + 1 }, ''); if (page?.path !== path()) render(); });
 addEventListener('scroll', () => { if (page) page.y = scrollY; }, { passive: true });
-$('.tabbar').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.getAttribute('href') === `#${path()}`) { e.preventDefault(); scrollTo({ top: 0, behavior: 'smooth' }); } });
+$('.tabbar').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a && a.getAttribute('href') === `#${path()}`) { e.preventDefault(); scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); } });
 
 // ---------- Running workout ----------
 function drawMini() {
@@ -92,6 +92,8 @@ function tickMini() {
   $('.mini-bar', mini).style.width = r ? `${r.part * 100}%` : '0';
 }
 on('tick', tickMini); on('rest', tickMini); on('active', drawMini);
+// the workout went on in a second window
+on('sync', () => { if (['/', '/workout'].includes(path()) && !sheetOpen()) refresh(); else drawMini(); });
 
 // ---------- Settings ----------
 export function applyLook() {
@@ -116,13 +118,14 @@ if (history.state?.i === undefined) history.replaceState({ i: 0 }, '');
 resume();
 await render();
 root.classList.add('up');
+const left = readDraft();
+if (left && left.key !== path()) toast('Du hast nicht gesicherte Änderungen', { label: 'Weiter bearbeiten', run: () => go(left.key) }, 9000);
 
 // ---------- Service worker ----------
 // Not on localhost, so local changes show up without clearing the cache.
 if ('serviceWorker' in navigator && !(['localhost', '127.0.0.1'].includes(location.hostname) && !globalThis.name.includes('sw'))) {
-  const had = !!navigator.serviceWorker.controller;
-  let done = false;
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (done || !had) return; done = true; location.reload(); });
+  let had = !!navigator.serviceWorker.controller, done = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (done) return; if (!had) { had = true; return; } done = true; location.reload(); });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then((reg) => {
     // right after launch a new version takes over silently, later it asks first
     const offer = (w) => { if (performance.now() < 5000 && !S.active) w.postMessage('skipWaiting'); else toast('Neue Version verfügbar.', { label: 'Neu laden', run: () => w.postMessage('skipWaiting') }, 20000); };

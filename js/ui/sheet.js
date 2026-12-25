@@ -22,7 +22,7 @@ export function openSheet({ title, html, cls = '', on = {}, mount, full = false,
       if (gone) return;
       gone = true; value = v; open.delete(close);
       cleanup?.();
-      const end = () => { d.close(); d.remove(); if (!open.size) document.documentElement.classList.remove('modal'); resolve(value); };
+      const end = () => { const m = $('#msg', d); if (m) document.body.append(m); d.close(); d.remove(); if (!open.size) document.documentElement.classList.remove('modal'); resolve(value); };
       d.classList.add('out');
       const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 170;
       if (t) setTimeout(end, t); else end();
@@ -72,7 +72,10 @@ let toastTimer = null;
 /** Short message at the bottom. action: { label, run } */
 export function toast(text, action, ms = 4000) {
   let t = $('#msg');
-  if (!t) { t = document.createElement('div'); t.id = 'msg'; t.className = 'toast'; t.setAttribute('role', 'status'); document.body.append(t); }
+  if (!t) { t = document.createElement('div'); t.id = 'msg'; t.className = 'toast'; t.setAttribute('role', 'status'); }
+  // an open dialog covers everything else on the page
+  const top = [...document.querySelectorAll('dialog[open]:not(.out)')].at(-1) || document.body;
+  if (t.parentElement !== top) top.append(t);
   t.innerHTML = `<span>${esc(text)}</span>${action ? `<button type="button">${esc(action.label)}</button>` : ''}`;
   t.hidden = false;
   if (action) t.querySelector('button').onclick = () => { t.hidden = true; action.run(); };

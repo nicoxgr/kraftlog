@@ -1,7 +1,7 @@
 // The set table: running workout ('live'), editing the log ('log') and templates ('tpl').
 // Cards are redrawn one by one, the number pad writes straight into the open cell.
 
-import { S, exercise, lastSession, pref, setPref, recordsOf, jumpOf, emit } from './store.js';
+import { S, exercise, lastSession, pref, setPref, recordsOf, jumpOf, emit, saveActive } from './store.js';
 import { DEFAULTS } from '../data/defaults.js';
 import { TYPES, TYPE_KEYS, FIELDS, MAIN, isWork, filled, advise, e1rm, sideReps } from './calc.js';
 import { clone, newItem, fieldsOf, prevFor, hints, fill, groupAt, inGroup, tidyGroups, link, unlink, follow, nextSet, addDrops, retarget, endOfChain, clean, cls } from './session.js';
@@ -15,12 +15,26 @@ import { openSheet, menu, promptText, toast } from './ui/sheet.js';
 import { showKeypad, hideKeypad, keypadHead, keypadHeight } from './ui/keypad.js';
 import { swipeRows, sortable } from './ui/gestures.js';
 import { pickExercises } from './ui/picker.js';
+import { partKey } from './ui/exlist.js';
 import { plateText, platesSheet, warmSheet, restSheet, goalSheet, jumpSheet, hasBar } from './ui/tools.js';
 
 const raw = (x) => (x === undefined || x === null ? '' : String(Math.round(x * 100) / 100).replace('.', ','));
+const wrap = (v) => v.replaceAll('+', '+<wbr>');
 const TPL = { w: 'gw', r: 'lo', s: 'gs', d: 'gd' };
 export const defaultsOf = (ex) => DEFAULTS[ex] || [8, 12, 120];
 export const goalOf = (ex) => pref(ex).goal || defaultsOf(ex).slice(0, 2);
+
+/** New block with the sets of the last session, otherwise three empty ones. */
+export function makeItem(ex, docId, tpl = false) {
+  const e = exercise(ex), last = lastSession(ex, docId), old = last?.items[0], byReps = FIELDS[e.kind].includes('r');
+  let sets = old?.sets.filter((s) => s.done).map((s) => clean({ t: s.t, lo: s.lo, hi: s.hi, tempo: s.tempo }));
+  if (!sets?.length) sets = Array.from({ length: e.kind === 'd' ? 1 : 3 }, () => ({ t: 'n' }));
+  if (tpl && byReps) { const [lo, hi] = goalOf(ex); for (const s of sets) if (s.t !== 'w' && s.t !== 'd' && !s.lo) Object.assign(s, { lo, hi }); }
+  return newItem(ex, sets, { sides: old?.sides });
+}
+let jump = null;
+/** Adds an exercise to the running workout from another page, the editor shows it when it opens. */
+export function addToWorkout(ex) { const it = makeItem(ex, S.active.id); S.active.items.push(it); jump = it.k; saveActive(); }
 
 export class Editor {
   /** changed(): called after every change. finished(): no open set left. */
@@ -29,7 +43,20 @@ export class Editor {
     this.live = mode === 'live'; this.tpl = mode === 'tpl';
     this.offs = [actions(root, this.map())];
     swipeRows(root, '.set', (row) => this.removeSet(+row.dataset.i, +row.dataset.j));
+    if (this.live) { this.cur = this.upNext(); requestAnimationFrame(() => this.place()); }
     this.render();
+  }
+  /** Set that follows the last finished one. */
+  upNext() {
+    let at = null, last = 0;
+    this.items.forEach((it, i) => it.sets.forEach((s, j) => { if (s.done > last) { last = s.done; at = [i, j]; } }));
+    const next = at && follow(this.items, ...at).next;
+    return next ? this.items[next[0]].sets[next[1]] : null;
+  }
+  /** Back in the workout: go on where it was left. */
+  place() {
+    const el = jump ? $(`#x-${jump}`, this.root) : scrollY > 0 ? null : $('.set.cur', this.root);
+    jump = null; el?.scrollIntoView({ block: 'center' });
   }
   destroy() { this.close(); this.offs.forEach((f) => f()); clearInterval(this.watchTimer); }
 
@@ -55,8 +82,14 @@ export class Editor {
   redraw(i) {
     const old = $(`#x-${this.items[i]?.k}`, this.root);
     if (!old) return this.render();
-    const t = document.createElement('template'); t.innerHTML = this.card(i);
-    old.replaceWith(t.content);
+    const t = document.createElement('template'), a = document.activeElement?.dataset?.a, at = a && old.contains(document.activeElement) ? $$(`[data-a="${a}"]`, old).indexOf(document.activeElement) : -1;
+    t.innerHTML = this.card(i);
+    const fresh = t.content.firstElementChild;
+    old.replaceWith(fresh);
+    // the open set may have moved here from another exercise
+    for (const r of $$('.set.cur', this.root)) if (this.items[r.dataset.i]?.sets[r.dataset.j] !== this.cur) r.classList.remove('cur');
+    // keyboard and VoiceOver stay on the button they just used
+    if (at >= 0) $$(`[data-a="${a}"]`, fresh)[at]?.focus({ preventScroll: true });
     this.runWatch();
   }
   save() { this.changed(); }
@@ -107,7 +140,7 @@ export class Editor {
       else if (!s.done && isWork(s) && (s.lo || ['n', 'top', 'bo'].includes(s.t))) sub = [goalText(this.goal(i, s), 'w', false), s.gr !== undefined ? effortText(s.gr, S.settings.effort) : ''].filter(Boolean).join(' · ');
     }
     const run = this.live && f === 's' && S.active?.watch?.k === this.items[i].k && S.active.watch.j === j;
-    return `<button type="button" class="cell${grey ? ' ghost' : ''}${sel ? ' sel' : ''}${run ? ' run' : ''}" data-a="cell" data-i="${i}" data-j="${j}" data-f="${f}" aria-label="${NAME}${val ? `: ${val}` : ', leer'}${grey && val ? ' (Vorschlag)' : ''}"><b>${val || '<i>–</i>'}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+    return `<button type="button" class="cell${/\+.*\+/.test(val) ? ' mini' : ''}${grey ? ' ghost' : ''}${sel ? ' sel' : ''}${run ? ' run' : ''}" data-a="cell" data-i="${i}" data-j="${j}" data-f="${f}" aria-label="${NAME}${val ? `: ${val}` : ', leer'}${grey && val ? ' (Vorschlag)' : ''}"><b>${val ? wrap(val) : '<i>–</i>'}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
   }
   /** [text, is it only a suggestion] */
   value(i, s, h, f, kind) {
@@ -126,7 +159,7 @@ export class Editor {
     const a = last && advise(e.kind, this.goal(i, it.sets.find((s) => s.lo && s.t === 'n')), prevFor(this.items, i, last), jumpOf(e));
     if (!a || a.dir === 'hold' || it.sets.some((s) => s.gw && isWork(s) && !s.auto)) return '';
     const [lo, hi] = this.goal(i);
-    const text = a.dir === 'up' ? (e.kind === 'b' && !a.from ? `Zuletzt überall ${hi} Wdh. geschafft. Zeit für ${num(a.w)} kg Zusatzgewicht.` : `Zuletzt überall ${hi} Wdh. geschafft. Heute ${num(a.w)} kg statt ${num(a.from)} kg.`) : `Zuletzt unter ${lo} Wdh. geblieben. Mit ${num(a.w)} kg kommst du wieder in den Zielbereich.`;
+    const text = a.dir === 'up' ? (e.kind === 'b' && !a.from ? `Zuletzt überall ${hi} Wdh. geschafft. Zeit für ${num(a.w)} kg Zusatzgewicht.` : `Zuletzt überall ${hi} Wdh. geschafft. Heute ${num(a.w)} kg statt ${num(a.from)} kg.`) : `Zuletzt unter ${lo} Wdh. geblieben. ${a.w ? `Mit ${num(a.w)} kg` : 'Ohne Zusatzgewicht'} kommst du wieder in den Zielbereich.`;
     return `<div class="advice ${a.dir}">${ic(a.dir === 'up' ? 'arrowUp' : 'arrowDown')}<p>${text}</p><button type="button" data-a="advice" data-i="${i}" data-w="${a.w}">Übernehmen</button><button type="button" class="icon-btn" data-a="noadvice" data-i="${i}" aria-label="Hinweis ausblenden">${ic('x')}</button></div>`;
   }
 
@@ -152,18 +185,21 @@ export class Editor {
     };
   }
 
-  /** Remembers the state so that a removal can be taken back. */
-  undoable(text, change) {
-    this.close();
-    const before = clone(this.items);
-    change();
-    tidyGroups(this.items); this.save(); this.render();
-    toast(text, { label: 'Rückgängig', run: () => { this.doc.items = before; this.save(); this.render(); } });
+  settle() { tidyGroups(this.items); this.save(); this.render(); }
+  /** Changes at once and offers to take it back. undo() only reverts this change, everything entered since then stays. */
+  undoable(text, change, undo) {
+    this.close(); change(); this.settle();
+    toast(text, { label: 'Rückgängig', run: () => { this.close(); undo(); this.settle(); } });
   }
   removeSet(i, j) {
-    const it = this.items[i];
-    if (it.sets.length === 1) return this.undoable(`${exercise(it.ex).name} entfernt`, () => this.items.splice(i, 1));
-    this.undoable('Satz gelöscht', () => it.sets.splice(j, 1));
+    const it = this.items[i], s = it.sets[j];
+    if (this.live && S.active.watch?.k === it.k) this.stopWatch();
+    if (it.sets.length === 1) return this.removeItem(i);
+    this.undoable('Satz gelöscht', () => it.sets.splice(j, 1), () => it.sets.splice(Math.min(j, it.sets.length), 0, s));
+  }
+  removeItem(i) {
+    const it = this.items[i], [a, b] = groupAt(this.items, i), mates = b > a ? this.items.slice(a, b + 1) : [];
+    this.undoable(`${exercise(it.ex).name} entfernt`, () => this.items.splice(i, 1), () => { this.items.splice(Math.min(i, this.items.length), 0, it); for (const x of mates) x.ss = 3000; });
   }
   takePrev(i, j) {
     const s = this.items[i].sets[j], p = this.hints(i)[j].prev;
@@ -181,7 +217,7 @@ export class Editor {
     if (!fill(s, this.hints(i)[j], F, e.kind)) { this.save(); this.redraw(i); this.open(i, j, MAIN[e.kind]); return; }
     if (s.fail) s.rir = 0;
     s.done = Date.now(); haptic();
-    retarget(it, j, S.settings.dropPercent, jumpOf(e) || 1);
+    retarget(it, j, S.settings.dropPercent, jumpOf(e) || 1, e.kind === 'a');
     const { rest, next } = follow(this.items, i, j), pr = this.records(i).get(s);
     this.cur = next ? this.items[next[0]].sets[next[1]] : null;
     const sec = this.restFor(i, s);
@@ -324,7 +360,7 @@ export class Editor {
     const E = this.edit;
     this.save(); this.redraw(i);
     // while typing "12+" or "62," the raw text stays visible
-    if (/[+–,]$/.test(E.buf)) { const b = $('.cell.sel b', this.root); if (b) b.textContent = E.buf; }
+    if (/[+–,]$/.test(E.buf)) { const b = $('.cell.sel b', this.root); if (b) b.innerHTML = wrap(E.buf); }
     keypadHead(this.head());
   }
   /** Next set to fill in when editing the log or a template. */
@@ -347,7 +383,7 @@ export class Editor {
     hideKeypad();
     const i = this.items.indexOf(E.it);
     if (E.s.done && !filled(E.s, E.kind) && this.live) delete E.s.done;
-    if (E.f === 'w' && !this.tpl && i >= 0) retarget(E.it, E.it.sets.indexOf(E.s), S.settings.dropPercent, jumpOf(E.e) || 1);
+    if (E.f === 'w' && !this.tpl && i >= 0) retarget(E.it, E.it.sets.indexOf(E.s), S.settings.dropPercent, jumpOf(E.e) || 1, E.kind === 'a');
     this.save();
     if (i >= 0) this.redraw(i);
   }
@@ -378,7 +414,7 @@ export class Editor {
     });
     if (act === 'del') return this.removeSet(i, j);
     if (act === 'copy') { const c = clone(s); delete c.done; it.sets.splice(endOfChain(it.sets, j) + 1, 0, c); }
-    if (act === 'drop') { const h = this.hints(i)[j]; addDrops(it, endOfChain(it.sets, j), 1, S.settings.dropPercent, this.tpl ? s.gw : it.sets[endOfChain(it.sets, j)].w ?? s.w ?? h.w, jumpOf(e) || 1); }
+    if (act === 'drop') { const h = this.hints(i)[j]; addDrops(it, endOfChain(it.sets, j), 1, S.settings.dropPercent, this.tpl ? s.gw : it.sets[endOfChain(it.sets, j)].w ?? s.w ?? h.w, jumpOf(e) || 1, e.kind === 'a'); }
     this.save(); this.redraw(i);
   }
 
@@ -401,15 +437,11 @@ export class Editor {
       { id: 'bf', label: 'Blood Flow Restriction', icon: 'target', sub: '30, 15, 15, 15 Wdh. mit 20 bis 40 % vom 1RM', hidden: !byReps },
     ]);
     if (!pick) return;
-    if (pick === 'warm') {
-      const first = it.sets.findIndex((s) => isWork(s)), target = first >= 0 ? (this.tpl ? it.sets[first].gw : it.sets[first].w ?? it.sets[first].gw ?? H[first].w) : undefined;
-      const list = await warmSheet(e, target);
-      if (!list?.length) return;
-      it.sets = [...list.map((x) => ({ t: 'w', gw: x.w, lo: x.r, hi: x.r })), ...it.sets.filter((s) => s.t !== 'w' || s.done)];
-    } else if (pick[0] === 'd' && pick.length === 2) {
+    if (pick === 'warm') return this.warmUp(i);
+    if (pick[0] === 'd' && pick.length === 2) {
       if (lastWork < 0) it.sets.push({ t: 'n' });
       const at = it.sets.findLastIndex((s) => cls(s) === 'n');
-      addDrops(it, endOfChain(it.sets, at), +pick[1], S.settings.dropPercent, weight, jumpOf(e) || 1);
+      addDrops(it, endOfChain(it.sets, at), +pick[1], S.settings.dropPercent, weight, jumpOf(e) || 1, e.kind === 'a');
     } else if (pick === 'top') {
       const open = it.sets.filter((s) => s.t === 'n' && !s.done);
       const set = [{ t: 'top', lo: 4, hi: 6 }, { t: 'bo' }, { t: 'bo' }];
@@ -442,7 +474,7 @@ export class Editor {
       { id: 'sides', label: 'Seiten getrennt eintragen', icon: 'sides', sub: 'Eigene Wiederholungen für links und rechts', on: it.sides, hidden: !byReps },
       { id: 'del', label: 'Übung entfernen', icon: 'trash', danger: true },
     ]);
-    if (pick === 'warm') return this.special2(i);
+    if (pick === 'warm') return this.warmUp(i);
     if (pick === 'ss') return this.join(i);
     if (pick === 'unss') { unlink(this.items, i); this.save(); this.render(); }
     if (pick === 'swap') return this.swap(i);
@@ -453,13 +485,17 @@ export class Editor {
     if (pick === 'rest') return this.askRest(i);
     if (pick === 'jump') { await jumpSheet(e); this.redraw(i); }
     if (pick === 'sides') { it.sides = !it.sides; if (!it.sides) { delete it.sides; for (const s of it.sets) delete s.r2; } this.save(); this.redraw(i); }
-    if (pick === 'del') this.undoable(`${e.name} entfernt`, () => this.items.splice(i, 1));
+    if (pick === 'del') this.removeItem(i);
   }
-  async special2(i) {
-    const it = this.items[i], H = this.hints(i), first = it.sets.findIndex((s) => isWork(s));
-    const list = await warmSheet(exercise(it.ex), first >= 0 ? (this.tpl ? it.sets[first].gw : it.sets[first].w ?? H[first].w) : undefined);
+  async warmUp(i) {
+    const it = this.items[i], H = this.hints(i), first = it.sets.findIndex((s) => isWork(s)), old = first < 0 ? undefined : this.tpl ? it.sets[first].gw : it.sets[first].w ?? H[first].w;
+    const list = await warmSheet(exercise(it.ex), old);
     if (!list?.length) return;
+    // a weight typed there is meant for the work sets too
+    if (!this.tpl && list.target !== old) it.sets.forEach((s, j) => { if (!s.done && cls(s) === 'n' && s.w === undefined && H[j].w === old) s.gw = list.target; });
+    if (this.live && (!this.cur || it.sets.includes(this.cur)) && !it.sets.some((s) => s.done && isWork(s))) this.cur = null;
     it.sets = [...list.map((x) => ({ t: 'w', gw: x.w, lo: x.r, hi: x.r })), ...it.sets.filter((s) => s.t !== 'w' || s.done)];
+    if (this.live && !this.cur) this.cur = it.sets.find((s) => !s.done);
     this.save(); this.redraw(i);
   }
   async ssMenu(i) {
@@ -491,19 +527,32 @@ export class Editor {
     this.save(); this.render();
   }
   async swap(i) {
-    const it = this.items[i], r = await pickExercises({ title: 'Übung ersetzen', multi: false });
-    if (!r || r.ids[0] === it.ex) return;
-    const done = it.sets.filter((s) => s.done), fresh = this.make(r.ids[0]), n = it.sets.length - done.length;
-    if (this.live && done.length) { it.sets = done; fresh.sets = fresh.sets.slice(0, Math.max(1, n)); this.items.splice(i + 1, 0, fresh); } else this.items[i] = clean({ ...fresh, ss: it.ss, sets: this.tpl && FIELDS[exercise(fresh.ex).kind].includes('r') === FIELDS[exercise(it.ex).kind].includes('r') ? it.sets.map((s) => clean({ ...s, gw: undefined })) : fresh.sets });
+    const it = this.items[i], r = await pickExercises({ title: 'Übung ersetzen', multi: false, part: partKey(this.ex(i)) }), ex = r?.ids[0];
+    if (!ex || ex === it.ex) return;
+    const F = FIELDS[exercise(ex).kind], same = F.includes('r') === FIELDS[this.ex(i).kind].includes('r');
+    if (this.mode === 'log') {
+      // the sets were done, only the name was wrong: keep every value the new exercise can hold
+      const lost = [...['w', 'r', 's', 'd'].filter((f) => !F.includes(f)), ...(F.includes('r') ? [] : ['r2', 'mini', 'p', 'lo', 'hi'])];
+      const next = clean({ ...it, ex, rest: undefined, sets: it.sets.map((s) => { const o = { ...s }; for (const f of lost) delete o[f]; return o; }) });
+      return this.undoable(`Ersetzt durch ${exercise(ex).name}`, () => { this.items[i] = next; }, () => { const at = this.items.indexOf(next); if (at >= 0) this.items[at] = it; });
+    }
+    if (this.live && S.active.watch?.k === it.k) this.stopWatch();
+    const done = it.sets.filter((s) => s.done), open = it.sets.filter((s) => !s.done), from = open.findIndex((s) => cls(s) !== 'd'), fresh = this.make(ex);
+    // the plan stays, only its weights belong to the old exercise
+    const sets = same && from >= 0 ? open.slice(from).map((s) => clean({ t: s.t, lo: s.lo, hi: s.hi, gr: s.gr, gs: s.gs, gd: s.gd, tempo: s.tempo })) : done.length ? fresh.sets.slice(0, Math.max(1, open.length)) : fresh.sets;
+    const next = clean({ ...fresh, ss: it.ss, rest: it.rest, sets });
+    if (done.length) { it.sets = done; this.items.splice(i + 1, 0, next); } else this.items[i] = next;
+    if (open.includes(this.cur)) this.cur = next.sets[0];
     this.save(); this.render();
   }
   async order() {
-    const ids = await openSheet({
+    await openSheet({
       title: 'Reihenfolge', html: `<div class="sort-list">${this.items.map((it, i) => `<div class="sort-row" data-id="${it.k}">${thumb(this.ex(i), 'sm')}<span class="grow"><b>${esc(this.ex(i).name)}</b><small>${plural(it.sets.length, 'Satz', 'Sätze')}${it.ss ? ` · Supersatz ${String.fromCharCode(64 + it.ss)}` : ''}</small></span><button type="button" class="icon-btn" data-grip aria-label="${esc(this.ex(i).name)} verschieben">${ic('sort')}</button></div>`).join('')}</div><button type="button" class="btn primary" data-a="ok">Fertig</button>`,
       on: { ok: (el, ev, close) => close() },
-      mount: (d) => { sortable($('.sort-list', d), (list) => { this.doc.items = list.map((k) => this.items.find((it) => it.k === k)); tidyGroups(this.items); this.save(); }); },
+      mount: (d) => { sortable($('.sort-list', d), (list) => { this.doc.items = list.map((k) => this.items.find((it) => it.k === k)); this.save(); }); },
     });
-    void ids; this.render();
+    // only now, a superset that is moved one by one is torn apart in between
+    this.settle();
   }
   async askNote(i) {
     this.close();
@@ -534,14 +583,7 @@ export class Editor {
   }
 
   // ---------- Exercises ----------
-  /** New block with the sets of the last session, otherwise three empty ones. */
-  make(ex) {
-    const e = exercise(ex), last = lastSession(ex, this.doc.id), old = last?.items[0], byReps = FIELDS[e.kind].includes('r');
-    let sets = old?.sets.filter((s) => s.done).map((s) => clean({ t: s.t, lo: s.lo, hi: s.hi, tempo: s.tempo }));
-    if (!sets?.length) sets = Array.from({ length: e.kind === 'd' ? 1 : 3 }, () => ({ t: 'n' }));
-    if (this.tpl && byReps) { const [lo, hi] = goalOf(ex); for (const s of sets) if (s.t !== 'w' && s.t !== 'd' && !s.lo) Object.assign(s, { lo, hi }); }
-    return newItem(ex, sets, { sides: old?.sides });
-  }
+  make(ex) { return makeItem(ex, this.doc.id, this.tpl); }
   async add() {
     this.close();
     const r = await pickExercises();

@@ -173,6 +173,47 @@ const SECTIONS = {
     await page.locator('#msg button').click(); await settle(page, 300); ok('and can be restored', await store(page, (s) => s.S.active?.items.length === 2));
   },
 
+  // ---- taps with a finger, corrections, unsaved changes ----
+  async edits({ page }) {
+    await seed(page); await store(page, (s) => { const t = s.templateById('t1'); return s.saveTemplate({ ...t, items: [...t.items, { ex: 'crunch', sets: [{ t: 'n', lo: 10, hi: 15 }] }] }); });
+    await page.click('.tpl[data-id=t1]'); await settle(page); await page.click('.preview .btn.primary'); await settle(page, 300);
+    const act = (fn) => store(page, (s, f) => (0, eval)(`(${f})`)(s.S.active), fn.toString()), menu = async (i, id) => { await page.locator('.ex').nth(i).locator('[data-a=exmenu]').click(); await settle(page); await page.click(`.menu-row[data-id=${id}]`); await settle(page, 300); };
+    const tap = async (k) => { await page.tap(`.keypad [data-k="${k}"]`); await page.waitForTimeout(60); }, pick = async (word) => { await page.fill('.picker .search input', word); await settle(page); await page.locator('.picker .ex-main').first().click(); await settle(page, 300); };
+    await page.tap('.set .cell[data-f=w]'); await settle(page); await tap('8'); await tap('0'); await tap('next'); await tap('6'); await tap('fail'); ok('failure stays on after a tap', await page.locator('.keypad [data-k=fail]').getAttribute('aria-pressed') === 'true' || await page.locator('.keypad [data-k=fail].on').count()); await tap('next'); await settle(page, 400);
+    const s0 = await act((a) => a.items[0].sets[0]); ok('one tap per key', s0.w === 80 && s0.r === 6 && s0.fail && s0.done, JSON.stringify(s0)); ok('rest keeps running after the tap', await act((a) => !!a.rest) && await page.locator('.dock-t b').count());
+    ok('typing goes on in the next set', await page.evaluate(() => document.querySelector('.set.cur')?.dataset.j) === '1'); if (await page.locator('.keypad').isVisible()) { await tap('hide'); await settle(page); }
+
+    // place in the workout, exercise from its own page
+    await page.locator('.ex').nth(2).locator('.cell[data-f=w]').first().click(); for (const k of ['5', 'next', '9', 'next']) await tap(k); await settle(page); await go(page, '/verlauf'); await go(page, '/workout'); await settle(page, 300);
+    ok('comes back to the open set', await page.evaluate(() => { const c = document.querySelector('.set.cur'), r = c?.getBoundingClientRect(); return c?.dataset.i === '3' && r.top > 40 && r.bottom < innerHeight - 40; }));
+    await go(page, '/uebung/beinstrecker'); await page.click('#topbar [data-a=exmenu]'); await settle(page); await page.click('.menu-row[data-id=add]'); await settle(page, 500);
+    ok('exercise goes into the running workout', await act((a) => a.items.length === 6 && a.items[5].sets.length >= 3) && await page.evaluate(() => { const r = document.querySelectorAll('.ex')[5]?.getBoundingClientRect(); return location.hash === '#/workout' && r?.top < innerHeight && r?.bottom > 0; }));
+
+    // a superset moves as a whole, one step at a time
+    await menu(0, 'order'); await page.locator('.sort-list [data-grip]').nth(2).focus(); for (let i = 0; i < 2; i++) { await page.keyboard.press('ArrowUp'); await settle(page); } await page.locator('.sort-list [data-grip]').nth(3).focus(); for (let i = 0; i < 2; i++) { await page.keyboard.press('ArrowUp'); await settle(page); } await closeTop(page);
+    const o = await act((a) => a.items.map((x) => `${x.ex}${x.ss ? '*' : ''}`)); ok('moving keeps the superset', o[0] === 'seitheben-kabel*' && o[1] === 'face-pull*' && !o[2].endsWith('*'), o.join());
+
+    // removing and undoing, with something entered in between
+    await menu(5, 'del'); ok('exercise is removed', await act((a) => a.items.length === 5)); await page.locator('.ex').nth(2).locator('.set:not(.done) .tick').first().click(); await settle(page); if (!(await page.locator('#msg button').count())) ok('undo is still offered', false); else { await page.locator('#msg button').click(); await settle(page); ok('undo keeps what was entered since', await act((a) => a.items.length === 6 && a.items[2].sets.filter((s) => s.done).length === 2)); }
+    // another exercise halfway: finished sets stay, the plan moves on
+    const at = await act((a) => a.items.findIndex((x) => x.ex === 'bankdruecken-lh')); await menu(at, 'swap'); await audit(page, 'picker with filter'); await pick('schrägbankdrücken kurzhantel');
+    const sw = await act((a) => a.items.map((x) => [x.ex, x.sets.length, x.sets.filter((s) => s.done).length, x.sets.at(-1).lo])); ok('swapping keeps finished sets and the plan', sw[at][0] === 'bankdruecken-lh' && sw[at][1] === 2 && sw[at][2] === 2 && sw[at + 1][1] === 1 && sw[at + 1][3] === 5, JSON.stringify(sw));
+    await page.click('[data-a=end]'); await settle(page); await page.click('.sheet [data-id=skip]'); await settle(page, 500);
+
+    // correcting an entry
+    const id = await store(page, (s) => s.S.workouts[1].id), entry = () => store(page, (s, i) => s.workoutById(i).items, id), vals = (x) => JSON.stringify(x.sets.map((s) => [s.t, s.w, s.r])), was = await entry();
+    await go(page, `/log/${id}`); await page.click('#topbar [data-a=back]'); await settle(page, 300); ok('no question without changes', !(await page.locator('dialog[open]').count()) && !(await page.evaluate(() => location.hash.startsWith('#/log'))));
+    await go(page, `/log/${id}`); await menu(0, 'swap'); await pick('frontkniebeuge langhantel'); await page.click('#topbar [data-a=save]'); await settle(page, 300); const now = await entry(); ok('swapping in an entry keeps the values', now[0].ex !== was[0].ex && vals(now[0]) === vals(was[0]), `${now[0].ex} ${vals(now[0])}`);
+    await go(page, `/log/${id}`); await page.fill('input[name=name]', 'Halb fertig'); await page.waitForTimeout(600); await page.reload(); await up(page); ok('unsaved changes survive a reload', (await page.locator('input[name=name]').inputValue()) === 'Halb fertig' && await page.locator('[data-a=drop]').count()); await audit(page, 'unsaved changes');
+    await page.evaluate(() => { history.replaceState(null, '', '#/'); }); await page.reload(); await up(page); ok('and are offered at the start', /nicht gesicherte/i.test(await toast(page))); await page.locator('#msg button').click(); await settle(page, 300);
+    await page.click('#topbar [data-a=back]'); await settle(page); ok('leaving asks', await page.locator('dialog[open] [data-id=stay]').count()); await audit(page, 'leave question'); await page.click('dialog[open] [data-id=stay]'); await settle(page); ok('staying keeps the change', (await page.locator('input[name=name]').inputValue()) === 'Halb fertig');
+    await page.click('#topbar [data-a=back]'); await settle(page); await page.click('dialog[open] [data-id=drop]'); await settle(page, 300); ok('discarding leaves the entry alone', (await store(page, (s, i) => s.workoutById(i).name, id)) !== 'Halb fertig' && !(await page.evaluate(() => localStorage.getItem('kraftlog-draft'))));
+
+    // messages are visible above a sheet and move back when it closes
+    await go(page, '/'); await page.click('.tpl[data-id=t1]'); await settle(page); await page.evaluate(() => import('./js/ui/sheet.js').then((m) => m.toast('Hallo'))); await settle(page);
+    ok('toast shows above a sheet', await page.evaluate(() => { const m = document.querySelector('#msg'), r = m.getBoundingClientRect(); return !!m.closest('dialog[open]') && m.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)); })); await closeTop(page); ok('and survives closing it', await page.evaluate(() => document.querySelector('#msg')?.parentElement === document.body));
+  },
+
   // ---- templates, folders, plans ----
   async templates({ page }) {
     await go(page, '/vorlage/neu'); await page.fill('input[name=name]', 'Push Test'); await page.click('[data-a=add]'); await settle(page, 300); await page.fill('.picker .search input', 'schulterdr'); await settle(page); await page.locator('.picker .ex-main').first().click(); await page.click('.picker .sheet-bar [data-a=add]'); await settle(page, 300);
@@ -240,6 +281,7 @@ const SECTIONS = {
     await page.click('[data-a=wipe]'); await settle(page); await page.click('.sheet [data-id=yes]'); await settle(page); await page.fill('dialog[open] [name=v]', 'LÖSCHEN'); await page.click('dialog[open] .btn.primary'); await settle(page, 700); await up(page); ok('everything is deleted', await store(page, (s) => !s.S.workouts.length && !s.S.templates.length));
     await go(page, '/einstellungen'); await choose('restore', copy); await settle(page, 700); await up(page); ok('backup is restored', await store(page, (s) => s.S.workouts.length === 16 && s.S.templates.length === 2));
     await go(page, '/einstellungen'); await choose('restore', file); ok('a wrong file is refused', await store(page, (s) => s.S.workouts.length === 16)); await closeTop(page);
+    writeFileSync(copy, JSON.stringify({ ...dump, workouts: [{ ...dump.workouts[0], items: null }] })); await choose('restore', copy); ok('a broken backup is refused', /beschädigt/.test(await toast(page)) && await store(page, (s) => s.S.workouts.length === 16), await toast(page));
     await page.reload(); await up(page); ok('data survives a reload', (await store(page, (s) => s.S.workouts.length)) === 16);
     for (const a of ['goal', 'autoRest', 'warm', 'sound', 'awake', 'hints', 'effort', 'plate']) { await go(page, '/einstellungen'); const el = page.locator(`[data-a=${a}]`).last(); if (!(await el.count())) { ok(`setting ${a}`, false); continue; } await el.click(); await settle(page); if (await page.locator('dialog[open]').count()) { await audit(page, `setting ${a}`); await closeTop(page); } }
   },

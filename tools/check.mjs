@@ -24,7 +24,7 @@ const { ARTICLES } = await import('../data/wissen/index.js');
 const { DEFAULTS } = await import('../data/defaults.js');
 const { SPRITES } = await import('../data/sprites.js');
 const { APP_VERSION } = await import('../js/version.js');
-const C = await import('../js/calc.js'), X = await import('../js/session.js'), F = await import('../js/format.js'), V = await import('../js/csv.js');
+const C = await import('../js/calc.js'), X = await import('../js/session.js'), F = await import('../js/format.js'), V = await import('../js/csv.js'), B = await import('../js/backup.js');
 const groups = [...new Set(EXERCISES.map((e) => e.group))];
 
 /** Dashes that stand in for a comma. Ranges like 8–12 and minus signs are fine. */
@@ -111,6 +111,10 @@ section('Training maths');
 const mk = (ex, sets, ss) => X.newItem(ex, Array.from({ length: sets }, () => ({ t: 'n' })), { ss });
 const run = (items) => { const out = []; for (let cur = [0, 0]; cur;) { items[cur[0]].sets[cur[1]].done = 1; const f = X.follow(items, ...cur); out.push(cur.join('') + (f.rest ? 'R' : '-')); cur = f.next; } return out.join(' '); };
 test('order in a superset', () => assert.equal(run([mk('a', 3, 1), mk('b', 3, 1), mk('c', 2)]), '00- 10R 01- 11R 02- 12R 20R 21-'));
+const plan = (ex, types, ss) => X.newItem(ex, types.split('').map((t) => ({ t })), { ss });
+test('warm-ups in a superset come first and stay together', () => assert.equal(run([plan('a', 'wwnn', 1), plan('b', 'wwnn', 1)]), '00R 01R 10R 11R 02- 12R 03- 13-'));
+test('a skipped warm-up does not come back', () => { const a = plan('a', 'wwnn'); a.sets[2].done = 1; assert.deepEqual(X.follow([a], 0, 2), { rest: true, next: [0, 3] }); a.sets[3].done = 1; assert.deepEqual(X.follow([a, mk('b', 1)], 0, 3), { rest: true, next: [1, 0] }); });
+test('assisted drops need more counterweight', () => { const it = mk('a', 1); X.addDrops(it, 0, 2, 20, 30, 5, true); assert.deepEqual(it.sets.slice(1).map((s) => s.gw), [35, 40]); it.sets[0].w = 50; X.retarget(it, 0, 20, 5, true); assert.deepEqual(it.sets.slice(1).map((s) => s.gw), [60, 70]); });
 test('drops follow without a break', () => { const it = mk('a', 2); X.addDrops(it, 0, 2, 20, 50, 2.5); assert.deepEqual(it.sets.map((s) => [s.t, s.gw]), [['n', undefined], ['d', 40], ['d', 32.5], ['n', undefined]]); assert.equal(run([it]), '00- 01- 02R 03-'); });
 test('drops follow the weight that was used', () => { const it = mk('a', 1); X.addDrops(it, 0, 2, 20, 50, 2.5); it.sets[0].w = 60; X.retarget(it, 0, 20, 2.5); assert.deepEqual(it.sets.slice(1).map((s) => s.gw), [47.5, 37.5]); });
 test('a planned drop weight stays', () => { const it = mk('a', 1); it.sets.push({ t: 'd', gw: 30 }); it.sets[0].w = 60; X.retarget(it, 0, 20, 2.5); assert.equal(it.sets[1].gw, 30); });
@@ -124,6 +128,11 @@ test('joining and splitting supersets', () => {
   X.link(g, 1, 2); assert.equal(ss(), '0110'); X.link(g, 2, 3); assert.equal(ss(), '0111'); X.unlink(g, 1); assert.equal(ss(), '0011'); X.unlink(g, 2); assert.equal(ss(), '0000');
 });
 test('template round trip', () => { const t = { id: 't', name: 'A', folder: 'f', order: 1, items: [{ ex: 'a', rest: 90, note: 'x', sides: true, sets: [{ t: 'n', w: 50, lo: 8, hi: 12, rir: 2, tempo: '3-1-1-0' }, { t: 'd' }] }, { ex: 'b', sets: [{ t: 'n', s: 45 }] }] }; assert.deepEqual(X.closeTemplate(X.openTemplate(t)), t); });
+test('an updated template keeps its planned weights', () => {
+  const old = { id: 't', name: 'A', folder: 'f', order: 2, items: [{ ex: 'a', note: 'x', sets: [{ t: 'n', w: 60, lo: 5, hi: 8 }, { t: 'n', w: 55, lo: 5, hi: 8 }] }] };
+  const w = { name: 'Heute', items: [{ ex: 'a', sets: [{ t: 'n', w: 62.5, r: 8, lo: 5, hi: 8 }, { t: 'n', w: 55, r: 8, lo: 5, hi: 8 }, { t: 'n', w: 50, r: 9 }] }, { ex: 'b', sets: [{ t: 'n', w: 20, r: 12 }] }] };
+  assert.deepEqual(X.toTemplate(w, () => [8, 12], () => 'w', old), { id: 't', order: 2, folder: 'f', name: 'A', items: [{ ex: 'a', note: 'x', sets: [{ t: 'n', w: 60, lo: 5, hi: 8 }, { t: 'n', w: 55, lo: 5, hi: 8 }, { t: 'n', lo: 8, hi: 12 }] }, { ex: 'b', sets: [{ t: 'n', lo: 8, hi: 12 }] }] });
+});
 test('finishing drops open sets', () => { const w = X.emptyWorkout('A', 1000); w.items = [mk('a', 3), mk('b', 2)]; w.items[0].sets[0] = { t: 'n', w: 50, r: 8, gw: 50, lo: 8, hi: 12, done: 5 }; const f = X.finished(w, 9e5); assert.equal(f.items.length, 1); assert.deepEqual(f.items[0].sets, [{ t: 'n', w: 50, r: 8, lo: 8, hi: 12, done: 5 }]); assert.equal(f.end, 9e5); });
 test('plates', () => { assert.deepEqual(C.plates(102.5, 20), { plates: [25, 15, 1.25], left: 0 }); assert.deepEqual(C.plates(21, 20), { plates: [], left: 1 }); assert.equal(C.plates(10, 20).left, -10); });
 test('warm-up', () => assert.deepEqual(C.warmup(100, { bar: 20 }), [{ w: 40, r: 10 }, { w: 60, r: 6 }, { w: 80, r: 3 }]));
@@ -132,12 +141,13 @@ test('progression', () => {
   const s = (w, r) => ({ t: 'n', w, r, done: 1 });
   assert.deepEqual(C.advise('w', [8, 12], [s(80, 12), s(80, 12)], 2.5), { dir: 'up', w: 82.5, from: 80 });
   assert.equal(C.advise('w', [8, 12], [s(80, 12), s(80, 10)], 2.5).dir, 'hold'); assert.equal(C.advise('w', [8, 12], [s(80, 5), s(80, 4)], 2.5).dir, 'down'); assert.equal(C.advise('t', [8, 12], [s(80, 5)], 2.5), null);
+  assert.equal(C.advise('w', [8, 12], [s(1, 5), s(1, 4)], 2.5).dir, 'hold', 'no advice to lift nothing'); assert.deepEqual(C.advise('b', [8, 12], [s(2.5, 5), s(2.5, 4)], 2.5), { dir: 'down', w: 0, from: 2.5 });
 });
 test('records', () => {
   const r = new C.Records('w'), s = (w, x, t = 'n') => ({ t, w, r: x, done: 1 });
   assert.equal(r.add([s(80, 8)]).size, 0);
   const a = s(82.5, 8); assert.deepEqual(r.add([s(100, 5, 'w'), a]).get(a), ['e1rm', 'weight']);
-  const b = s(80, 9); assert.deepEqual(r.add([b]).get(b), ['rep']); assert.equal(r.add([s(80, 9)]).size, 0);
+  const b = s(80, 9); assert.deepEqual(r.add([b]).get(b), ['rep']); assert.equal(r.add([s(80, 9)]).size, 0); assert.equal(r.add([s(80, 30, 'lp')]).size, 0, 'partials are no record');
 });
 test('volume', () => {
   assert.equal(C.setVolume({ w: 50, r: 10, mini: [3, 3] }, 'w'), 800);
@@ -169,6 +179,25 @@ test('Strong export', () => {
 test('English export with semicolons and pounds', () => { const r = V.importStrong('Date;Workout Name;Exercise Name;Set Order;Weight;Weight Unit;Reps;Distance;Seconds;Notes;Workout Notes;RPE;Duration\n2026-03-02 18:00:00;Push;Squat (Barbell);1;220,5;lbs;5;0;0;;;;50m', resolve); assert.equal(r.unknown.length, 0); assert.equal(r.workouts[0].items[0].sets[0].w, 100.02); });
 test('other files are refused', () => assert.throws(() => V.importStrong('a,b\n1,2', resolve), /Strong/));
 test('export', () => { const r = V.importStrong(DE, resolve), out = V.parseCSV(V.exportCSV(r.workouts, (id) => BY_ID[id] || r.customs[0], C.TYPES)); assert.equal(out.length, 1 + 6); assert.equal(out[1][3], 'Bankdrücken (Langhantel)'); assert.ok(out.every((x) => x.length === out[0].length)); });
+test('our own export comes back complete', () => {
+  const ex = [BY_ID['bankdruecken-lh'], BY_ID['plank']], w = [{ id: 'w-1', name: 'Push, "A"', start: new Date(2026, 2, 2, 18).getTime(), end: new Date(2026, 2, 2, 19).getTime(), note: 'gut\nund schnell', items: [
+    { ex: ex[0].id, note: 'eng', ss: 1, sets: [{ t: 'w', w: 40, r: 10, done: 1 }, { t: 'top', w: 82.5, r: 6, r2: 5, rir: 1.5, tempo: '3-1-1', done: 1 }, { t: 'my', w: 60, r: 12, mini: [4, 3], fail: true, note: 'zäh', done: 1 }, { t: 'd', w: 50, r: 8, p: 3, done: 1 }] },
+    { ex: ex[1].id, ss: 1, sets: [{ t: 'n', s: 45, done: 1 }] }] }];
+  const back = V.importStrong(V.exportCSV(w, (id) => BY_ID[id], C.TYPES), resolve).workouts, strip = (l) => l.map((x) => ({ name: x.name, start: x.start, end: x.end, note: x.note, items: x.items.map((it) => ({ ex: it.ex, note: it.note, ss: it.ss, sets: it.sets.map(({ done, ...s }) => { assert.ok(done); return s; }) })) }));
+  const want = strip(w); want[0].items[0].sets[2].rir = back[0].items[0].sets[2].rir; assert.deepEqual(JSON.parse(JSON.stringify(strip(back))), JSON.parse(JSON.stringify(want)));
+});
+test('pounds in the header', () => assert.equal(V.importStrong('Date,Workout Name,Exercise Name,Set Order,Weight (lbs),Reps,Duration\n2026-03-02 18:00:00,Push,Squat (Barbell),1,220.5,5,50m', resolve).workouts[0].items[0].sets[0].w, 100.02));
+test('a file without weights is refused', () => assert.throws(() => V.importStrong('Date,Workout Name,Exercise Name,Set Order,Reps,Duration\n2026-03-02 18:00:00,Pull,Pull Up,1,8,50m', resolve), /Gewicht/));
+
+section('Backup');
+{
+  const base = () => ({ app: 'kraftlog', format: 1, workouts: [{ id: 'w-1', name: 'A', start: 1, end: 2, items: [{ ex: 'bankdruecken-lh', sets: [{ t: 'n', w: 80, r: 8, done: 1 }] }] }], templates: [], settings: { dropPercent: 25, fremd: 1 } }), def = { dropPercent: 20, sound: true };
+  test('a good backup passes', () => { const r = B.checkBackup(base(), def); assert.equal(r.workouts.length, 1); assert.deepEqual(r.settings, { dropPercent: 25 }); assert.deepEqual(r.folders, []); });
+  test('broken ones are refused', () => {
+    assert.throws(() => B.checkBackup({ workouts: [] }, def), /kein Kraftlog/); assert.throws(() => B.checkBackup(null, def), /kein Kraftlog/); assert.throws(() => B.checkBackup({ ...base(), format: 2 }, def), /neueren Version/);
+    for (const hurt of [(b) => { b.workouts[0].items = null; }, (b) => { b.workouts[0].id = '"><img>'; }, (b) => { b.workouts[0].items[0].sets[0].w = '80'; }, (b) => { b.workouts[0].items[0].sets[0].t = 'xx'; }, (b) => { b.templates = {}; }]) { const b = base(); hurt(b); assert.throws(() => B.checkBackup(b, def), /beschädigt/); }
+  });
+}
 
 console.log(`${n} checks, ${bad ? `${bad} failed` : 'all fine'}${open ? `, ${open} still open` : ''}`);
 process.exit(bad ? 1 : 0);

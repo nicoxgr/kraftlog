@@ -1,6 +1,6 @@
 // Settings, import, export, backup.
 
-import { S, exercise, setSetting, byName, addWorkouts, backup, restore, wipe, saveFolder, saveTemplate, persist } from '../store.js';
+import { S, exercise, setSetting, byName, addWorkouts, backup, readBackup, restore, wipe, saveFolder, saveTemplate, persist } from '../store.js';
 import { importStrong, exportCSV } from '../csv.js';
 import { TYPES } from '../calc.js';
 import { toTemplate } from '../session.js';
@@ -39,7 +39,7 @@ async function readFile(file) {
   const text = await file.text();
   if (/^\s*\{/.test(text)) {
     let data; try { data = JSON.parse(text); } catch { return toast('Die Datei ist beschädigt.'); }
-    if (data.app !== 'kraftlog') return toast('Das ist kein Kraftlog-Backup.');
+    try { readBackup(data); } catch (e) { return toast(e.message, null, 6000); }
     if ((S.workouts.length || S.templates.length) && !(await confirm('Backup einspielen?', `Das Backup vom ${date(data.created, 'dayY')} enthält ${plural(data.workouts.length, 'Training', 'Trainings')} und ${plural(data.templates?.length || 0, 'Vorlage', 'Vorlagen')}. Es ersetzt alles, was jetzt in der App ist.`, 'Ersetzen'))) return;
     try { await restore(data); toast('Backup eingespielt'); refresh(); } catch (e) { toast(e.message || 'Das Backup ließ sich nicht lesen.'); }
     return;

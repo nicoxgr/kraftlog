@@ -31,10 +31,12 @@ function weeks() {
   return bars(rows, { goal: m === 'n' ? S.settings.goalPerWeek : 0, height: 150, unit: m === 'vol' ? ' t' : '' });
 }
 function muscles() {
-  const from = view.span === 7 ? weekStart(anchor()) : anchor() - view.span * DAY, l = between(from, Infinity), n = view.span / 7;
+  const from = view.span === 7 ? weekStart(anchor()) : anchor() - view.span * DAY, l = between(from, Infinity), first = S.workouts.at(-1).start;
+  // in the first weeks the average only covers the time since the first workout
+  const n = Math.min(view.span / 7, Math.max(1, Math.ceil((anchor() - first) / (7 * DAY))));
   if (!l.length) return `<p class="muted center">${view.span === 7 ? 'Diese Woche hast du noch nicht trainiert.' : 'In diesem Zeitraum gibt es kein Training.'}</p>`;
   const s = Object.fromEntries(Object.entries(setsOf(l, false)).map(([k, v]) => [k, v / n]));
-  return `${bodyMap(heat(s, 14))}${muscleBars(s, { zones: true })}${zoneLegend}`;
+  return `${bodyMap(heat(s, 14))}${muscleBars(s, { zones: true })}${zoneLegend}${n < view.span / 7 ? `<p class="hint">Schnitt seit deinem ersten Training am ${date(first, 'day')}.</p>` : ''}`;
 }
 
 /** Exercises of the last four training months with their development. */

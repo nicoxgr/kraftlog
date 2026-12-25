@@ -144,7 +144,7 @@ export function follow(items, i, j) {
   const same = !warm && open.find(([k, , r]) => k > i && r <= roundOf(it.sets, j));
   if (same) return { rest: false, next: same.slice(0, 2) };
   // the round is over: the lowest open round from the top, warm-ups stay with their exercise
-  const own = (o) => (warm && o[0] === i ? 0 : 1);
+  const own = (o) => (warm && o[0] === i && o[2] < 0 ? 0 : 1);
   open.sort((x, y) => x[2] - y[2] || own(x) - own(y) || x[0] - y[0] || x[1] - y[1]);
   if (open.length) return { rest: true, next: open[0].slice(0, 2) };
   for (let n = 1; n <= items.length; n++) { const k = (b + n) % items.length, q = todo(items[k])[0]; if (q !== undefined) return { rest: true, next: [k, q] }; }

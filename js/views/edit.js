@@ -1,48 +1,67 @@
 // Editing a template or a finished workout. Unsaved changes survive leaving the page.
 
-import { S, exercise, templateById, saveTemplate, workoutById, saveWorkout, folderById, removeWorkout } from '../store.js';
+import { S, exercise, templateById, saveTemplate, workoutById, saveWorkout, folderById, readDraft, keepDraft } from '../store.js';
 import { Editor } from '../editor.js';
-import { openTemplate, closeTemplate, clone, finished } from '../session.js';
+import { openTemplate, closeTemplate, clone, finished, fill, fieldsOf } from '../session.js';
 import { filled } from '../calc.js';
 import { uid, esc, plural, date } from '../format.js';
-import { go, back, path } from '../nav.js';
+import { go, back, path, refresh } from '../nav.js';
 import { $ } from '../ui/dom.js';
 import { ic } from '../ui/icons.js';
 import { bodyMap } from '../ui/body.js';
-import { toast } from '../ui/sheet.js';
+import { ask, toast } from '../ui/sheet.js';
 import { setsOf, muscleBars, heat, head } from '../ui/parts.js';
 import { pickFolder } from './train.js';
 
 const drafts = new Map();
+const forget = (key) => { drafts.delete(key); if (readDraft()?.key === key) keepDraft(null); };
 
 /** Common frame: draft handling, editor, save button. */
 function editView({ title, fresh, mode, fields, more, wire, store }) {
-  const key = path(), d = drafts.get(key) || { doc: fresh(), dirty: false };
+  const key = path(), kept = readDraft(), doc = drafts.get(key)?.doc || (kept?.key === key && kept.doc) || null;
+  const d = doc ? { doc, base: '' } : { doc: fresh() };
+  d.base ??= JSON.stringify(d.doc);
   drafts.set(key, d);
-  let ed, saved = false, drawMore = () => {};
-  const touch = () => { d.dirty = true; drawMore(); };
+  let ed, over = false, timer = 0, drawMore = () => {};
+  const dirty = () => !over && JSON.stringify(d.doc) !== d.base;
+  const keep = () => { clearTimeout(timer); if (dirty()) keepDraft({ key, doc: d.doc }); };
+  const touch = () => { drawMore(); clearTimeout(timer); timer = setTimeout(keep, 400); };
+  const drop = () => { over = true; forget(key); };
+  const save = () => { ed.close(); const to = store(d.doc, ed); if (!to) return; drop(); if (to === true) back('/'); else go(to, { replace: true }); };
   return {
     title, tabs: false, back: '/', cls: 'editing',
     actions: `<button type="button" class="btn primary slim" data-a="save">Sichern</button>`,
-    html: `${fields(d.doc)}<div data-ed></div><button type="button" class="btn soft big" data-a="add">${ic('plus')}Übung hinzufügen</button><label class="field"><span>Notiz</span><textarea name="note" rows="3" maxlength="600">${esc(d.doc.note || '')}</textarea></label><div data-more></div>`,
+    html: `${doc ? '<section class="card ask-card"><b>Nicht gesicherte Änderungen</b><p class="muted">Du hast hier etwas geändert und noch nicht gesichert. Mach weiter oder verwirf es.</p><div class="foot"><button type="button" class="btn soft" data-a="drop">Verwerfen</button></div></section>' : ''}${fields(d.doc)}<div data-ed></div><button type="button" class="btn soft big" data-a="add">${ic('plus')}Übung hinzufügen</button><label class="field"><span>Notiz</span><textarea name="note" rows="3" maxlength="600">${esc(d.doc.note || '')}</textarea></label><div data-more></div>`,
     on: {
       add: () => ed.add(),
-      save: () => { ed.close(); const to = store(d.doc); if (!to) return; saved = true; drafts.delete(key); if (to === true) back('/'); else go(to, { replace: true }); },
+      save, drop: () => { ed.close(); drop(); refresh(); },
       ...wire?.on?.(d.doc, touch),
     },
+    async leave() {
+      ed.close();
+      if (!dirty()) return back('/');
+      const a = await ask('Änderungen sichern?', '', [{ id: 'save', label: 'Sichern', cls: 'primary' }, { id: 'drop', label: 'Verwerfen', cls: 'danger' }, { id: 'stay', label: 'Weiter bearbeiten', cls: 'soft' }]);
+      if (a === 'save') save(); else if (a === 'drop') { drop(); back('/'); }
+    },
     mount(page) {
+      const hide = () => { if (document.visibilityState === 'hidden') keep(); };
+      document.addEventListener('visibilitychange', hide); addEventListener('pagehide', keep);
       ed = new Editor($('[data-ed]', page), d.doc, { mode, changed: touch });
       $('[name=note]', page).oninput = (e) => { d.doc.note = e.target.value.trim(); touch(); };
       drawMore = () => { const m = $('[data-more]', page), o = !!$('details[open]', m); m.innerHTML = more?.(d.doc) || ''; if (o) $('details', m)?.setAttribute('open', ''); };
       drawMore(); wire?.mount?.(page, d.doc, touch);
-      return () => { ed.destroy(); if (saved) return; if (d.dirty) toast('Änderungen nicht gesichert', { label: 'Weiter bearbeiten', run: () => go(key) }, 9000); else drafts.delete(key); };
+      return () => {
+        ed.destroy(); clearTimeout(timer); document.removeEventListener('visibilitychange', hide); removeEventListener('pagehide', keep);
+        if (over) return;
+        if (dirty()) { keep(); toast('Änderungen nicht gesichert', { label: 'Weiter bearbeiten', run: () => go(key) }, 9000); } else drop();
+      };
     },
   };
 }
 
 export function templateView({ id }) {
   const t = id === 'neu' ? null : templateById(id);
-  if (!t && id !== 'neu') return null;
+  if (!t && id !== 'neu') { forget(path()); return null; }
   const folder = (d) => `${ic('folder')}<span class="grow">${esc(folderById(d.folder)?.name || 'Ohne Ordner')}</span>${ic('down')}`;
   return editView({
     title: t ? 'Vorlage bearbeiten' : 'Neue Vorlage', mode: 'tpl',
@@ -65,7 +84,7 @@ export function templateView({ id }) {
 const local = (t) => { const d = new Date(t); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
 export function entryEditView({ id }) {
   const w = id === 'neu' ? null : workoutById(id);
-  if (!w && id !== 'neu') return null;
+  if (!w && id !== 'neu') { forget(path()); return null; }
   return editView({
     title: w ? 'Training bearbeiten' : 'Training nachtragen', mode: 'log',
     fresh: () => (w ? clone(w) : { id: uid('w-'), name: 'Training', start: Date.now() - 3600000, end: Date.now(), items: [] }),
@@ -78,9 +97,16 @@ export function entryEditView({ id }) {
         q('min').oninput = () => { const m = parseInt(q('min').value, 10); if (m > 0) { d.end = d.start + m * 60000; touch(); } };
       },
     },
-    store: (d) => {
+    store: (d, ed) => {
       const out = clone(d);
-      for (const it of out.items) { const k = exercise(it.ex).kind; for (const s of it.sets) if (filled(s, k)) s.done ||= out.start; else delete s.done; }
+      out.items.forEach((it, i) => {
+        const k = exercise(it.ex).kind, H = ed.hints(i);
+        it.sets.forEach((s, j) => {
+          // next to a typed value the grey suggestion counts, as it does in a running workout
+          if (!s.done && ['w', 'r', 's', 'd'].some((f) => s[f] !== undefined)) fill(s, H[j], fieldsOf(it, k), k);
+          if (filled(s, k)) s.done ||= out.start; else delete s.done;
+        });
+      });
       const f = finished(out, out.end);
       if (!f.items.length) { toast('Trag mindestens einen Satz mit Werten ein.'); return null; }
       f.name = f.name.trim() || 'Training'; if (!f.note) delete f.note;

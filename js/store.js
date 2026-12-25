@@ -188,16 +188,21 @@ export async function restore(data) {
   for (const s of ['workouts', 'templates', 'folders', 'customs', 'prefs', 'measures']) { ops.push([s, 'clear']); for (const r of d[s]) ops.push([s, 'put', r]); }
   ops.push(['kv', 'put', { id: 'settings', value: { ...DEFAULTS, ...d.settings } }]);
   await write(ops);
-  const keep = S.active; forget();
+  const keep = S.active; forget(); keepDraft(null);
   Object.assign(S.settings, DEFAULTS);
   await init();
   S.active = keep; saveActive();
   emit('data'); emit('settings');
 }
+// ---------- Unsaved edit ----------
+/** Last template or workout with unsaved changes { key: page, doc }, so it survives when iOS closes the app. */
+export const readDraft = () => { try { return JSON.parse(localStorage.getItem('kraftlog-draft')); } catch { return null; } };
+export const keepDraft = (d) => { try { if (d) localStorage.setItem('kraftlog-draft', JSON.stringify(d)); else localStorage.removeItem('kraftlog-draft'); } catch { /* storage blocked */ } };
+
 export async function wipe() {
   await write(['workouts', 'templates', 'folders', 'customs', 'prefs', 'measures', 'kv'].map((s) => [s, 'clear']));
   Object.assign(S, { workouts: [], templates: [], folders: [], customs: new Map(), prefs: new Map(), measures: [], settings: { ...DEFAULTS } });
-  forget(); setActive(null); emit('data'); emit('settings');
+  forget(); keepDraft(null); setActive(null); emit('data'); emit('settings');
 }
 
 /** Finds a catalogue exercise by German, English or alias name. */

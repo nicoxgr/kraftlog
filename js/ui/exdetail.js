@@ -1,12 +1,11 @@
 // Everything about one exercise: how it works, sessions, charts, records. Used as a page and as a sheet.
 
-import { S, exercise, historyOf, recordsOf, pref, setPref, removeCustom, on, saveActive } from '../store.js';
+import { S, exercise, historyOf, recordsOf, pref, setPref, removeCustom, customUsed, on } from '../store.js';
 import { MUSCLES, BY_ID, levels } from '../../data/exercises.js';
 import { bests, RECORDS, isWork, sideReps, setVolume, weightFor, trend } from '../calc.js';
 import { recordText, setText, goalText } from '../settext.js';
-import { defaultsOf, goalOf } from '../editor.js';
+import { defaultsOf, goalOf, addToWorkout } from '../editor.js';
 import { date, esc, num, plural, clock, DAY } from '../format.js';
-import { newItem } from '../session.js';
 import { $, actions, segments, setSegment } from './dom.js';
 import { ic } from './icons.js';
 import { bodyMap } from './body.js';
@@ -15,7 +14,7 @@ import { gearOf } from './exlist.js';
 import { setLines, empty } from './parts.js';
 import { openSheet, closeSheets, menu, confirm, promptText, toast } from './sheet.js';
 import { restSheet, goalSheet, jumpSheet } from './tools.js';
-import { go, back, path } from '../nav.js';
+import { go, back, path, refresh } from '../nav.js';
 
 const TABS = [['how', 'Technik'], ['log', 'Verlauf'], ['chart', 'Kurven'], ['rec', 'Rekorde']];
 /** The catalogue exercise whose movement and description fit. */
@@ -63,7 +62,7 @@ function chart(e) {
     <section class="card">${pts.length > 1 ? lineChart(pts, { unit: m[3], digits: m[4], label: `${m[1]} im Verlauf`, height: 220 }) : '<p class="muted center">In diesem Zeitraum gibt es zu wenige Trainings.</p>'}
     ${t ? `<p class="trend ${good > 1 ? 'up' : 'down'}">${Math.abs(t.pct) < 1 ? 'Stabil' : `${ic(t.pct > 0 ? 'arrowUp' : 'arrowDown')}${num(Math.abs(t.pct), 0)} % ${t.pct > 0 ? 'mehr' : 'weniger'}`} in ${t.days < 60 ? `${Math.round(t.days / 7)} Wochen` : `${Math.round(t.days / 30.4)} Monaten`}</p>` : ''}</section>
     ${segments('span', [['90', '3 Monate'], ['365', '1 Jahr'], ['0', 'Alles']], view.span, 'Zeitraum')}
-    ${m[0] === 'rm' ? '<p class="hint">Das 1RM ist aus Gewicht und Wiederholungen geschätzt (Mittel aus Epley und Brzycki). Am genauesten ist es bei 3 bis 8 Wiederholungen.</p>' : ''}`;
+    ${m[0] === 'rm' ? '<p class="hint">Das 1RM ist aus Gewicht und Wiederholungen geschätzt (Formel von Epley). Am genauesten ist es bei 3 bis 8 Wiederholungen.</p>' : ''}`;
 }
 
 function records(e) {
@@ -72,7 +71,7 @@ function records(e) {
   const rows = keys.map((k) => { const { value, set } = rec[k], w = of.get(set); return `<a class="row-btn"${w ? ` href="#/verlauf/${w.id}" data-a="open" data-id="${w.id}"` : ''}>${ic('trophy', 'gold')}<span class="grow"><b>${RECORDS[k]}</b><small>${setText(set, e.kind)}${w ? `, ${date(w.start, 'dayY')}` : ''}</small></span><em>${recordText(k, value)}</em></a>`; }).join('');
   let table = '';
   if (e.kind === 'w' && rec.e1rm) {
-    const sets = l.flatMap((h) => work(h.sets)).filter((s) => s.w > 0);
+    const sets = l.flatMap((h) => work(h.sets)).filter((s) => s.w > 0 && s.t !== 'lp');
     table = `<section class="card"><h3>Bestes Gewicht je Wiederholungszahl</h3><table class="rm"><thead><tr><th>Wdh.</th><th>Geschafft</th><th>Geschätzt</th></tr></thead><tbody>${[1, 2, 3, 4, 5, 6, 8, 10, 12, 15].map((r) => { const b = Math.max(0, ...sets.filter((s) => sideReps(s) >= r).map((s) => s.w)); return `<tr><td>${r}</td><td><b>${b ? `${num(b)} kg` : '–'}</b></td><td>${num(weightFor(rec.e1rm.value, r), 1)} kg</td></tr>`; }).join('')}</tbody></table></section>`;
   }
   return `<div class="list">${rows}</div>${table}<p class="hint">Rekorde aus ${plural(l.length, 'Training', 'Trainings')}. Aufwärmsätze zählen nicht mit.</p>`;
@@ -94,13 +93,13 @@ export const exHandlers = (id, redraw, gone) => ({
       { id: 'edit', label: 'Übung bearbeiten', icon: 'edit', hidden: !e.custom },
       { id: 'del', label: 'Übung löschen', icon: 'trash', danger: true, hidden: !e.custom },
     ]);
-    if (pick === 'add') { S.active.items.push(newItem(id)); saveActive(); closeSheets(); go('/workout'); toast(`${e.name} hinzugefügt`); return; }
+    if (pick === 'add') { addToWorkout(id); closeSheets(); if (path() === '/workout') refresh(); else go('/workout'); toast(`${e.name} hinzugefügt`); return; }
     if (pick === 'goal') { const g = await goalSheet(goalOf(id), e.kind); if (g) setPref(id, { goal: g.goal || g }); }
     if (pick === 'rest') { const r = await restSheet(p.rest ?? defaultsOf(id)[2]); if (r) setPref(id, { rest: r.sec }); }
     if (pick === 'jump') await jumpSheet(e);
     if (pick === 'note') { const n = await promptText('Angeheftete Notiz', { value: p.note || '', label: 'Notiz', long: true, max: 300 }); if (n !== undefined) setPref(id, { note: n || null }); }
     if (pick === 'edit') { const { editCustom } = await import('./custom.js'); await editCustom(S.customs.get(id)); }
-    if (pick === 'del') { if (!(await confirm('Übung löschen?', historyOf(id).length ? 'Sie verschwindet aus den Listen. Deine bisherigen Trainings bleiben erhalten.' : 'Das lässt sich nicht rückgängig machen.', 'Löschen'))) return; removeCustom(id); return gone(); }
+    if (pick === 'del') { if (!(await confirm('Übung löschen?', customUsed(id) ? 'Sie verschwindet aus den Listen. Deine Vorlagen und Trainings bleiben erhalten.' : 'Das lässt sich nicht rückgängig machen.', 'Löschen'))) return; removeCustom(id); return gone(); }
     if (pick) redraw();
   },
 });
