@@ -10,10 +10,10 @@ export default {
     cues: ['Ellbogen bleiben, wo sie sind', 'Handgelenke gerade', 'Unten ganz durchstrecken'],
     errors: [
       ['Ellbogen wandern nach vorn und hinten', 'Halte die Oberarme neben dem Rumpf fest. Gelingt das nicht, steck ein bis zwei Platten weniger.'],
-      ['Oberkörper drückt das Gewicht nach unten', 'Geh in leichte Schrittstellung und halte die Vorlage gleich. Musst du dich drauflehnen, ist es zu schwer.'],
-      ['Stange kommt oben nur bis zur Waagerechten', 'Lass die Hände bis vor die obere Brust kommen. Sonst fehlt der Teil des Weges, in dem der Trizeps länger ist.'],
+      ['Oberkörper drückt das Gewicht nach unten', 'Geh in leichte Schrittstellung und behalte die Neigung bei. Musst du dich auf die Stange lehnen, ist es zu schwer.'],
+      ['Stange kommt oben nur bis zur Waagerechten', 'Lass die Hände bis vor die obere Brust kommen. Sonst fehlt dir der Teil, in dem der Trizeps stärker gedehnt ist.'],
     ],
-    tip: 'Am Steckgewicht klappt ein Dropsatz schnell: Steck nach dem Versagen 20 bis 30 Prozent weniger und mach ohne Pause weiter.',
+    tip: 'Mit Steckgewichten geht ein Dropsatz schnell: Steck nach dem Versagen 20 bis 30 Prozent weniger und mach ohne Pause weiter.',
     range: [10, 15], rest: 90,
   },
   'trizepsdruecken-seil': {
@@ -27,22 +27,22 @@ export default {
     errors: [
       ['Arme werden unten nicht ganz gestreckt', 'Zieh die Enden seitlich an den Beinen vorbei. So stößt das Seil nicht an und du kommst in die volle Streckung.'],
       ['Handgelenke knicken nach außen ab', 'Halte Handrücken und Unterarm in einer Linie. Die Bewegung kommt aus dem Ellbogen, nicht aus der Hand.'],
-      ['Schultern ziehen zu den Ohren', 'Setz die Schultern vor der ersten Wiederholung tief und lass sie dort. Der Rumpf bleibt den ganzen Satz ruhig.'],
+      ['Schultern wandern zu den Ohren', 'Zieh sie vor der ersten Wiederholung nach unten. Kommen sie im Satz wieder hoch, steck eine Platte weniger.'],
     ],
-    tip: 'Mit dem Seil geht meist weniger Gewicht als mit einer Stange. Kannst du die Enden nicht mehr spreizen, zählen gerade Wiederholungen bis ganz unten trotzdem.',
+    tip: 'Den Trizeps trainiert das Strecken, nicht das Spreizen. Bekommst du die Enden nicht mehr auseinander, drück gerade nach unten und mach so noch ein paar Wiederholungen.',
     range: [10, 15], rest: 90,
   },
   'trizepsdruecken-v': {
     steps: [
-      'Häng den V-Griff in die oberste Rolle. Leg die Hände auf die schrägen Enden, die Daumenseite liegt höher als der kleine Finger.',
+      'Häng den V-Griff in die oberste Rolle. Leg die Hände auf die schrägen Enden, die Daumen liegen höher als die kleinen Finger.',
       'Stell dich nah an den Turm, die Füße stehen hüftbreit. Zieh die Schultern nach unten und leg die Oberarme an den Rumpf.',
       'Drück den Griff dicht vor dem Körper nach unten, bis die Ellbogen ganz gestreckt sind. Halte dort eine Sekunde.',
-      'Geh langsam zurück, bis die Hände auf Höhe der oberen Brust sind. Die Ellbogen bleiben dabei unten.',
+      'Lass den Griff langsam steigen, bis die Hände auf Höhe der oberen Brust sind. Die Ellbogen heben sich dabei nicht.',
     ],
     cues: ['Griff dicht am Körper führen', 'Ellbogen eng', 'Unten eine Sekunde halten'],
     errors: [
-      ['Ellbogen spreizen sich zur Seite ab', 'Der enge Griff verleitet dazu. Zieh sie zum Rumpf, sonst drückst du mit Brust und Schulter mit.'],
-      ['Viel Gewicht, aber nur halber Weg', 'Mit dem V-Griff fühlst du dich schnell stark. Steiger erst, wenn du oben und unten den ganzen Weg schaffst.'],
+      ['Ellbogen spreizen sich zur Seite ab', 'Der enge Griff verleitet dazu. Zieh sie zum Rumpf, sonst helfen Brust und Schultern mit.'],
+      ['Viel Gewicht, aber nur halber Weg', 'Mit dem V-Griff fühlst du dich schnell stark. Steiger das Gewicht erst, wenn du oben und unten den ganzen Weg schaffst.'],
       ['Griff liegt locker in den Fingern', 'Schließ die Daumen und leg die Handballen fest auf. So bleiben die Handgelenke auch bei viel Gewicht gerade.'],
     ],
     tip: 'Der schräge Griff ist für viele Handgelenke angenehmer als die gerade Stange. Deshalb eignet er sich gut für deine schwereren Sätze am Kabel.',
@@ -51,13 +51,13 @@ export default {
   'trizepsdruecken-untergriff': {
     steps: [
       'Häng eine gerade Stange in die oberste Rolle. Greif sie schulterbreit im Untergriff, die Handflächen zeigen nach oben.',
-      'Zieh die Stange zu dir, bis die Ellbogen neben dem Rumpf sind. Steh aufrecht, die Knie sind leicht gebeugt.',
-      'Streck die Arme, bis die Stange kurz vor den Oberschenkeln ist. Halte die Handgelenke fest, sie klappen nicht nach hinten.',
-      'Lass die Stange langsam steigen, bis die Unterarme etwas über der Waagerechten sind, und streck dann neu.',
+      'Zieh die Stange nach unten, bis die Oberarme neben dem Rumpf hängen. Steh aufrecht, die Knie sind leicht gebeugt.',
+      'Streck die Arme, bis die Stange kurz vor den Oberschenkeln ist. Hand und Unterarm bleiben dabei in einer Linie.',
+      'Lass die Stange langsam steigen, bis die Unterarme deutlich über der Waagerechten sind. Dann drückst du sie wieder nach unten.',
     ],
     cues: ['Stange fest umschließen', 'Handgelenke stabil', 'Oberarme senkrecht'],
     errors: [
-      ['Handgelenke klappen nach hinten', 'Nimm deutlich weniger Gewicht als im Obergriff. Hier geben Hand und Unterarm oft vor dem Trizeps nach.'],
+      ['Handgelenke knicken ein', 'Nimm deutlich weniger Gewicht als im Obergriff. Hier geben Hand und Unterarm oft vor dem Trizeps nach.'],
       ['Ellbogen ziehen hinter den Körper', 'Dann wird aus dem Strecken ein Ziehen. Lass die Oberarme senkrecht hängen und bewege nur die Unterarme.'],
       ['Daumen liegt nicht um die Stange', 'Umschließ sie ganz. Im Untergriff rollt dir die Stange sonst leicht aus den Fingern.'],
     ],
@@ -76,9 +76,9 @@ export default {
     errors: [
       ['Oberkörper kippt zur arbeitenden Seite', 'Spann den Bauch an und halte beide Schultern auf einer Höhe. Hilft das nicht, nimm weniger Gewicht.'],
       ['Kabel zieht schräg über den Körper', 'Rück ein Stück zur Seite, bis Rolle, Hand und Ellbogen in einer Ebene liegen.'],
-      ['Stärkere Seite bekommt mehr Wiederholungen', 'Fang mit der schwächeren Seite an und gib der anderen genau so viele Wiederholungen.'],
+      ['Stärkere Seite bekommt mehr Wiederholungen', 'Fang mit der schwächeren Seite an und gib der anderen genauso viele Wiederholungen.'],
     ],
-    tip: 'Die freie Hand ist dein Trainingspartner: Hilf am Satzende beim Drücken leicht mit und brems den Weg nach oben allein. Zwei bis drei davon reichen.',
+    tip: 'Die freie Hand ist dein Trainingspartner: Hilf am Satzende beim Drücken leicht mit und brems den Weg nach oben allein. Zwei bis drei solche Wiederholungen reichen.',
     range: [10, 15], rest: 60,
   },
   'trizeps-ueberkopf-seil': {
@@ -91,10 +91,10 @@ export default {
     cues: ['Ellbogen zeigen nach vorn oben', 'Hände weit hinter den Kopf', 'Rippen unten halten'],
     errors: [
       ['Hohlkreuz beim Strecken', 'Spann Bauch und Po an und stell die Füße weiter versetzt auf. So hältst du gegen den Zug nach hinten.'],
-      ['Oberarme sinken vor das Gesicht', 'Halte sie neben den Ohren. Nur mit erhobenem Oberarm bleibt der lange Trizepskopf in der Dehnung.'],
+      ['Oberarme sinken vor das Gesicht', 'Halte sie neben den Ohren. Je weiter der Oberarm oben ist, desto stärker ist der lange Trizepskopf gedehnt.'],
       ['Ellbogen driften immer weiter auseinander', 'Etwas Abstand ist normal. Er soll nur gleich bleiben, während die Unterarme arbeiten.'],
     ],
-    tip: 'Über Kopf arbeitet der lange Trizepskopf gedehnt. In einer Studie wuchs der Trizeps so stärker als beim Drücken nach unten. Plan die Übung deshalb fest ein.',
+    tip: 'Über Kopf arbeitet der lange Trizepskopf gedehnt. In einer Studie wuchs der Trizeps so stärker als mit dem Arm am Körper. Plan die Übung deshalb fest ein.',
     range: [10, 15], rest: 90,
   },
   'trizeps-ueberkopf-kabel-einarmig': {
@@ -103,26 +103,26 @@ export default {
       'Führ die Hand hinter den Kopf, der Ellbogen zeigt nach oben. Die Füße stehen versetzt, die freie Hand liegt auf der Hüfte.',
       'Streck den Arm senkrecht nach oben, bis der Ellbogen gerade ist. Der Oberarm bleibt neben dem Kopf.',
       'Lass die Hand langsam hinter den Kopf sinken, so weit es ohne Ausweichen im Rumpf geht.',
-      'Bring den Griff nach der letzten Wiederholung vor den Körper und wechsle den Arm.',
+      'Lass den Griff nach der letzten Wiederholung seitlich am Körper sinken. Dreh dich zum Turm und wechsle den Arm.',
     ],
     cues: ['Ellbogen zeigt zur Decke', 'Rumpf aufrecht', 'Hand tief hinter den Kopf'],
     errors: [
       ['Rumpf neigt sich zur freien Seite', 'Drück beide Füße in den Boden und spann den Bauch an. Reicht das nicht, halte dich mit der freien Hand fest.'],
       ['Kabel reibt an Schulter oder Rücken', 'Stell dich seitlich versetzt zur Rolle, bis das Kabel frei hinter dem Arm läuft.'],
-      ['Oberarm pendelt bei jeder Wiederholung', 'Leg die freie Hand an den Oberarm und halte ihn ruhig. Klappt es dann, war vorher zu viel Gewicht drauf.'],
+      ['Oberarm pendelt bei jeder Wiederholung', 'Leg die freie Hand an den Oberarm und halte ihn ruhig. Pendelt er trotzdem, steck weniger Gewicht.'],
     ],
-    tip: 'Das Kabel zieht auch dann weiter, wenn der Ellbogen ganz gebeugt ist. Halte dort eine Sekunde in der Dehnung und streck erst dann.',
+    tip: 'Schaffst du keine volle Streckung mehr, häng ein paar halbe Wiederholungen in der unteren, gedehnten Hälfte an. Das Kabel kannst du dabei jederzeit ablassen.',
     range: [10, 15], rest: 60,
   },
   'trizeps-kabel-ueberkreuz': {
     steps: [
-      'Stell beide Rollen etwas über Kopfhöhe. Nimm die Griffe ab und fass die Kabel direkt an den Enden oder nutze Handschlaufen.',
+      'Stell beide Rollen etwas über Kopfhöhe. Nimm Einhandgriffe oder fass die Kabel direkt an den Gummistoppern.',
       'Stell dich in die Mitte. Die linke Hand nimmt das rechte Kabel, die rechte das linke, sodass sie sich vor dir kreuzen.',
-      'Halte die Oberarme leicht abgespreizt neben dem Rumpf. Die Hände sind mit stark gebeugten Ellbogen vor der Brust.',
+      'Halte die Oberarme leicht abgespreizt neben dem Rumpf. Die Ellbogen sind stark gebeugt, die Hände vor der Brust.',
       'Streck beide Arme nach unten außen, bis sie ganz gerade sind. Nur die Unterarme bewegen sich.',
       'Lass die Hände in 2 bis 3 Sekunden wieder vor die Brust kommen.',
     ],
-    cues: ['Nach unten außen strecken', 'Oberarme stehen still', 'Brust aufrecht'],
+    cues: ['Nach unten außen strecken', 'Oberarme stehen still', 'Oberkörper aufrecht'],
     errors: [
       ['Oberarme schwingen zur Seite hoch', 'Dann hilft die Schulter mit. Halte den Abstand zum Rumpf gleich und arbeite nur aus dem Ellbogen.'],
       ['Kabel scheuern am Hals', 'Geh einen kleinen Schritt zurück oder stell die Rollen etwas tiefer, bis die Kabel frei laufen.'],
@@ -143,20 +143,20 @@ export default {
     errors: [
       ['Hantel stößt am Hinterkopf an', 'Neig den Kopf minimal nach vorn und führ die Hantel mit etwas Abstand nach unten.'],
       ['Unterer Rücken löst sich von der Lehne', 'Stell die Füße flach auf und spann den Bauch an. Bleibt es dabei, nimm eine leichtere Hantel.'],
-      ['Umkehr schon auf halber Strecke', 'Geh tiefer als bis zur Waagerechten der Unterarme, solange deine Schulter das schmerzfrei mitmacht.'],
+      ['Umkehr schon auf halber Strecke', 'Senk die Hantel, bis die Unterarme unter der Waagerechten sind. Schultern und Ellbogen sollen dabei nicht schmerzen.'],
     ],
-    tip: 'Schwere Hanteln sind vor allem beim Hoch- und Ablegen unhandlich. Hör ein bis zwei Wiederholungen vor dem Versagen auf oder lass sie dir abnehmen.',
+    tip: 'Schwere Hanteln sind vor allem beim Hoch- und Ablegen unhandlich. Hör ein bis zwei Wiederholungen vor dem Versagen auf oder lass dir die Hantel abnehmen.',
     range: [8, 12], rest: 90,
   },
   'trizeps-ueberkopf-kh-einarmig': {
     steps: [
-      'Setz dich aufrecht auf eine Bank und streck eine leichte Kurzhantel mit einem Arm über den Kopf.',
+      'Setz dich aufrecht auf eine Bank oder stell dich hüftbreit hin. Streck eine leichte Kurzhantel mit einem Arm über den Kopf.',
       'Stütz den Oberarm mit der freien Hand von vorn, damit er neben dem Kopf stehen bleibt.',
       'Senk die Hantel hinter den Kopf, leicht in Richtung der anderen Schulter, bis der Ellbogen ganz gebeugt ist.',
       'Streck den Arm auf demselben Weg nach oben, ohne dich zur Seite zu lehnen.',
       'Mach alle Wiederholungen mit einem Arm. Übergib die Hantel dann vor dem Körper in die andere Hand.',
     ],
-    cues: ['Ellbogen zeigt nach oben', 'Hantel hinter den Kopf', 'Gerade sitzen bleiben'],
+    cues: ['Ellbogen zeigt nach oben', 'Hantel hinter den Kopf', 'Oberkörper gerade'],
     errors: [
       ['Zu schwer angefangen', 'Einarmig über Kopf geht überraschend wenig. Starte leicht und steiger zuerst die Wiederholungen.'],
       ['Oberarm kippt nach außen weg', 'Führ ihn mit der freien Hand sanft zum Kopf. Ganz senkrecht muss er nicht stehen, nur ruhig.'],
@@ -172,9 +172,9 @@ export default {
       'Senk die Stange hinter den Kopf, bis die Unterarme fast an den Oberarmen liegen. Die Ellbogen zeigen weiter nach oben.',
       'Streck die Arme, bis die Stange wieder über dem Scheitel steht. Die Rippen bleiben dabei unten.',
     ],
-    cues: ['Stange tief in den Nacken', 'Oberarme neben den Ohren', 'Bauch fest'],
+    cues: ['Stange tief hinter den Kopf', 'Oberarme neben den Ohren', 'Bauch fest'],
     errors: [
-      ['Übung wird zum Schulterdrücken', 'Die Ellbogen sinken dann ab und schieben mit hoch. Fixier die Oberarme und bewege nur die Unterarme.'],
+      ['Übung wird zum Schulterdrücken', 'Lass die Ellbogen oben stehen und bewege nur die Unterarme. Sinken sie trotzdem mit ab, ist die Stange zu schwer.'],
       ['Rücken biegt sich im Stehen durch', 'Spann Bauch und Po an. Klappt das nicht, setz dich an eine Lehne und nimm weniger Gewicht.'],
       ['Ellbogen zeigen weit nach außen', 'Dreh sie so weit nach vorn, wie es bequem geht. Ein wenig Öffnung ist normal und kein Problem.'],
     ],
@@ -210,15 +210,15 @@ export default {
       ['Ellbogen sinken Richtung Brust', 'Dann drückst du statt zu strecken. Lass die Ellbogen an einem festen Punkt in der Luft stehen.'],
       ['Hanteln fallen am Kopf vorbei', 'Senk sie in 2 bis 3 Sekunden. So nah am Gesicht musst du sie jederzeit stoppen können.'],
     ],
-    tip: 'Zieh die Hanteln am Satzende zur Brust und drück sie eng weiter. Das ist sicherer, als die letzte Wiederholung über dem Gesicht zu erzwingen.',
+    tip: 'Der neutrale Griff ist für viele Ellbogen angenehmer als die SZ-Stange. Geht nichts mehr, zieh die Hanteln zur Brust und drück sie von dort hoch.',
     range: [10, 15], rest: 90,
   },
   'jm-press': {
     steps: [
-      'Leg dich ins Rack auf die Flachbank und stell die Sicherungen knapp über Halshöhe. Greif die Stange etwa schulterbreit.',
+      'Stell die Sicherungen im Rack knapp über Halshöhe. Leg dich auf die Flachbank und greif die Stange etwa schulterbreit.',
       'Zieh die Schulterblätter zusammen und halte die Stange mit gestreckten Armen über der oberen Brust.',
       'Senk die Stange Richtung Hals und schieb die Ellbogen dabei zu den Füßen. Die Unterarme kippen nach hinten.',
-      'Stopp ein paar Zentimeter über dem Hals, wenn die Unterarme an den Oberarmen anliegen.',
+      'Stopp ein paar Zentimeter über dem Hals, spätestens wenn die Unterarme an den Oberarmen anliegen.',
       'Drück die Stange auf demselben Weg zurück, bis die Arme gestreckt sind.',
     ],
     cues: ['Ellbogen zu den Füßen', 'Stange Richtung Hals', 'Unten abbremsen'],
@@ -234,7 +234,7 @@ export default {
     steps: [
       'Leg dich mit den Augen unter die Stange. Zieh die Schulterblätter zusammen und stell die Füße fest auf.',
       'Greif etwa schulterbreit, die Daumen umschließen die Stange. Unten sollen deine Unterarme senkrecht stehen.',
-      'Heb die Stange über die Schultern und senk sie zum unteren Brustbein. Die Ellbogen bleiben nah am Rumpf, etwa 30 Grad.',
+      'Heb die Stange über die Schultern und senk sie zum unteren Brustbein. Die Ellbogen bleiben nah am Rumpf, etwa 30 Grad abgespreizt.',
       'Drück die Stange zurück über die Schultern und streck die Arme ganz durch.',
     ],
     cues: ['Ellbogen nah am Rumpf', 'Stange zum unteren Brustbein', 'Oben ganz durchstrecken'],
@@ -248,7 +248,7 @@ export default {
   },
   'bankdruecken-eng-smith': {
     steps: [
-      'Schieb die Flachbank so unter die Stange, dass sie auf dem unteren Brustbein landet. Stell die Stopper auf Brusthöhe.',
+      'Stell die Flachbank so hin, dass die Stange auf dem unteren Brustbein landet. Die Stopper stehen knapp unter Brusthöhe.',
       'Leg dich hin, zieh die Schulterblätter zusammen und greif schulterbreit. Dreh die Stange ganz aus den Haken.',
       'Senk sie gerade nach unten, bis sie die Brust leicht berührt. Die Ellbogen bleiben eng am Körper.',
       'Drück bis zur vollen Streckung hoch. Dreh die Haken erst nach der letzten Wiederholung wieder ein.',
@@ -276,12 +276,12 @@ export default {
       ['Ellbogen sinkt während des Satzes', 'Halte ihn auf Höhe des Rumpfs. Hängt der Oberarm nach unten, fehlt in der Streckung der Widerstand.'],
       ['Oberkörper zu aufrecht', 'Beug dich weiter vor. Je flacher der Rumpf, desto mehr Last hat der Trizeps am Ende der Streckung.'],
     ],
-    tip: 'Schwer ist nur die Streckung, bei gebeugtem Arm fehlt die Last. Nutze die Übung als leichten Abschluss und leg den Schwerpunkt auf Strecken über Kopf.',
+    tip: 'Schwer ist nur das Ende der Streckung, bei gebeugtem Arm fehlt die Last. Nutze die Übung als leichten Abschluss und leg den Schwerpunkt auf Strecken über Kopf.',
     range: [12, 20], rest: 60,
   },
   'kickback-kabel': {
     steps: [
-      'Stell die Rolle tief ein und nimm den Einhandgriff oder das Kabelende. Dein Gesicht zeigt zum Turm.',
+      'Stell die Rolle etwa auf Kniehöhe und nimm den Einhandgriff oder den Gummistopper am Kabel. Dein Gesicht zeigt zum Turm.',
       'Geh einen Schritt zurück und beug dich mit geradem Rücken aus der Hüfte vor. Stütz die freie Hand am Turm oder Oberschenkel ab.',
       'Zieh den Ellbogen nach hinten, bis der Oberarm am Rumpf liegt. Dort bleibt er.',
       'Streck den Arm nach hinten, bis er gerade ist. Lass den Unterarm danach langsam vom Kabel nach vorn ziehen.',
@@ -291,7 +291,7 @@ export default {
     errors: [
       ['Oberarm zieht jedes Mal mit', 'Sonst wird daraus Rudern. Bring den Ellbogen einmal in Position und bewege dann nur noch den Unterarm.'],
       ['Zu nah am Turm', 'Geh so weit zurück, dass die Platten auch bei gebeugtem Arm nicht aufsetzen.'],
-      ['Arm bleibt hinten gebeugt', 'Steck weniger Gewicht. Die volle Streckung hinter dem Körper ist der Sinn dieser Übung.'],
+      ['Arm bleibt hinten gebeugt', 'Steck so viel weniger, dass du jede Wiederholung bis zum geraden Arm schaffst und dort kurz halten kannst.'],
     ],
     tip: 'Anders als die Kurzhantel zieht das Kabel schon bei gebeugtem Arm. Lass die Hand deshalb weit nach vorn kommen und nutze den ganzen Weg.',
     range: [12, 15], rest: 60,
@@ -305,7 +305,7 @@ export default {
     ],
     cues: ['Oberarme ins Polster', 'Schultern unten lassen', 'Platten nicht aufsetzen'],
     errors: [
-      ['Ellbogen liegen neben der Drehachse', 'Verstell Sitz oder Polster. Passt die Höhe nicht, rutschen die Arme bei jeder Wiederholung.'],
+      ['Ellbogen liegen vor oder hinter der Drehachse', 'Verstell Sitz oder Polster. Passt die Position nicht, rutschen die Arme bei jeder Wiederholung.'],
       ['Gesäß hebt vom Sitz ab', 'Du drückst mit dem Körpergewicht. Steck weniger und bleib mit dem Rücken an der Lehne.'],
       ['Bewegung beginnt zu weit vorn', 'Stell den Starthebel weiter zurück, falls es einen gibt. So nutzt du auch den Bereich mit gebeugtem Ellbogen.'],
     ],
@@ -323,16 +323,16 @@ export default {
     errors: [
       ['Oberkörper kippt nach vorn', 'Bleib an der Lehne. Vorgebeugt hilft die Brust stärker mit und der Trizeps bekommt weniger ab.'],
       ['Körper hebt vom Sitz ab', 'Stell Polster oder Gurt enger. Erst wenn du fest sitzt, kommt deine Kraft an den Griffen an.'],
-      ['Griffe ziehen die Schultern hoch', 'Kehr etwas früher um oder stell den Sitz höher. Der Hals bleibt den ganzen Satz lang.'],
+      ['Griffe ziehen die Schultern hoch', 'Kehr etwas früher um oder stell den Sitz höher. Halte die Schultern bewusst weg von den Ohren.'],
     ],
-    tip: 'Du bist nicht an dein Körpergewicht gebunden und kannst fein steigern. Das macht die Maschine zu einer guten Wahl für schwere Sätze und Dropsätze.',
+    tip: 'Du bist nicht an dein Körpergewicht gebunden und steigerst in kleinen Stufen. Das macht die Maschine zu einer guten Wahl für schwere Sätze und Dropsätze.',
     range: [8, 12], rest: 120,
   },
   'dips-trizeps': {
     steps: [
       'Stütz dich mit gestreckten Armen auf parallele Holme, am besten schulterbreit. Drück die Schultern nach unten.',
       'Halte den Oberkörper aufrecht, die Beine hängen unter dir oder leicht davor. Der Blick geht geradeaus.',
-      'Senk dich in 2 bis 3 Sekunden ab, die Ellbogen zeigen nach hinten. Geh, bis die Oberarme etwa waagerecht sind.',
+      'Senk dich langsam ab, bis die Oberarme etwa waagerecht sind. Die Ellbogen zeigen dabei nach hinten, nicht zur Seite.',
       'Drück dich senkrecht hoch, bis die Ellbogen ganz gestreckt sind.',
     ],
     cues: ['Aufrecht bleiben', 'Ellbogen nach hinten', 'Oben ganz durchstrecken'],
@@ -341,7 +341,7 @@ export default {
       ['Unten in die Schultern fallen', 'Brems bis zum Schluss und kehr um, bevor die Schultern nach vorn rollen.'],
       ['Wiederholungen ohne volle Streckung', 'Das letzte Stück ist Trizepsarbeit. Mach lieber weniger Wiederholungen, dafür mit ganzem Weg.'],
     ],
-    tip: 'Mit einer Kiste unter den Füßen gehst du sicher ans Limit: Steig danach mit den Beinen hoch und häng 2 bis 3 langsame Abwärtsphasen an.',
+    tip: 'Stell dir eine Kiste unter die Füße, dann gehst du sicher ans Limit. Steig danach mit den Beinen hoch und häng 2 bis 3 langsame Abwärtsphasen an.',
     range: [6, 12], rest: 150,
   },
   'dips-trizeps-unterstuetzt': {
@@ -372,9 +372,9 @@ export default {
     errors: [
       ['Gesäß wandert von der Bank weg', 'Das zieht die Schultern weit nach hinten. Gleite mit dem Rücken fast an der Kante entlang.'],
       ['Zu tief abgesenkt', 'Kehr um, wenn die Oberarme waagerecht sind. Zieht es vorn in der Schulter, schon früher.'],
-      ['Schultern sacken zu den Ohren', 'Stütz dich vor der ersten Wiederholung aktiv aus der Bank heraus und behalte diese Spannung.'],
+      ['Schultern rutschen zu den Ohren hoch', 'Drück dich vor der ersten Wiederholung aus den Schultern heraus hoch und behalte diese Spannung.'],
     ],
-    tip: 'Die Übung streckt die Schulter weit nach hinten. Ist dir das unangenehm, nimm enge Liegestütze. Sonst steigerst du mit einer Scheibe auf den Oberschenkeln.',
+    tip: 'Unten gehen die Oberarme weit hinter den Körper. Ist dir das unangenehm, nimm enge Liegestütze. Sonst steigerst du mit einer Scheibe auf den Oberschenkeln.',
     range: [10, 20], rest: 90,
   },
   'liegestuetz-eng': {
@@ -387,7 +387,7 @@ export default {
     cues: ['Brust zu den Händen', 'Ellbogen nah am Rumpf', 'Po anspannen'],
     errors: [
       ['Hände liegen vor dem Gesicht', 'Stell sie weiter zurück, unter die Brustmitte. Sonst wird der Hebel ungünstig und die Schulter arbeitet mehr.'],
-      ['Handgelenke sind in der Raute überstreckt', 'Stell die Hände knapp schulterbreit und parallel auf oder nutze Liegestützgriffe.'],
+      ['Handgelenke tun in der Raute weh', 'Stell die Hände knapp schulterbreit und parallel auf oder nutze Liegestützgriffe.'],
       ['Ellbogen schießen zur Seite', 'Dreh die Hände leicht nach außen und stell sie etwas breiter, bis die Ellbogen nach hinten zeigen.'],
     ],
     tip: 'Geht keine saubere Wiederholung mehr, setz die Knie ab und mach direkt weiter. So wird daraus ein Dropsatz ganz ohne Geräte.',

@@ -8,6 +8,7 @@ import { lerp, clamp, sin, cos } from './lib.js';
 
 const probe = new Rig(); // scratch rig, used by drive() to find out where a pose puts a point
 const DEG = 180 / Math.PI;
+const V3 = (a) => new THREE.Vector3(...a);
 const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
 
 /** A continuous movement as one line of time instead of separate poses. marks: [second, label of the way there].
@@ -73,8 +74,9 @@ const armAt = (rig, side, angle, { out = 0.02, len = 0.625, flat = false } = {})
 };
 
 /** Pulls a flat hand towards the shoulder until the arm can reach it, for hands on their way to the floor. */
-const inReach = (a, s, max = 0.555) => {
-  const f = new THREE.Vector3(...a.fingers).normalize(), d = new THREE.Vector3(...a.palm).addScaledVector(f, -0.075).sub(s), l = d.length();
+const inReach = (a, s, max = 0.56) => {
+  const f = V3(a.fingers).normalize(), side = V3(a.thumb).cross(f).normalize(); // from the palm to the wrist, in the frame of the hand
+  const d = V3(a.palm).addScaledVector(f, DIM.palm[1]).addScaledVector(side, -DIM.palm[0]).sub(s), l = d.length();
   if (l > max) a.palm = a.palm.map((v, i) => v - d.getComponent(i) * (1 - max / l));
 };
 
@@ -195,7 +197,7 @@ function battleRopes() {
   const tl = timeline([[1.5, 'Knie gebeugt, Rumpf fest'], [3, 'Arme schnell im Wechsel'], [4.5, 'Wellen bis zum Anker']]);
   const wave = (t, s) => s * sin(360 * t / T); // -1 .. 1, left and right hand opposite
   return {
-    view: { yaw: 52, pitch: 12, pad: 0.1, alt: 100, include: [[0, 0.05, far]] }, thumb: T / 4,
+    view: { yaw: 52, pitch: 12, pad: 0.1, alt: 100, include: [[0.2, 0, far + 0.2], [-0.2, 0, far + 0.2]] }, thumb: T / 4,
     poses: tl.poses, seq: tl.seq,
     drive(p) {
       const t = tl.now(p), w = wave(t, 1); p.time = t;
@@ -289,12 +291,13 @@ function burpee() {
         const go = track(t, [0.84, 0], [1.16, 1], [2.5, 1], [2.86, 0]), hop = 0.07 * (sin(180 * clamp((t - 0.84) / 0.32)) + sin(180 * clamp((t - 2.5) / 0.36)));
         p.legs = { foot: [lerp(x, 0.11, go), hop, back * go], yaw: 12 - 8 * go, tip: track(t, [0.45, 0], [0.74, 22], [0.84, 22], [1.14, 74], [2.5, 74], [2.86, 22], [2.9, 22]) };
       }
-      const rig = probe.solve(p), s = rig.b.uarmL.p;
-      const w = track(t, [0.4, 0], [0.72, 1], [2.88, 1], [3.06, 0]), angle = track(t, [0, 4], [0.1, 4], [0.7, 55], [2.9, 40], [3.4, 172], [3.55, 172], [4.1, 4]), len = track(t, [0, 0.62], [3, 0.6], [3.35, 0.695], [3.5, 0.695], [3.9, 0.6], [4.2, 0.62]), S = sin(angle), C = cos(angle);
+      const shrug = track(t, [0.1, 0], [0.72, 6], [1.2, 8], [2.5, 8], [2.9, 6], [3.1, 10], [3.4, 24], [3.55, 24], [4.1, 0]);
+      const s = probe.solve({ ...p, arms: { auto: false, shrug } }).b.uarmL.p;
+      const w = track(t, [0.4, 0], [0.72, 1], [2.76, 1], [3.16, 0]), angle = track(t, [0, 4], [0.1, 4], [0.7, 55], [2.9, 40], [3.4, 172], [3.55, 172], [4.1, 4]), len = track(t, [0, 0.62], [3, 0.6], [3.35, 0.695], [3.5, 0.695], [3.9, 0.6], [4.2, 0.62]), S = sin(angle), C = cos(angle);
       const to = [s.x + 0.03, s.y - len * C, s.z + len * S], deep = 1 - (flat ? plank / top : 1), m = (a, b) => a.map((v, i) => lerp(v, b[i], w));
       p.arms = { palm: m(to, hands), fingers: m([0, -C, S], [-0.05, 0, 1]), thumb: m([0, S, C], [-1, 0, -0.05]), pole: m([0.5, -S, -C], [lerp(0.7, 0.8, deep), lerp(0, 0.7, deep), -1]),
-        auto: false, shrug: track(t, [0.1, 0], [0.72, 6], [1.2, 8], [2.5, 8], [2.9, 6], [3.1, 10], [3.4, 24], [3.55, 24], [4.1, 0]) };
-      if (w < 1) inReach(p.arms, s);
+        auto: false, shrug };
+      inReach(p.arms, s);
       p.hands = 'open';
     },
   };
@@ -336,8 +339,8 @@ function powerClean() {
     drive(p) {
       const t = tl.now(p);
       const [y, z, lean, shrug, bz] = tracks(t, [
-        [0, 0.6, -0.275, 57, 0, 0.102], [0.1, 0.6, -0.275, 57, 0, 0.102], [0.9, 0.775, -0.25, 51, 0, 0.085], [1.2, 0.86, -0.085, 21, 0, 0.105], [1.42, 0.99, 0.03, -5, 10, 0.12], [1.54, 0.985, 0.03, -4, 16, 0.13],
-        [1.72, 0.84, -0.07, 6, 4, 0.13], [1.92, 0.765, -0.13, 13, 0, 0.13], [2.04, 0.765, -0.13, 13, 0, 0.13], [2.6, 0.93, -0.02, 0, 0, 0.13], [2.95, 0.93, -0.02, 0, 0, 0.13], [3.2, 0.9, -0.05, 4, 0, 0.13], [3.5, 0.915, -0.04, 8, 0, 0.115], [3.75, 0.9, -0.1, 22, 0, 0.108], [4.1, 0.8, -0.24, 48, 0, 0.09], [4.62, 0.6, -0.275, 57, 0, 0.102]]);
+        [0, 0.582, -0.275, 57, 0, 0.102], [0.1, 0.582, -0.275, 57, 0, 0.102], [0.9, 0.775, -0.25, 51, 0, 0.085], [1.2, 0.86, -0.085, 21, 0, 0.105], [1.42, 0.99, 0.03, -5, 10, 0.136], [1.54, 0.985, 0.03, -4, 16, 0.145],
+        [1.72, 0.84, -0.07, 6, 4, 0.13], [1.92, 0.765, -0.13, 13, 0, 0.13], [2.04, 0.765, -0.13, 13, 0, 0.13], [2.6, 0.93, -0.02, 0, 0, 0.13], [2.95, 0.93, -0.02, 0, 0, 0.13], [3.2, 0.9, -0.05, 4, 0, 0.13], [3.5, 0.915, -0.04, 8, 0, 0.115], [3.75, 0.9, -0.1, 22, 0, 0.108], [4.1, 0.8, -0.24, 48, 0, 0.09], [4.62, 0.582, -0.275, 57, 0, 0.102]]);
       const wide = track(t, [1.55, 0], [1.8, 1], [4.1, 1], [4.6, 0]), hop = 0.03 * sin(180 * clamp((t - 1.55) / 0.27));
       Object.assign(p, lifter([y, z, lean, shrug], { x: 0.12 + 0.045 * wide, y: hop, yaw: 10 + 10 * wide, point: 40 }));
       const rig = probe.solve(p), s = rig.b.uarmL.p, rack = inChest(rig, RACK), low = below(s, x, bz);
@@ -401,7 +404,6 @@ function cleanPress() {
 
 // ---------- turkish get-up ----------
 
-const V3 = (a) => new THREE.Vector3(...a);
 /** Orientation of a body part as quaternion numbers: `up` points to the head, `left` to the left side of the figure. */
 const facing = (up, left) => {
   const y = V3(up).normalize(), x = V3(left).addScaledVector(y, -y.dot(V3(left))).normalize();
@@ -418,8 +420,8 @@ const trunk = (p, at, pel, chest) => {
  *  0 lying, 1 on the elbow, 2 on the hand, 3 hips up, 4 on the knee, 5 half kneeling, 6 standing. */
 function turkishGetUp() {
   const m = 0.018, hand = [0.5, m, -0.06], footL = [0.17, m, 0.42];
-  const tl = timeline([[1.7, 'Auf den Ellbogen aufrollen'], [3, 'Auf die Hand hochdrücken'], [4.3, 'Hüfte anheben'], [5.8, 'Bein nach hinten durchziehen'], [7.3, 'Oberkörper aufrichten'], [9.2, 'Aufstehen, Arm bleibt senkrecht'],
-    [10.7, 'Rückwärts ins Knie absenken'], [11.9, 'Hand wieder aufsetzen'], [13.1, 'Bein nach vorn durchziehen'], [14.1, 'Gesäß absetzen'], [15.7, 'Langsam auf den Rücken rollen']]);
+  const tl = timeline([[1.4, 'Auf den Ellbogen aufrollen'], [2.5, 'Auf die Hand hochdrücken'], [3.6, 'Hüfte anheben'], [4.85, 'Bein nach hinten durchziehen'], [6.1, 'Oberkörper aufrichten'], [7.7, 'Aufstehen, Arm bleibt senkrecht'],
+    [8.9, 'Rückwärts ins Knie absenken'], [9.9, 'Hand wieder aufsetzen'], [10.85, 'Bein nach vorn durchziehen'], [11.65, 'Gesäß absetzen'], [12.9, 'Langsam auf den Rücken rollen']]);
   // position of the hips, orientation of pelvis and chest
   const X = [1, 0, 0], KEYS = [
     [0, [0, m + 0.112, 0], facing([0, 0, -1], X), facing([0, 0, -1], X)],
@@ -443,10 +445,10 @@ function turkishGetUp() {
   };
   const tuneFree = [[0, 1], [4.05, 1], [4.6, 0], [6, 0]];
   return {
-    view: { yaw: -42, pitch: 12, pad: 0.1, alt: 20 }, thumb: 5.8,
+    view: { yaw: -42, pitch: 12, pad: 0.1, alt: 20 }, thumb: 4.85,
     poses: tl.poses, seq: tl.seq,
     drive(p) {
-      const t = tl.now(p), u = track(t, [0.2, 0], [1.6, 1], [1.8, 1], [2.9, 2], [3.1, 2], [4.2, 3], [4.35, 3], [5.7, 4], [6, 4], [7.2, 5], [7.45, 5], [8.8, 6], [9.3, 6], [10.6, 5], [10.8, 5], [11.8, 4], [12, 4], [13, 3], [13.1, 3], [14, 2], [14.1, 2], [14.8, 1], [14.85, 1], [15.6, 0]);
+      const t = tl.now(p), u = track(t, [0.15, 0], [1.35, 1], [1.5, 1], [2.4, 2], [2.6, 2], [3.5, 3], [3.65, 3], [4.75, 4], [5, 4], [6, 5], [6.2, 5], [7.35, 6], [7.8, 6], [8.85, 5], [9, 5], [9.8, 4], [9.95, 4], [10.8, 3], [10.9, 3], [11.6, 2], [11.7, 2], [12.25, 1], [12.3, 1], [12.85, 0]);
       body(p, u); p.u = u;
       // loaded arm: always vertical above its shoulder, wherever the body is
       p.armL = { thumb: [-0.2, 0, -1], pole: [1, 0, 0.2] };
@@ -454,8 +456,12 @@ function turkishGetUp() {
       for (let i = 0; i < 4; i++) { p.armL.grip = [s.x, s.y + 0.643, s.z]; s = probe.solve(p).b.uarmL.p.clone(); }
       // free arm: planted on the floor, then loose at the side
       const r = probe.b.uarmR.p, w = track(u, ...tuneFree), mixed = (a, b) => a.map((v, i) => lerp(v, b[i], w));
-      p.armR = { auto: false, palm: mixed([-r.x + 0.13, r.y - 0.6, r.z + 0.06], hand), fingers: mixed([0.1, -1, 0.15], [0.55, 0, 0.83]), thumb: mixed([0, 0.15, 1], [-0.83, 0, 0.55]), pole: tracks(u, [[0, 0.6, 0.2, -1], [1, 0.1, -1, -0.5], [2, 0.3, -0.2, -1], [4, 0.2, 0, -1], [5, 0.5, 0, -1]]) };
+      p.armR = { auto: false, palm: mixed([-r.x + 0.13, r.y - 0.6, r.z + 0.06], hand), fingers: mixed([0.1, -1, 0.15], [0.55, 0, 0.83]), thumb: mixed([0, 0.15, 1], [-0.83, 0, 0.55]), pole: tracks(u, [[0, 0.6, -0.6, -1], [1, 0.1, -1, -0.5], [2, 0.3, -0.2, -1], [4, 0.2, 0, -1], [5, 0.5, 0, -1]]) };
       if (w < 1) inReach(p.armR, new THREE.Vector3(-r.x, r.y, r.z));
+      if (u < 2) { // while the arm lies on the mat the elbow rests on it and does not sink in
+        const y = p.armR.pole[1], low = (q) => { p.armR.pole[1] = y + q; return probe.solve(p).b.farmR.p.y < m + 0.037; };
+        if (low(0)) { let lo = 0, hi = 3; for (let i = 0; i < 12; i++) { const q = (lo + hi) / 2; if (low(q)) lo = q; else hi = q; } low(hi); }
+      }
       p.handR = 'open';
       // eyes on the bell, forward again when standing
       const h = probe.b.head.p, g = V3(p.armL.grip).sub(h).normalize().applyQuaternion(probe.b.chest.q.clone().invert()), look = track(u, [0, 0.9], [5, 0.9], [6, 0.1]);

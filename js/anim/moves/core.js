@@ -1,6 +1,6 @@
-// Calves and abs.
+// Calves, abs and trunk.
 
-import { Vector3 } from '../../../vendor/three.module.min.js';
+import { Vector3, Quaternion, SphereGeometry, TorusGeometry } from '../../../vendor/three.module.min.js';
 import { Rig, DIM } from '../rig.js';
 import { stand, onBench, supine, mix, mirror, downUp, upDown, lerp, clamp, sin, cos } from './lib.js';
 import { MOVES as SQUAT } from './squat.js';
@@ -621,7 +621,296 @@ function abWheel({ r = 0.095, half = 0.105, reach = 0.635 } = {}) {
   };
 }
 
-export const MOVES = { standingCalf, seatedCalf, legPressCalf, donkeyCalf, tibialisRaise, crunch, cableCrunch, crunchMachine, declineCrunch, ballCrunch, reverseCrunch, bicycleCrunch, sitUp, vUp, flutterKicks, lyingLegRaise, dragonFlag, hangingRaise, supportedRaise, abWheel };
+// ---------- planks and other holds ----------
+
+/** Value between lo and hi where the growing function f crosses zero. */
+const root = (f, lo, hi) => { for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (f(m) < 0) lo = m; else hi = m; } return (lo + hi) / 2; };
+const LEG = DIM.thigh + DIM.shin, TRUNK = DIM.spineY + DIM.chestY + DIM.shoulder[1]; // ankle to hip, hip to the height of the shoulders
+/** Sole point that puts the ankle joint at [y, z] while the foot stands with this pitch and tip. */
+const soleFor = ([y, z], x, { pitch = 0, tip = 0 }) => { const [oy, oz] = ankleOf({ foot: [0, 0, 0], pitch, tip }); return { foot: [x, y - oy, z - oz], pitch, tip }; };
+/** Straight leg along a world direction with the kneecap towards `front`, as forward kinematics. */
+const legAlong = (rig, side, dir, front, foot = {}) => {
+  const s = side === 'L' ? 1 : -1, inv = rig.b.pelvis.q.clone().invert(), local = (a) => new Vector3(...a).normalize().applyQuaternion(inv);
+  const u = local(dir), z = local(front), el = new Vector3(0, -1, 0).angleTo(u); z.addScaledVector(u, -z.dot(u));
+  z.applyQuaternion(new Quaternion().setFromAxisAngle(new Vector3(0, -1, 0).cross(new Vector3(u.x, 0, u.z)).normalize(), -el));
+  return { el: el * 180 / Math.PI, az: atan(s * u.x, u.z), rot: s * atan(z.x, z.z), knee: 0, ...foot };
+};
+/** Hand resting on the hip bone, elbow out to the side. */
+const ON_HIP = { space: 'pelvis', palm: [0.155, 0.075, 0.03], fingers: [0, -0.55, 0.85], thumb: [0, 0.85, 0.55], pole: [1, 0.1, -0.5] };
+const ELBOW = MAT + 0.042; // elbow joint with the forearm on the mat
+/** Static exercise: get into the position (a to b), hold it while breathing (b, c), leave it again. */
+const holdSeq = (into, hold, out, rest = out, { u = 1.3, d = 1.3 } = {}) =>
+  [['b', u, into], ['c', 1.6, hold], ['b', 1.6, 'Ruhig weiteratmen'], ['c', 1.6, hold], ['b', 1.6, 'Ruhig weiteratmen'], ['a', d, out], ['a', 0.5, rest]];
+
+/** Plank on the forearms. Elbows and toes stay where they are, the knees come off the mat until the body is one line. */
+function forearmPlank() {
+  const toes = { foot: [DIM.hip[0], MAT + 0.016, -DIM.ball], yaw: 0, tip: 72, pole: [0, -1, 0.1] }, [ay, az] = ankleOf(toes);
+  const line = atan(ELBOW + DIM.upper - 0.013 - ay, (LEG + TRUNK) * 0.99), down = -Math.asin((ay - MAT - 0.055) / DIM.shin) * 180 / Math.PI; // slope of the straight body, of the shins with the knees on the mat
+  const E = new Vector3(0.175, ELBOW, az + cos(line) * (LEG + TRUNK) + 0.002);
+  return {
+    view: { yaw: 68, pitch: 10, pad: 0.13, alt: 110, at: [0, 0.24, 0.76] },
+    poses: { a: { k: 0, air: 0 }, b: { k: 1, air: 0 }, c: { k: 1, air: 1 } },
+    seq: holdSeq('Knie abheben, Körper strecken', 'Bauch und Po fest anspannen', 'Knie wieder absetzen', 'Ellbogen unter den Schultern'),
+    drive(p) {
+      const s = lerp(down, line, p.k), t = lerp(20, line, p.k);
+      p.legs = toes; p.spine = [1.6 * p.air, 0, 0]; p.chest = [-1 * p.air, 0, 0]; p.neck = [lerp(-14, -7, p.k), 0, 0]; p.hands = 'open';
+      p.pelvis = { p: [0, ay + DIM.shin * sin(s) + DIM.thigh * sin(t), az + DIM.shin * cos(s) + DIM.thigh * cos(t)], r: [90, 0, 0] };
+      const reach = (u) => { p.pelvis.r[0] = 90 - u; return probe.solve(p).b.uarmL.p.distanceTo(E) - DIM.upper; };
+      reach(root(reach, line - 8, line + 30));
+      p.arms = { palm: [E.x - 0.015, MAT, E.z + DIM.fore + 0.075], fingers: [0, 0, 1], thumb: [-1, 0, 0], pole: E.clone().sub(probe.b.uarmL.p).toArray() };
+    },
+    gear: (k) => longMat(k, 0.86, 1.95),
+  };
+}
+
+/** Bench standing crosswise in front of the feet, open below the pad. x: its middle, y: top. */
+function sideBench(k, { x, y, len = 1.05 }) {
+  k.pad(0.28, 0.07, len, [x, y - 0.035, 0]); k.box(0.07, 0.03, len * 0.84, [x, y - 0.082, 0]);
+  for (const s of [-1, 1]) { k.beam([x, 0.05, s * len * 0.4], [x, y - 0.09, s * len * 0.4], 0.06); k.box(0.42, 0.05, 0.07, [x, 0.026, s * len * 0.4]); }
+}
+
+/** Side plank. Elbow and feet stay in place, the hips rise until the body is one line.
+ *  On the floor the left arm supports and the legs are stacked. bench: height of a bench for the foot of the upper leg (Copenhagen plank),
+ *  then everything is mirrored, so that the left leg is the upper one, and the lower leg follows from below. */
+function sidePlank({ bench = 0 } = {}) {
+  const E = new Vector3(0, ELBOW, -0.012), low = 0.052; // low: ankle height with the foot lying on its side, a little more with the weight on its edge
+  const ankle = bench ? bench + 0.047 : MAT + 0.07, off = bench ? -DIM.hip[0] : DIM.hip[0]; // the leg that carries, seen from the middle of the hips
+  const straight = root((P) => ankle + off * cos(P) + (LEG + TRUNK) * sin(P) - DIM.shoulder[0] * cos(P) - ELBOW - DIM.upper, -10, 40);
+  const x = -cos(straight) * (LEG + TRUNK) + off * sin(straight) - DIM.shoulder[0] * sin(straight); // of that ankle, so that the elbow ends up below the shoulder
+  const rise = bench ? 0 : low + MAT - ankle, down = root((t) => ankle + rise + LEG * sin(t) + (off - DIM.hip[0]) - MAT - 0.078, -30, 20);
+  return {
+    view: { yaw: bench ? 22 : -30, pitch: bench ? 5 : 11, pad: 0.14, alt: bench ? 62 : -66, ...(bench && { include: [[0.25 - x, 0, 0.55], [0.25 - x, 0, -0.55]] }) },
+    poses: { a: { k: 0, air: 0 }, b: { k: 1, air: 0 }, c: { k: 1, air: 1 } },
+    seq: bench ? holdSeq('Hüfte heben, unteres Bein nachziehen', 'Oberes Bein in die Bank drücken', 'Hüfte langsam absenken', 'Ellbogen unter der Schulter')
+      : holdSeq('Hüfte vom Boden heben', 'Gerade Linie halten', 'Hüfte langsam absenken', 'Ellbogen unter der Schulter'),
+    drive(p) {
+      const P = lerp(bench ? 6 : 7, straight, p.k) + 0.5 * p.air, t = lerp(down, straight, p.k) + 0.5 * p.air;
+      Object.assign(p, {
+        pelvis: { p: [x + LEG * cos(t) - off * sin(P), ankle + rise * (1 - p.k) + LEG * sin(t) + off * cos(P), 0], r: [0, 0, P - 90] }, neck: [0, lerp(12, 0, p.k), 0], hands: 'open', armR: ON_HIP,
+      });
+      const bend = (b) => { p.spine = [0, -b * 0.5, 0]; p.chest = [0, -b * 0.5, 0]; return probe.solve(p).b.uarmL.p.distanceTo(E) - DIM.upper; };
+      bend(root(bend, -12, 60));
+      p.armL = { palm: [E.x, MAT, E.z + DIM.fore + 0.075], fingers: [0, 0, 1], thumb: [-1, 0, 0], pole: E.clone().sub(probe.b.uarmL.p).toArray() };
+      const leg = (side, a, y = 0, o) => legAlong(probe, side, [-cos(a), -sin(a), 0], [0, y, 1], { ankle: 6, ...o });
+      if (bench) {
+        const h = probe.b.thighL.p.y, rest = Math.asin((h - MAT - low) / LEG) * 180 / Math.PI, up = Math.asin((h - bench + 0.17) / LEG) * 180 / Math.PI;
+        p.legR = leg('R', t); p.legL = leg('L', lerp(rest, up, p.k));
+        const m = mirror(p); for (const k of Object.keys(m)) p[k] = m[k];
+      } else { p.legL = leg('L', t); p.legR = leg('R', t + lerp(5, 7.2, p.k)); }
+    },
+    gear(k) {
+      if (bench) { k.floorMat({ at: [-0.5, 0, 0.05], w: 1.35, d: 0.75 }); sideBench(k, { x: -x + 0.03, y: bench }); }
+      else k.floorMat({ at: [-0.62, 0, 0.05], w: 1.95, d: 0.75 });
+    },
+  };
+}
+
+/** Hollow hold: starts tucked, then arms and legs stretch out while the lower back stays on the floor. */
+function hollowHold({ legs = 15 } = {}) {
+  return {
+    view: { yaw: 68, pitch: 10, pad: 0.12, alt: 100, at: [0, 0.27, -0.06] },
+    poses: { a: { k: 0, air: 0 }, b: { k: 1, air: 0 }, c: { k: 1, air: 1 } },
+    seq: holdSeq('Arme und Beine lang strecken', 'Unteren Rücken in den Boden drücken', 'Knie wieder anziehen', 'Lendenwirbel bleiben am Boden', { u: 1.6 }),
+    drive(p) {
+      const { k } = p, out = ramp(k, 0, 0.9);
+      p.pelvis = { p: [0, 0.13, 0], r: [lerp(-97, -95, k), 0, 0] }; p.spine = [lerp(16, 13, k) + 0.8 * p.air, 0, 0]; p.chest = [lerp(22, 19, k) + 0.8 * p.air, 0, 0]; p.neck = [lerp(12, 8, k), 0, 0];
+      p.legs = { el: lerp(103, legs + 1.2 * p.air, k), az: 0, rot: 3, knee: lerp(100, 1, k), ankle: lerp(20, 42, k) }; lieOn(p, MAT, undefined);
+      p.arms = { el: lerp(62, 172, out), az: lerp(6, 12, out), rot: 0, elbow: lerp(8, 4, k), pro: 40 }; p.hands = 'open';
+    },
+    gear: (k) => longMat(k, -0.02, 1.95),
+  };
+}
+
+/** Low parallel bar on two feet, standing on the mat. */
+function parallette(k, x, h, len = 0.42) {
+  k.rod([x, h, -len / 2], [x, h, len / 2], 0.018, 'steel'); k.rod([x, h, -0.09], [x, h, 0.09], 0.0195, 'rubber');
+  for (const s of [-1, 1]) { const z = s * (len / 2 - 0.045); k.beam([x, MAT + 0.01, z], [x, h - 0.012, z], 0.034); k.box(0.24, 0.03, 0.04, [x, MAT + 0.015, z]); }
+}
+
+/** L-sit on parallettes. Starts sitting between them, pushes the shoulders down until the arms are straight and stretches the legs forward. */
+function lSit({ h = 0.24, x = 0.245 } = {}) {
+  return {
+    view: { yaw: 58, pitch: 9, pad: 0.1, alt: 92 },
+    poses: { a: { k: 0, air: 0 }, b: { k: 1, air: 0 }, c: { k: 1, air: 1 } },
+    seq: holdSeq('Hochdrücken, Beine nach vorn strecken', 'Schultern tief, Beine waagerecht', 'Kontrolliert absetzen', 'Hände fest um die Griffe', { u: 1.5 }),
+    drive(p) {
+      const { k } = p, up = ramp(k, 0, 0.75), lean = lerp(-9, 3, k);
+      p.pelvis = { p: [0, 0.108, 0], r: [lean, 0, 0] }; p.spine = [lerp(5, 7, k), 0, 0]; p.chest = [lerp(2, -2, k), 0, 0]; p.neck = [lerp(0, -4, k), 0, 0];
+      p.legs = { el: lerp(131, 91, k) + lean - 1.2 * p.air, az: 0, rot: 2, knee: lerp(84, 1, k), ankle: lerp(4, 34, k) };
+      p.arms = { grip: [x, h, 0], thumb: [0, 0, 1], pole: [0.35, 0, -1], shrug: lerp(12, -9, up), auto: false };
+      for (let i = 0; i < 4; i++) { // straight arms carry the figure, its centre of mass is above the bars
+        const rig = probe.solve(p), S = rig.b.uarmL.p; let c = 0, m = 0; for (const [n, w, o] of MASS) { c += rig.at(n, o).z * w; m += w; }
+        const dz = lerp(-0.09 - p.pelvis.p[2], -c / m, up), high = h + Math.sqrt(0.632 ** 2 - (S.x - x) ** 2 - (S.z + dz) ** 2) - S.y + p.pelvis.p[1];
+        p.pelvis.p[2] += dz; p.pelvis.p[1] = lerp(MAT + 0.104, high, up);
+      }
+    },
+    gear(k) { k.floorMat({ at: [0, 0, 0.3], d: 1.6, w: 0.86 }); for (const s of [-1, 1]) parallette(k, s * x, h); },
+  };
+}
+
+/** Mountain climber: high plank, the knees run to the chest one after the other. l, r: 0 = foot at the back, 1 = knee at the chest. */
+function mountainClimber() {
+  const back = { foot: [0.09, 0.016, -DIM.ball], tip: 74 }, A = ankleOf(back), S = 0.592, a = Math.asin((S - 0.011 - A[0]) / (LEG + TRUNK)) * 180 / Math.PI;
+  const hip = [A[0] + LEG * 0.999 * sin(a), A[1] + LEG * 0.999 * cos(a)], front = [0.205, hip[1] + 0.05], palm = [0.215, 0.007, hip[1] + TRUNK * cos(a) + 0.07];
+  const say = ['Knie zügig zur Brust ziehen', 'Hüfte bleibt tief', 'Schultern über den Händen', 'Im Takt weiteratmen'];
+  return {
+    view: { yaw: 64, pitch: 10, pad: 0.11, alt: 112, at: [0, 0.36, 0.72] },
+    poses: { a: { l: 0, r: 1 }, b: { l: 1, r: 0 } },
+    seq: say.flatMap((l) => [['b', 0.42, l], ['b', 0.1, l], ['a', 0.42, l], ['a', 0.1, l]]),
+    drive(p) {
+      const mid = sin(180 * p.l), lift = 0.06 * mid; // both feet are in the air while they change places
+      p.pelvis = { p: [0, hip[0] + lift, hip[1]], r: [90 - a, 0, 0] }; p.spine = [4, 0, 0]; p.chest = [2, 0, 0]; p.neck = [-12, 0, 0]; p.hands = 'open';
+      for (let i = 0; i < 3; i++) p.pelvis.r[0] += (probe.solve(p).b.uarmL.p.y - S) / TRUNK * 57;
+      const leg = (k) => {
+        const turn = lerp(74, 100, k), tip = 74 * (1 - ramp(k, 0, 0.3)), at = [lerp(A[0], front[0], k) + 0.07 * sin(180 * k), lerp(A[1], front[1], k) + 0.06 * sin(180 * k)];
+        return { ...soleFor(at, 0.09, { pitch: turn - tip, tip }), yaw: 0, pole: [0.12, -0.5, 1] };
+      };
+      p.legL = leg(p.l); p.legR = leg(p.r);
+      p.arms = { palm, thumb: [-1, 0, -0.12], fingers: [-0.12, 0, 1], pole: [0.7, 0, -1], protract: 8 };
+    },
+  };
+}
+
+// ---------- rotation and side bends ----------
+
+/** Medicine ball between the palms. */
+function medicineBall(k, r) {
+  const g = k.groupAt(); k.mesh(new SphereGeometry(r, 28, 20), 'rubber', g);
+  const seam = k.mesh(new TorusGeometry(r, 0.006, 8, 36), 'accent', g); seam.rotation.y = Math.PI / 2; k.mesh(new TorusGeometry(r, 0.006, 8, 36), 'accent', g);
+  k.onAfter((rig) => { const L = rig.at('handL', DIM.palm), R = rig.at('handR', [-DIM.palm[0], DIM.palm[1], DIM.palm[2]]); g.position.copy(L).add(R).multiplyScalar(0.5); g.quaternion.setFromUnitVectors(new Vector3(1, 0, 0), L.sub(R).normalize()); });
+}
+
+/** Russian twist: leaning back on the seat with the feet in the air, the trunk turns from side to side and takes the ball along. */
+function russianTwist({ lean = -36, r = 0.11 } = {}) {
+  return {
+    view: { yaw: 38, pitch: 12, pad: 0.14, alt: 84, at: [0, 0.42, 0.16] },
+    poses: { a: { q: -1 }, b: { q: 1 } },
+    seq: [['b', 1.15, 'Oberkörper nach links drehen'], ['b', 0.35, 'Ball neben die Hüfte führen'], ['a', 1.15, 'Oberkörper nach rechts drehen'], ['a', 0.35, 'Beine bleiben ruhig']],
+    drive(p) {
+      const { q } = p, far = Math.abs(q) ** 3;
+      p.pelvis = { p: [0, 0.12, 0], r: [lean, 0, 0] }; p.spine = [6, 0, 14 * q]; p.chest = [6, 3 * q, 30 * q]; p.neck = [4, 0, 6 * q];
+      p.legs = { el: 134 + lean, az: 0, rot: 2, knee: 82, ankle: 14 }; lieOn(p, MAT + 0.012);
+      const rig = probe.solve(p), c = rig.at('chest', [0.11 * q, lerp(0.02, -0.14, far), lerp(0.4, 0.35, far)]), u = rig.dir('chest', [1, 0, 0]);
+      const f = rig.dir('chest', [0, -0.45, 1]), up = rig.dir('chest', [0, 1, 0.45]);
+      const arm = (s) => { const w = (v) => [v.x * s, v.y, v.z]; return { palm: w(c.clone().addScaledVector(u, s * r)), fingers: w(f), thumb: w(up), pole: [0.9, -1, -0.2] }; };
+      p.armL = arm(1); p.armR = arm(-1); p.hands = 'open';
+    },
+    gear(k) { k.floorMat({ at: [0, 0, 0.1], d: 1.5, w: 0.8 }); medicineBall(k, r); },
+  };
+}
+
+/** Both fists on one grip, the left hand above the right one. c: centre, axis: direction of the thumbs. */
+const onGrip = (p, c, axis, pole, poleR = pole, gap = 0.043) => {
+  const n = axis.clone().normalize(), at = (s) => { const g = c.clone().addScaledVector(n, s * gap); return { grip: [g.x * s, g.y, g.z], thumb: [n.x * s, n.y, n.z] }; };
+  p.armL = { ...at(1), pole }; p.armR = { ...at(-1), pole: poleR };
+};
+/** Handle for both hands on a cable: the straps meet in a ring on the way to the pulley. Returns the hook point. */
+function twinHandle(k, point) {
+  const bar = k.rod([0, 0, 0], [0, 1, 0], 0.0155, 'rubber'), straps = [1, -1].map((s) => [s, k.rod([0, 0, 0], [0, 1, 0], 0.006, 'dark'), k.disc([0, 0, 0], 0.021, 0.012, [0, 1, 0], 'steel')]), ring = k.disc([0, 0, 0], 0.016, 0.02, [0, 1, 0], 'steel');
+  const hook = (rig) => { const m = rig.gripMid(); return m.addScaledVector(point.clone().sub(m).normalize(), 0.15); };
+  k.onAfter((rig) => {
+    const m = rig.gripMid(), t = rig.grip('L').sub(rig.grip('R')).normalize(), end = (s) => m.clone().addScaledVector(t, s * 0.1), h = hook(rig);
+    bar.userData.setEnds(end(-1), end(1)); ring.position.copy(h);
+    for (const [s, strap, cap] of straps) { strap.userData.setEnds(end(s), h); cap.position.copy(end(s)); cap.quaternion.setFromUnitVectors(new Vector3(0, 1, 0), t); }
+  });
+  return hook;
+}
+/** Cable tower on the figure's right side, facing it. */
+const sideTower = (k, { x, z, pulley }) => k.tower({ at: [-x - 0.2, 0, z], yaw: 90, pulley, h: 2.12, reach: 0.2 });
+
+/** Pallof press: the cable pulls to the right side, trunk and hips do not turn while the hands go out and back. */
+function pallofPress({ y = 1.24, near = 0.235, far = 0.58 } = {}) {
+  const body = stand(0.17, { pelvis: { p: [0, 0.895, -0.03], r: [5, 0, 0] }, chest: [-3, 0, 0], neck: [-2, 0, 0], arms: null });
+  return {
+    view: { yaw: 40, pitch: 8, pad: 0.12, alt: 5, at: [-0.2, 0.98, 0.1], include: [[-1.05, 0, 0.3], [-0.95, 2.1, 0.3]] },
+    poses: { a: mix(body, { k: 0 }), b: mix(body, { k: 1 }) },
+    seq: [['b', 1.3, 'Hände gerade nach vorn drücken'], ['b', 1.4, 'Halten, der Rumpf dreht nicht mit'], ['a', 1.3, 'Langsam zur Brust zurück'], ['a', 0.5, 'Hüfte und Schultern bleiben gerade']],
+    drive(p) { onGrip(p, new Vector3(0, y + 0.02 * p.k, lerp(near, far, p.k)), new Vector3(0, 1, 0), [0.75, -1, -0.35]); },
+    gear(k) { const t = sideTower(k, { x: 0.95, z: 0.3, pulley: y + 0.01 }); k.cable(t, twinHandle(k, t.point)); },
+  };
+}
+
+/** Woodchopper from a high pulley on the right down to the outside of the left knee. Trunk and hips turn together, the arms stay long and only pass the movement on. */
+function woodchopper() {
+  const PULLEY = { x: 0.98, z: 0.55, pulley: 1.98 };
+  // pelvis: height, lean, yaw, shift to the left. trunk: flexion and twist. hands: direction of the arms seen from the middle of the shoulders
+  const pose = (y, lean, yaw, shift, flex, twist, az, el, o) => ({ pelvis: { p: [shift, y, -0.03], r: [lean, yaw, 0] }, spine: [flex, 0, twist * 0.35], chest: [flex, 0, twist * 0.65], neck: [-lean * 0.3, 0, 0], az, el, ...o });
+  return {
+    view: { yaw: 24, pitch: 8, pad: 0.1, alt: 70, at: [-0.24, 1, 0.15], include: [[-1.3, 0, 0.55], [-1.25, 2.12, 0.55]] },
+    poses: {
+      a: pose(0.905, 2, -24, -0.035, -1, -30, -72, 24, { rx: 0, lx: 1 }),
+      b: pose(0.805, 20, 30, 0.05, 6, 28, 52, -52, { rx: 1, lx: 0 }),
+    },
+    seq: upDown('Diagonal nach unten ziehen', 'Langsam nach oben zurückführen', { u: 1.2, d: 1.9, hold: 0.35, rest: 0.3, holdLabel: 'Rumpf und Hüfte drehen mit' }),
+    drive(p) {
+      p.legL = { foot: [0.23, 0, 0.02], yaw: lerp(18, 8, p.lx), tip: 10 * p.lx, pole: [0.35, 0.15, 1] }; p.legR = { foot: [0.23, 0, 0.0], yaw: lerp(14, -30, p.rx), tip: 26 * p.rx, pole: [lerp(0.3, -0.4, p.rx), 0.15, 1] };
+      const rig = probe.solve({ ...p, arms: {} }), M = rig.b.uarmL.p.clone().add(rig.b.uarmR.p).multiplyScalar(0.5), d = new Vector3(sin(p.az) * cos(p.el), sin(p.el), cos(p.az) * cos(p.el));
+      const axis = new Vector3(0, 1, 0).addScaledVector(d, -d.y), grip = (l) => onGrip(p, M.clone().addScaledVector(d, l), axis, [0.6, -0.8, -0.2]);
+      const far = (l) => { grip(l); const q = probe.solve(p); return Math.max(...['L', 'R'].map((s) => q.b['uarm' + s].p.distanceTo(q.grip(s)))) - 0.628; };
+      grip(root(far, 0.3, 0.7));
+    },
+    gear(k) { const t = sideTower(k, PULLEY); k.cable(t, twinHandle(k, t.point)); },
+  };
+}
+
+/** Torso rotation machine: hips and legs are fixed, the frame with back pad, arm rollers and handles hangs on a vertical axle above the head and turns with the chest. */
+function torsoRotation({ turn = 44 } = {}) {
+  const seat = 0.52, hip = seat + 0.108, top = 1.78;
+  let rotor, stack;
+  return {
+    view: { yaw: 32, pitch: 13, pad: 0.12, alt: 80, at: [0, 0.92, -0.1], include: [[0, 1.95, -0.7], [0, 0, -0.8]] },
+    poses: { a: { q: -1 }, b: { q: 1 } },
+    seq: [['b', 1.5, 'Aus dem Rumpf nach links drehen'], ['b', 0.4, 'Becken bleibt fest auf dem Sitz'], ['a', 2, 'Langsam zurückdrehen lassen'], ['a', 0.35, 'Dehnung kurz halten']],
+    drive(p) {
+      const t = turn * p.q; rotor.set(t); stack.lift(0.15 * (p.q + 1));
+      Object.assign(p, { pelvis: { p: [0, hip, 0], r: [0, 0, 0] }, spine: [0, 0, t * 0.32], chest: [0, 0, t * 0.68], neck: [0, 0, 0], legs: { foot: [0.15, 0.1, 0.4], yaw: 4, pitch: -6 } });
+      const arm = (s) => { const g = rotor.world([s * 0.21, 1.03 - top, 0.3]), d = rotor.dir([0, 1, 0.15]), e = rotor.dir([s * 0.5, -1, -0.5]); return { grip: [g.x * s, g.y, g.z], thumb: [d.x * s, d.y, d.z], pole: [e.x * s, e.y, e.z], auto: false }; };
+      p.armL = arm(1); p.armR = arm(-1);
+    },
+    gear(k) {
+      rotor = k.lever([0, top, 0], [0, 1, 0]); const g = rotor.group, Y = (y) => y - top;
+      // turning frame
+      k.rod([0, -0.1, 0], [0, 0.13, 0], 0.03, 'steel', g); k.disc([0, 0.045, 0], 0.17, 0.035, [0, 1, 0], 'dark', g); k.disc([0, 0.066, 0], 0.06, 0.012, [0, 1, 0], 'accent', g);
+      k.beams([[0, -0.08, 0.02], [0, -0.08, -0.27], [0, Y(0.98), -0.27]], 0.06, 'frame', g);
+      k.pad(0.3, 0.07, 0.46, [0, Y(1.0), -0.166], { rot: [90, 0, 0], parent: g }); k.beam([0, Y(1.06), -0.2], [0, Y(1.06), -0.27], 0.05, 'dark', g);
+      for (const s of [-1, 1]) {
+        k.beams([[0, Y(1.2), -0.27], [s * 0.38, Y(1.2), -0.2], [s * 0.38, Y(1.16), 0.12]], 0.045, 'frame', g); // passes outside the shoulders
+        k.beam([s * 0.38, Y(1.16), 0.11], [s * 0.23, Y(1.16), 0.13], 0.035, 'dark', g);
+        k.disc([s * 0.245, Y(1.05), 0.125], 0.045, 0.19, [0, 1, 0], 'pad', g); // roller in front of the upper arm
+        k.beams([[s * 0.38, Y(1.16), 0.12], [s * 0.38, Y(1.12), 0.3], [s * 0.21, Y(1.12), 0.31]], 0.03, 'dark', g);
+        k.rod([s * 0.21, Y(0.95), 0.288], [s * 0.21, Y(1.12), 0.314], 0.0165, 'rubber', g);
+      }
+      // column with the stack, boom to the axle, cable from the wheel to the stack
+      stack = k.stack({ at: [0, 0, -0.78], h: 1.95, used: 6 });
+      k.beam([0, 1.95, -0.78], [0, 1.95, 0.05], 0.075); k.beam([0, 1.95, 0], [0, top + 0.1, 0], 0.075);
+      k.rod([-0.165, top + 0.045, 0], [-0.165, top + 0.045, -0.7], 0.005, 'cable'); k.disc([-0.165, top + 0.045, -0.74], 0.05, 0.02, [1, 0, 0], 'dark');
+      // seat, knee pads, foot plate
+      k.pad(0.36, 0.08, 0.34, [0, seat - 0.04, 0.03]); k.beam([0, 0.03, 0.02], [0, seat - 0.08, 0.02], 0.09);
+      k.beam([0, 0.03, -0.78], [0, 0.03, 0.6], 0.07); crossFoot(k, 0.58, 0.5); k.box(0.12, 0.05, 0.2, [0, 0.072, 0.46]); k.box(0.5, 0.02, 0.32, [0, 0.093, 0.46], { rot: [-6, 0, 0], m: 'dark' });
+      k.beams([[0, 0.05, 0.3], [0, 0.4, 0.3], [0, 0.56, 0.36]], 0.05); k.pad(0.07, 0.13, 0.2, [0, hip - 0.01, 0.36]);
+      for (const s of [-1, 1]) { k.pad(0.05, 0.13, 0.2, [s * 0.235, hip - 0.01, 0.36]); k.beams([[0, 0.38, 0.3], [s * 0.285, 0.38, 0.33], [s * 0.285, hip, 0.36], [s * 0.26, hip, 0.36]], 0.035, 'dark'); }
+    },
+  };
+}
+
+/** Side bend with one dumbbell in the right hand, so that the left flank gets long and pulls the trunk up again. side: bend to the right in degrees. */
+function sideBend({ side = 34, over = 7 } = {}) {
+  const pose = (b, shift) => ({ b, pelvis: { p: [shift, 0.93, -0.01], r: [1, 0, -shift * 45] }, legs: { foot: [0.14, 0, 0], yaw: 10 } });
+  return {
+    view: { yaw: 20, pitch: 6, pad: 0.1, alt: 160 },
+    poses: { a: pose(over, -0.006), b: pose(-side, 0.045) },
+    seq: downUp('Seitlich nach unten neigen', 'Aus der Flanke aufrichten', { d: 1.8, u: 1.3, hold: 0.45, top: 0.4, holdLabel: 'Dehnung in der linken Flanke' }),
+    drive(p) {
+      p.spine = [0, p.b * 0.45, 0]; p.chest = [-2, p.b * 0.55, 0]; p.neck = [0, p.b * 0.1, 0];
+      temples(p, { out: 0.135, pole: [1, 0.25, -0.25] }); p.armL = p.arms; delete p.arms; p.handL = 'open'; delete p.hands;
+      const S = probe.solve(p).b.uarmR.p, x = Math.max(0.27, -S.x + 0.02);
+      p.armR = { grip: [x, S.y - Math.sqrt(0.638 ** 2 - (x + S.x) ** 2), S.z + 0.02], thumb: [0, 0, 1], pole: [0.4, 0, -1], auto: false };
+    },
+    gear(k) { k.dumbbells({ sides: 'R', r: 0.07, w: 0.08 }); },
+  };
+}
+
+export const MOVES = { standingCalf, seatedCalf, legPressCalf, donkeyCalf, tibialisRaise, crunch, cableCrunch, crunchMachine, declineCrunch, ballCrunch, reverseCrunch, bicycleCrunch, sitUp, vUp, flutterKicks, lyingLegRaise, dragonFlag, hangingRaise, supportedRaise, abWheel, forearmPlank, sidePlank, hollowHold, lSit, mountainClimber, russianTwist, pallofPress, woodchopper, torsoRotation, sideBend };
 
 /** Exercise id -> [family, options] */
 export const ANIM = {
@@ -651,4 +940,15 @@ export const ANIM = {
   'flutter-kicks': ['flutterKicks'],
   'ab-wheel': ['abWheel'],
   'dragon-flag': ['dragonFlag'],
+  'plank': ['forearmPlank'],
+  'side-plank': ['sidePlank'],
+  'copenhagen-plank': ['sidePlank', { bench: 0.42 }],
+  'hollow-hold': ['hollowHold'],
+  'l-sit': ['lSit'],
+  'mountain-climber': ['mountainClimber'],
+  'russian-twist': ['russianTwist'],
+  'pallof-press': ['pallofPress'],
+  'woodchopper': ['woodchopper'],
+  'rumpfrotation-maschine': ['torsoRotation'],
+  'seitbeugen-kh': ['sideBend'],
 };

@@ -188,10 +188,10 @@ function curlUp() {
   });
   const up = (o) => mix(base, { chest: [11, 0, 0], neck: [6, 0, 0], ...o });
   return {
-    view: { yaw: 62, pitch: 13, pad: 0.12, alt: 25 },
+    view: { yaw: 62, pitch: 13, pad: 0.06, alt: 25, include: [[0.35, 0, -0.95], [0.35, 0, 0.93]] },
     poses: { a: base, b: up(), c: up({ chest: [12, 0, 0] }) },
     seq: [['b', 1.1, 'Kopf und Schultern minimal anheben'], ['c', 1.4, 'Spannung halten, ruhig atmen'], ['b', 1.4, 'Spannung halten, ruhig atmen'], ['c', 1.4, 'Unterer Rücken bewegt sich nicht'], ['a', 1.2, 'Langsam ablegen'], ['a', 0.6, 'Kurz lösen, neu anspannen']],
-    gear(k) { k.floorMat({ at: [0, 0, -0.03], d: 1.95 }); },
+    gear(k) { k.floorMat({ at: [0, 0, -0.01], d: 1.88 }); },
   };
 }
 
@@ -202,7 +202,7 @@ function bridge({ single = false } = {}) {
     ? upDown('Über die Ferse hochdrücken', 'Becken langsam ablassen', { u: 1.2, hold: 1, d: 2.4, rest: 0.4, holdLabel: 'Becken gerade halten' })
     : upDown('Über die Fersen hochdrücken', 'Langsam senken, kurz antippen', { u: 1.2, hold: 2, d: 1.9, rest: 0.3, holdLabel: 'Oben Gesäß fest anspannen' });
   return {
-    view: { yaw: 74, pitch: 9, pad: 0.17, alt: 25 },
+    view: { yaw: 74, pitch: 9, pad: 0.07, alt: 25, include: [[0.35, 0, -0.91], [0.35, 0, 0.61]] },
     poses: { a: { lift: 2.5 }, b: { lift: 25 } },
     drive(p) {
       const l = p.lift;
@@ -214,7 +214,7 @@ function bridge({ single = false } = {}) {
       p.legR = single ? { el: 128, az: 4, rot: 0, knee: 122, ankle: 10 } : p.legL;
     },
     seq,
-    gear(k) { k.floorMat({ at: [0, 0, -0.14], d: 1.62 }); },
+    gear(k) { k.floorMat({ at: [0, 0, -0.15], d: 1.52 }); },
   };
 }
 
@@ -222,25 +222,25 @@ function bridge({ single = false } = {}) {
 
 /** Superman: arms, chest and straight legs leave the floor together. */
 function superman() {
-  const pose = (s, c, n, leg, arm) => prone(MAT, { pelvis: { p: [0, MAT + 0.116, 0], r: [88, 0, 0] }, spine: [s, 0, 0], chest: [c, 0, 0], neck: [n, 0, 0], hands: 'open', legs: { el: leg, az: 0, rot: 0, knee: 0, ankle: 62 }, arms: { el: arm, az: 25, rot: 0, elbow: 6, pro: 60 } });
+  const pose = (s, c, n, leg, arm) => prone(MAT, { pelvis: { p: [0, MAT + (leg < 0 ? 0.106 : 0.116), 0], r: [88, 0, 0] }, spine: [s, 0, 0], chest: [c, 0, 0], neck: [n, 0, 0], hands: 'open', legs: { el: leg, az: 0, rot: 0, knee: 0, ankle: 62 }, arms: { el: arm, az: 25, rot: 0, elbow: 6, pro: 60 } });
   return {
-    view: { yaw: 72, pitch: 9, pad: 0.1, alt: 25 },
+    view: { yaw: 72, pitch: 9, pad: 0.07, alt: 25, include: [[0.35, 0, 1.31], [0.35, 0, -1.05]] },
     poses: { a: pose(0, 0, 2, 2, 171), b: pose(-5, -9, 5, -11, 173), c: pose(-5.5, -9.6, 5, -11.6, 173) },
     seq: [['b', 1.2, 'Arme, Brust und Beine anheben'], ['c', 1.2, 'Halten, Blick zum Boden'], ['b', 1.2, 'Halten, Blick zum Boden'], ['a', 1.5, 'Langsam wieder ablegen'], ['a', 0.5, 'Kurz ablegen']],
-    gear(k) { k.floorMat({ at: [0, 0, 0.05], d: 2.25 }); },
+    gear(k) { k.floorMat({ at: [0, 0, 0.13], d: 2.32 }); },
   };
 }
 
 /** McKenzie press-up: only the arms work, hips and thighs stay on the floor. */
 function pressUp() {
   const pose = (pitch, s, c, n) => prone(MAT, {
-    pelvis: { p: [0, MAT + 0.114 - (88 - pitch) * 0.0014, 0], r: [pitch, 0, 0] }, spine: [s, 0, 0], chest: [c, 0, 0], neck: [n, 0, 0], hands: 'open',
-    legs: { el: pitch - 86.5, az: 0, rot: 0, knee: 0, ankle: 62 },
-    arms: { palm: [0.25, MAT, 0.56], fingers: [0, 0, 1], thumb: [-1, 0, 0], pole: [0.5, 0.6, -1] },
+    pelvis: { p: [0, MAT + 0.114 - (88 - pitch) * 0.001, 0], r: [pitch, 0, 0] }, spine: [s, 0, 0], chest: [c, 0, 0], neck: [n, 0, 0], hands: 'open',
+    legs: { el: pitch - 86.5 - (88 - pitch) * 0.055, az: 0, rot: 0, knee: 0, ankle: 62 },
+    arms: { palm: [0.25, MAT, 0.59], fingers: [0, 0, 1], thumb: [-1, 0, 0], pole: [0.3, pitch > 80 ? 1.1 : 0.6, -1], shrug: (88 - pitch) * 0.45 },
   });
   return {
-    view: { yaw: 74, pitch: 9, pad: 0.14, alt: 25 },
-    poses: { a: pose(88, 0, 0, -4), b: pose(78, -34, -31, -12) },
+    view: { yaw: 74, pitch: 9, pad: 0.07, alt: 25, include: [[0.35, 0, 0.94], [0.35, 0, -1.04]] },
+    poses: { a: pose(88, 0, 0, -4), b: pose(72, -29, -31, -8) },
     seq: upDown('Oberkörper mit den Armen hochdrücken', 'Langsam wieder ablegen', { u: 1.8, hold: 1.5, d: 1.8, rest: 0.6, holdLabel: 'Becken bleibt liegen, ausatmen' }).map((q, i) => (i === 3 ? [q[0], q[1], 'Rücken ganz locker lassen'] : q)),
     gear(k) { k.floorMat({ at: [0, 0, -0.05], d: 1.95 }); },
   };
@@ -314,7 +314,7 @@ function kneeSidePlank() {
   const E = new Vector3(0.44, MAT + 0.036, -0.012), K = new Vector3(-0.44, MAT + 0.052, 0);
   const pose = (thigh, hip, o) => ({ thigh, hip, neck: [0, 0, 0], ...o });
   return {
-    view: { yaw: -26, pitch: 11, pad: 0.17, alt: -70 },
+    view: { yaw: -26, pitch: 11, pad: 0.09, alt: -70, include: [[0.66, 0, 0.45], [-0.58, 0, 0.45], [0.66, 0, -0.5]] },
     poses: { a: pose(2, 8, { neck: [0, 14, 0] }), b: pose(24.5, 24.5), c: pose(25.3, 25.3) },
     drive(p) {
       const t = p.thigh, P = p.hip;
@@ -330,7 +330,7 @@ function kneeSidePlank() {
       p.legR = legAlong(probe, 'R', down(t + 11), [0, -0.05, -1], null, { ankle: 74 });
     },
     seq: [['b', 1.4, 'Hüfte vom Boden heben'], ['c', 1.6, 'Gerade Linie halten'], ['b', 1.6, 'Ruhig weiteratmen'], ['c', 1.6, 'Gerade Linie halten'], ['a', 1.4, 'Langsam ablegen'], ['a', 0.5, 'Ellbogen unter der Schulter']],
-    gear(k) { k.floorMat({ at: [0.06, 0, -0.03], w: 1.3, d: 1 }); },
+    gear(k) { k.floorMat({ at: [0.04, 0, -0.03], w: 1.24, d: 0.96 }); },
   };
 }
 
@@ -338,7 +338,7 @@ function kneeSidePlank() {
 
 /** Side steps in a quarter squat with a loop band. l and r count the steps each foot has made to the left, hips and head stay level. */
 function monsterWalk() {
-  const step = 0.27, w = 0.13, off = -step; // two steps to the left and two back, centred on the origin
+  const step = 0.32, w = 0.14, off = -step; // two steps to the left and two back, centred on the origin
   const out = 'Kontrolliert zur Seite steigen', in_ = 'Langsam nachsetzen';
   return {
     view: { yaw: 16, pitch: 7, pad: 0.12, alt: 90 },
@@ -347,7 +347,7 @@ function monsterWalk() {
       const air = (n) => Math.abs(sin(180 * n)), foot = (n, s) => ({ foot: [s * (off + step * n) + w, 0.05 * air(n), 0.02], yaw: 5, pole: [0.4, 0.15, 1] });
       Object.assign(p, stand(w, {
         pelvis: { p: [off + step * (p.l + p.r) / 2 + 0.035 * (air(p.r) - air(p.l)), 0.81, -0.13], r: [25, 0, 0] }, chest: [-4, 0, 0], neck: [-14, 0, 0], legs: null,
-        arms: { space: 'chest', grip: [0.035, 0.1, 0.27], thumb: [-0.5, 1, 0.2], pole: [0.8, -1, -0.2] },
+        arms: { space: 'chest', grip: [0.06, 0.1, 0.27], thumb: [-0.1, 1, 0.25], pole: [0.7, -1, -0.2] },
       }));
       p.legL = foot(p.l, 1); p.legR = foot(p.r, -1);
     },

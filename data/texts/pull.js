@@ -29,7 +29,7 @@ export default {
       ['Po hebt beim Ablassen vom Sitz ab', 'Das Kniepolster sitzt zu locker. Stell es eine Stufe tiefer, damit dich das Gewicht nicht hochzieht.'],
       ['Schultern wandern unten nach vorn', 'Beende den Zug, sobald die Ellbogen neben dem Rumpf sind. Weiter unten drückst du nur noch mit den Schultern nach.'],
     ],
-    tip: 'Die Bahn ist geführt, du musst kaum etwas stabilisieren. Das passt gut für Sätze bis zum Versagen und für Reduktionssätze, weil du nur den Stift umsteckst.',
+    tip: 'Die Bahn ist geführt, du musst kaum etwas stabilisieren. Geh im letzten Satz ruhig bis zum Versagen und häng einen Reduktionssatz an. Dafür steckst du nur den Stift um.',
     range: [8, 12], rest: 120,
   },
   'latzug-eng': {
@@ -41,11 +41,11 @@ export default {
     ],
     cues: ['Griff zur oberen Brust', 'Ellbogen eng nach unten', 'Oben voll strecken'],
     errors: [
-      ['Aus dem Latzug wird ein Rudern', 'Lehn dich höchstens 15 bis 20 Grad zurück. Je weiter du dich legst, desto mehr arbeitet der mittlere Rücken.'],
+      ['Aus dem Latzug wird ein Rudern', 'Lehn dich höchstens 15 bis 20 Grad zurück. Je weiter du dich nach hinten legst, desto mehr arbeitet der mittlere Rücken.'],
       ['Schultern rollen unten nach vorn', 'Heb die Brust dem Griff entgegen und stopp, sobald die Ellbogen am Rumpf sind.'],
       ['Oben zu früh umkehren', 'Kehr erst um, wenn die Ellbogen gestreckt sind. Gerade der enge Griff erlaubt oben einen weiten Weg.'],
     ],
-    tip: 'Im neutralen Griff helfen die Armbeuger kräftig mit, deshalb geht oft etwas mehr Gewicht. Gibt der Griff zuerst nach, nimm Zughilfen, damit der Lat das Limit setzt.',
+    tip: 'Im neutralen Griff helfen die Armbeuger kräftig mit, deshalb geht oft etwas mehr Gewicht. Lässt die Griffkraft vor dem Lat nach, nimm Zughilfen.',
     range: [8, 12], rest: 120,
   },
   'latzug-untergriff': {
@@ -58,8 +58,8 @@ export default {
     cues: ['Handgelenke gerade', 'Ellbogen eng am Rumpf', 'Ruhig strecken, kein Reißen'],
     errors: [
       ['Nur die Arme ziehen', 'Senk zuerst die Schulterblätter und denk an die Ellbogen. Die Hände sind nur Haken.'],
-      ['Handgelenke knicken ein', 'Greif etwas breiter oder häng eine SZ-Stange ein. Mit ihr sind die Unterarme weniger stark verdreht.'],
-      ['Ruckartig in die Streckung fallen', 'Brems die letzten Zentimeter. Im Untergriff zieht das volle Gewicht dort direkt am gestreckten Bizeps.'],
+      ['Handgelenke knicken ein', 'Halte Handrücken und Unterarm in einer Linie. Stört dich die gerade Stange am Handgelenk, häng eine SZ-Stange ein.'],
+      ['Ruckartig in die Streckung fallen', 'Brems die letzten Zentimeter. Ein Ruck am gestreckten Arm geht im Untergriff vor allem auf Bizeps und Ellbogen.'],
     ],
     tip: 'Der Bizeps arbeitet hier stark mit. Rechne die Sätze beim Armtraining teilweise an und mach schwere Curls lieber danach als davor.',
     range: [8, 12], rest: 120,
@@ -73,7 +73,7 @@ export default {
     ],
     cues: ['Unterarme senkrecht', 'Griffe neben das Kinn', 'Schultern weg von den Ohren'],
     errors: [
-      ['Griffe werden nach vorn weggedrückt', 'Zieh gerade nach unten und halte die Hände immer über den Ellbogen. So bleibt die Last beim Lat.'],
+      ['Griffe werden nach vorn weggedrückt', 'Zieh gerade nach unten und halte die Hände immer über den Ellbogen. So bleibt die Last auf dem Lat.'],
       ['Schultern bleiben unten hochgezogen', 'Senk die Schulterblätter mit, sobald die Ellbogen nach unten gehen. Sonst zieht vor allem der Arm.'],
       ['Halbe Wiederholungen mit zu viel Gewicht', 'Nimm so viel, dass die Griffe unten das Kinn erreichen und die Arme oben lang werden.'],
     ],
@@ -94,7 +94,7 @@ export default {
       ['Mit der Hand statt mit dem Ellbogen ziehen', 'Greif nur so fest wie nötig und denk daran, den Oberarm an die Flanke zu führen.'],
       ['Starke Seite macht mehr Wiederholungen', 'Die schwächere Seite gibt die Zahl vor. Mach mit der anderen genau gleich viele.'],
     ],
-    tip: 'Einarmig kommt der Ellbogen näher an die Hüfte, und oben streckst du dich weiter. Das Gewicht ist klein: Steigere zuerst die Wiederholungen, dann die Last.',
+    tip: 'Einarmig kommt der Ellbogen näher an die Hüfte, und oben streckst du dich weiter. Ein Gewichtssprung macht hier viel aus, steigere also zuerst die Wiederholungen.',
     range: [10, 15], rest: 75,
   },
   'latzug-isolateral': {
@@ -110,7 +110,7 @@ export default {
       ['Rumpf dreht sich beim Ziehen', 'Drück beide Oberschenkel gleich fest gegen das Polster und lass das Brustbein geradeaus zeigen.'],
       ['Hebel krachen oben gegen den Anschlag', 'Brems bis zum Schluss und kehr kurz vor dem Anschlag um. So bleibt der Lat in der Dehnung belastet.'],
     ],
-    tip: 'Du kannst hier auch einarmig trainieren: Eine Hand hält sich am Polster fest, mit der anderen ziehst du den Ellbogen etwas tiefer als beidarmig.',
+    tip: 'Du kannst hier auch einarmig trainieren: Halte dich mit der freien Hand am Polster fest. Der Ellbogen kommt so meist etwas tiefer als beidarmig.',
     range: [8, 12], rest: 120,
   },
   'klimmzug': {
@@ -123,8 +123,8 @@ export default {
     cues: ['Brust zur Stange', 'Ellbogen zu den Rippen', 'Ganz aushängen'],
     errors: [
       ['Schwung aus Beinen und Hüfte', 'Halte unten kurz an und spann Bauch und Po an. Schaffst du so zu wenige, nimm die Maschine oder ein Band.'],
-      ['Nur die halbe Strecke', 'Eine Wiederholung zählt vom gestreckten Arm bis Kinn über Stange. Mach lieber weniger und dafür ganze.'],
-      ['Kinn wird zur Stange gereckt', 'Halte den Nacken lang und zieh die Brust nach oben. Der Blick geht nur leicht nach oben.'],
+      ['Nur die halbe Strecke', 'Eine Wiederholung geht vom gestreckten Arm bis zum Kinn über der Stange. Mach lieber weniger, dafür ganze.'],
+      ['Kinn wird zur Stange gereckt', 'Halte den Nacken lang und zieh die Brust zur Stange. Schau dabei nur leicht nach oben.'],
     ],
     tip: 'Ab etwa 10 sauberen Wiederholungen lohnt sich Zusatzgewicht am Gürtel. Fang mit 2,5 kg an und bleib im selben Wiederholungsbereich.',
     range: [5, 10], rest: 150,
@@ -138,25 +138,25 @@ export default {
     ],
     cues: ['Ellbogen vor dem Körper', 'Schlüsselbein zur Stange', 'Langsam in die Streckung'],
     errors: [
-      ['Unten in die Arme fallen lassen', 'Brems bis zur vollen Streckung. Der Bizeps ist im Untergriff stark belastet, ein Ruck am gestreckten Arm ist unnötig.'],
-      ['Oben den Rücken einrollen', 'Halte die Brust oben und zieh die Schulterblätter nach unten. Sonst machen die Arme die Arbeit fast allein.'],
+      ['Unten in die gestreckten Arme fallen', 'Brems bis zur vollen Streckung. Der Bizeps ist im Untergriff stark belastet, ein Ruck am gestreckten Arm ist unnötig.'],
+      ['Oben den Rücken einrollen', 'Halte die Brust oben und zieh die Schulterblätter nach unten. So arbeitet der Lat auch auf dem letzten Stück mit.'],
       ['Griff ist zu eng', 'Bei sehr engem Griff knicken die Handgelenke ab. Greif wieder schulterbreit, dann bleiben sie leichter gerade.'],
     ],
-    tip: 'Kaum eine Übung belastet Lat und Bizeps zusammen so schwer. Hier schaffst du meist etwas mehr als im Obergriff, also trag beide Varianten getrennt ein.',
+    tip: 'Kaum eine Übung belastet Lat und Bizeps gleichzeitig so stark. Hier schaffst du meist etwas mehr als im Obergriff, also trag beide Varianten getrennt ein.',
     range: [5, 10], rest: 150,
   },
   'klimmzug-neutral': {
     steps: [
       'Greif die parallelen Griffe der Klimmzugstange, die Handflächen zeigen zueinander. Etwa schulterbreit ist ein guter Start.',
       'Häng dich lang aus und spann den Rumpf an. Die Rippen bleiben unten, die Beine ruhig.',
-      'Zieh dich zwischen den Griffen hoch, bis die Hände neben den Schultern sind. Die Ellbogen zeigen schräg nach vorn.',
+      'Zieh dich zwischen den Griffen hoch, bis die Hände neben den Schultern sind. Die Ellbogen bleiben dabei schräg vor dem Körper.',
       'Lass dich gleichmäßig ab und atme dabei ein, bis die Arme wieder lang sind.',
     ],
     cues: ['Hände neben die Schultern', 'Rumpf bleibt fest', 'Gleichmäßig ablassen'],
     errors: [
       ['Schultern ziehen oben zu den Ohren', 'Senk die Schulterblätter auch im letzten Drittel. Geht das nicht mehr, ist der Satz zu Ende.'],
       ['Beine pendeln nach vorn', 'Kreuz die Füße hinter dir und spann den Po an. Warte unten, bis du ruhig hängst.'],
-      ['Ablassen geht viel zu schnell', 'Nimm dir mindestens 2 Sekunden nach unten. So hältst du die Spannung im Rücken und startest unten ohne Schwung.'],
+      ['Ablassen geht viel zu schnell', 'Nimm dir für den Weg nach unten mindestens 2 Sekunden. So bleibt der Rücken auf Spannung und du startest ohne Schwung.'],
     ],
     tip: 'Stören dich im Ober- oder Untergriff Ellbogen oder Handgelenke, probier diese Variante. Die Unterarme sind kaum verdreht, das hilft auch bei viel Zusatzgewicht.',
     range: [5, 10], rest: 150,
@@ -204,7 +204,7 @@ export default {
     ],
     cues: ['Oben kurz halten', 'Gleichmäßig bremsen', 'Bis ganz nach unten'],
     errors: [
-      ['Oben langsam, unten im freien Fall', 'Zähl laut mit und verteil das Tempo auf die ganze Strecke. Brems vor allem ab der Mitte.'],
+      ['Oben langsam, unten im freien Fall', 'Zähl mit und lass dich auf der ganzen Strecke gleich schnell ab. Ab der Mitte musst du bewusst stärker bremsen.'],
       ['Mit Schwung ins Ablassen fallen', 'Nimm eine höhere Kiste, dann brauchst du keinen Sprung. Springst du doch, fang dich oben ab und halte kurz still.'],
       ['Zu viele Wiederholungen', 'Mach Schluss, sobald du dich keine 3 Sekunden mehr bremsen kannst. Der Muskelkater ist sonst heftig.'],
     ],
@@ -221,9 +221,9 @@ export default {
     ],
     cues: ['Winkel im Ellbogen fest', 'Stange zu den Oberschenkeln', 'Großer Bogen'],
     errors: [
-      ['Die Übung wird zum Trizepsdrücken', 'Beug und streck die Ellbogen nicht. Halte den kleinen Winkel fest und nimm weniger Gewicht.'],
+      ['Die Übung wird zum Trizepsdrücken', 'Die Ellbogen bleiben die ganze Zeit leicht gebeugt. Strecken sie sich beim Ziehen, nimm weniger Gewicht.'],
       ['Oberkörper wippt auf und ab', 'Stell die Füße hüftbreit und spann den Bauch an. Ein wenig Aufrichten ist in Ordnung, Schwung holen nicht.'],
-      ['Oben zu kurzer Weg', 'Geh etwas weiter vom Turm weg. Die Hände sollten in der Dehnung mindestens auf Stirnhöhe kommen.'],
+      ['Der Weg endet oben zu früh', 'Geh etwas weiter vom Turm weg. Die Hände sollten in der Dehnung mindestens auf Stirnhöhe kommen.'],
     ],
     tip: 'Hier ermüdest du den Lat, ohne dass der Bizeps vorher schlappmacht. Das passt gut nach schweren Latzügen, auch als Supersatz direkt danach.',
     range: [10, 15], rest: 75,
@@ -242,7 +242,7 @@ export default {
       ['Seilenden stoßen vor dem Körper zusammen', 'Zieh sie im unteren Drittel auseinander und neben die Hüfte. So kommt der Oberarm weiter nach hinten.'],
       ['In der Dehnung nur noch hängen', 'Die Schultern dürfen mitgehen, aber behalte die Spannung. Kehr langsam um, ohne zu reißen.'],
     ],
-    tip: 'Weil du dich vorbeugst, ist der Weg länger als mit der Stange. Nach der letzten vollen Wiederholung passen noch ein paar halbe im gedehnten Bereich.',
+    tip: 'Du beugst dich weiter vor als mit der Stange, dadurch wird der Weg länger. Häng nach der letzten vollen Wiederholung noch ein paar halbe im gedehnten Bereich an.',
     range: [12, 20], rest: 75,
   },
   'ueberzuege-maschine': {
@@ -258,7 +258,7 @@ export default {
       ['Drehachse passt nicht zur Schulter', 'Rutschen die Ellbogen auf dem Polster, stell den Sitz höher oder tiefer, bis sie an ihrem Platz bleiben.'],
       ['Starkes Hohlkreuz in der Dehnung', 'Spann den Bauch an und halte die Rippen unten. Gelingt das nicht, kehr ein Stück früher um.'],
     ],
-    tip: 'Der Widerstand ist meist über den ganzen Bogen spürbar, und weder Griff noch Bizeps begrenzen dich. Das passt gut für einen letzten Satz bis zum Versagen.',
+    tip: 'Der Widerstand ist meist über den ganzen Bogen spürbar, und weder Griff noch Bizeps begrenzen dich. Den letzten Satz kannst du deshalb gut bis zum Versagen machen.',
     range: [10, 15], rest: 90,
   },
   'ueberzuege-kh': {
@@ -280,7 +280,7 @@ export default {
   'dead-hang': {
     steps: [
       'Greif die Stange schulterbreit im Obergriff, die Daumen umschließen sie. Nimm eine Kiste, wenn du nicht bequem hinkommst.',
-      'Nimm die Füße langsam von Boden oder Kiste und lass die Arme ganz lang werden. Die Schultern dürfen Richtung Ohren gehen.',
+      'Nimm die Füße langsam vom Boden oder von der Kiste und lass die Arme ganz lang werden. Die Schultern dürfen Richtung Ohren gehen.',
       'Häng ruhig, spann den Bauch leicht an und atme gleichmäßig weiter.',
       'Stell die Füße wieder ab, bevor der Griff aufgeht. Lass dich nicht einfach fallen.',
     ],
@@ -288,7 +288,7 @@ export default {
     errors: [
       ['Luft anhalten', 'Atme langsam durch die Nase ein und lang aus. Das hilft dir, die Schultern locker zu lassen.'],
       ['Hängen, bis die Hände abrutschen', 'Stopp ein paar Sekunden vorher und steig kontrolliert ab. Steigere die Zeit lieber von Woche zu Woche.'],
-      ['Trotz Schulterschmerz weiterhängen', 'Lass die Füße am Boden und nimm nur einen Teil des Gewichts. Ein Ziehen ist normal, ein Stechen nicht.'],
+      ['Trotz Schulterschmerzen weiterhängen', 'Lass die Füße am Boden und nimm nur einen Teil des Gewichts. Dehnung darfst du spüren, Schmerz nicht.'],
     ],
     tip: 'Das ist vor allem Grifftraining und eine angenehme Dehnung für den Lat, kein Rückenaufbau. Mach es am Ende der Einheit, sonst fehlt dir der Griff beim Ziehen.',
     range: [20, 60], rest: 60,
