@@ -2,6 +2,8 @@
 
 Web-App (PWA) fürs Krafttraining: Trainingstagebuch mit Drop-, Super- und Rest-Pause-Sätzen, Übungsdatenbank mit 3D-Animation und Erklärung zu jeder Übung, fertige Pläne und ein Wissensteil zum Muskelaufbau mit Quellen.
 
+**Live:** https://nicoxgr.github.io/kraftlog/
+
 ## Auf dem iPhone installieren
 
 1. Link in Safari öffnen.
@@ -22,6 +24,7 @@ Alle Daten liegen nur auf dem Gerät (IndexedDB). Unter Einstellungen > Daten la
 ## Technik
 
 - HTML, CSS und JavaScript als ES-Module, kein Build-Schritt. Einzige Abhängigkeit ist three.js, es liegt in `vendor/`
+- GitHub Pages aus `main`, Root, ohne Jekyll (`.nojekyll`)
 - Service Worker (`sw.js`) legt alle Dateien für den Offline-Betrieb ab
 
 | Pfad | Inhalt |
