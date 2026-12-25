@@ -2,7 +2,7 @@
 
 import { Vector3 } from '../../../vendor/three.module.min.js';
 import { Rig } from '../rig.js';
-import { sit, hinge, onBench, mix, upDown } from './lib.js';
+import { sit, hinge, onBench, mix, upDown, sin, cos, timeline, track, tracks } from './lib.js';
 
 // ---------- helpers ----------
 
@@ -228,6 +228,28 @@ function negativePullUp({ half = 0.35 } = {}) {
   };
 }
 
+/** Muscle-up: pull until the bar is at the lower chest, lean over it, then press up from the dip. The same way back.
+ *  The keys give the shoulder relative to the bar (y, z), the lean of the trunk and the legs (el, knee). */
+function muscleUp({ half = 0.34 } = {}) {
+  const h = 2.2;
+  const tl = timeline([[0.3, 'Schultern anspannen'], [1.15, 'Explosiv und weit nach oben ziehen'], [1.65, 'Brust schnell über die Stange bringen'], [2.4, 'Arme durchstrecken'], [2.75, 'Oben stabil bleiben'], [3.55, 'Brust zur Stange absenken'], [4.1, 'Kontrolliert unter die Stange zurück'], [5.3, 'Langsam ganz aushängen']]);
+  return {
+    view: { yaw: 118, pitch: 6, pad: 0.16, alt: 40 }, thumb: 2.6,
+    poses: tl.poses, seq: tl.seq,
+    drive(p) {
+      const t = tl.now(p);
+      const [y, z, lean, el, knee, shrug] = tracks(t, [
+        [0, -0.62, 0, -1, 9, 5, 12], [0.3, -0.6, -0.02, -3, 12, 5, 4], [0.75, -0.3, -0.19, -20, 16, 8, 0], [1.12, -0.02, -0.28, -14, 24, 12, 0], [1.35, 0.12, -0.2, 18, 40, 14, 0], [1.6, 0.2, -0.04, 42, 48, 12, 2],
+        [2.35, 0.6, -0.02, 12, 14, 4, -6], [2.75, 0.6, -0.02, 12, 14, 4, -6], [3.5, 0.2, -0.04, 42, 46, 12, 2], [3.8, 0.12, -0.2, 18, 38, 14, 0], [4.05, -0.02, -0.28, -12, 24, 12, 0], [4.55, -0.32, -0.17, -14, 14, 8, 0], [5.2, -0.62, 0, -1, 9, 5, 12], [5.3, -0.62, 0, -1, 9, 5, 12]]);
+      const over = track(t, [0.9, 0], [1.6, 1], [3.5, 1], [4.2, 0]), up = track(t, [1.6, 0], [2.3, 1], [2.8, 1], [3.5, 0]), a = 180 - 45 * track(t, [0.3, 0], [1.1, 1], [4.05, 1], [5.1, 0]) - 65 * over - 15 * up;
+      Object.assign(p, { pelvis: { p: [0, h + y - cos(lean) * 0.483 - sin(lean) * 0.012, z - sin(lean) * 0.483 + cos(lean) * 0.012], r: [lean, 0, 0] }, spine: [0, 0, 0], chest: [0, 0, 0], neck: [-lean * 0.4 - 2, 0, 0],
+        legs: { ...LONG_LEGS, el, knee },
+        arms: { grip: [half, h, 0], thumb: [-1, 0, 0], fingers: [0, -cos(a), sin(a)], pole: tracks(over, [[0, 0.7, -1, -0.2], [0.5, 0.8, -0.3, -0.8], [1, 0.5, 0.5, -1]]).map((v, i) => v + up * ([0.35, 0, -1][i] - v)), shrug } });
+    },
+    gear(k) { pullupStation(k, { h }); },
+  };
+}
+
 /** Passive hang from the bar with a step box to get in and out. */
 function deadHang({ half = 0.27 } = {}) {
   const h = 2.32, box = 0.3;
@@ -361,7 +383,7 @@ function dbPullover() {
   };
 }
 
-export const MOVES = { latPulldown, latMachine, pullUp, negativePullUp, deadHang, scapPullUp, straightArm, pulloverMachine, dbPullover };
+export const MOVES = { latPulldown, latMachine, pullUp, muscleUp, negativePullUp, deadHang, scapPullUp, straightArm, pulloverMachine, dbPullover };
 
 /** Exercise id -> [family, options] */
 export const ANIM = {
@@ -382,6 +404,7 @@ export const ANIM = {
   'ueberzuege-kabel-seil': ['straightArm', { rope: true }],
   'ueberzuege-maschine': ['pulloverMachine'],
   'ueberzuege-kh': ['dbPullover'],
+  'muscle-up': ['muscleUp'],
   'dead-hang': ['deadHang'],
   'scapula-klimmzug': ['scapPullUp'],
 };

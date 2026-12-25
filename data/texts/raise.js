@@ -342,6 +342,22 @@ export default {
     tip: 'Passt gut direkt nach dem Seitheben: Geht dort nichts mehr, mach mit denselben Hanteln hier weiter. Der kürzere Hebel macht es leichter.',
     range: [10, 15], rest: 75,
   },
+  'cuban-press': {
+    steps: [
+      'Stell dich hüftbreit hin und halte zwei leichte Kurzhanteln vor den Oberschenkeln, die Handrücken zeigen nach vorn.',
+      'Zieh die Ellbogen seitlich bis auf Schulterhöhe. Die Unterarme hängen dabei senkrecht nach unten.',
+      'Lass die Ellbogen auf ihrer Höhe und dreh die Unterarme nach oben, bis sie senkrecht stehen.',
+      'Drück die Hanteln über Kopf und geh den gleichen Weg langsam zurück.',
+    ],
+    cues: ['Sehr leichte Hanteln', 'Ellbogen bleiben beim Drehen oben', 'Jede Phase einzeln ausführen'],
+    errors: [
+      ['Zu viel Gewicht', 'Die Außenrotatoren sind klein. Starte mit 2 bis 4 Kilo und steigere nur, wenn die Drehung sauber bleibt.'],
+      ['Ellbogen sinken beim Drehen ab', 'Halt sie auf Schulterhöhe, als lägen sie auf einem Tisch.'],
+      ['Hohlkreuz beim Drücken', 'Spann Bauch und Gesäß an und drück gerade nach oben.'],
+    ],
+    tip: 'Ideal zum Aufwärmen vor Drücktagen oder als leichter Abschluss für die Rotatorenmanschette.',
+    range: [10, 15], rest: 60,
+  },
   'shrugs-lh': {
     steps: [
       'Leg die Stange im Rack etwa auf Höhe der mittleren Oberschenkel ab. Greif sie von oben, die Hände direkt neben den Oberschenkeln.',

@@ -65,6 +65,22 @@ export default {
     tip: 'Starte mit etwa 10 % weniger Gewicht als ohne Pause. Bei der Variante Spoto Press stoppst du 2 bis 3 cm über der Brust und legst die Stange gar nicht auf.',
     range: [5, 8], rest: 180,
   },
+  'larsen-press': {
+    steps: [
+      'Leg dich wie zum Bankdrücken auf die Flachbank. Zieh die Schulterblätter nach hinten und unten und greif die Stange wie gewohnt.',
+      'Heb die Stange aus der Ablage, erst danach streckst du die Beine und hältst sie knapp über Bankhöhe in der Luft.',
+      'Senk die Stange kontrolliert zur Brust. Bauch und Gesäß bleiben fest, damit der Körper nicht zur Seite kippt.',
+      'Drück die Stange nach oben, bis die Arme gestreckt sind. Stell die Füße ab, bevor du die Stange zurücklegst.',
+    ],
+    cues: ['Beine lang und ruhig', 'Bauch fest', 'Schulterblätter in die Bank'],
+    errors: [
+      ['Beine sinken oder schwingen mit', 'Nimm weniger Gewicht und spann den Bauch vor jeder Wiederholung neu an.'],
+      ['Der Körper kippt zu einer Seite', 'Greif symmetrisch und senk langsamer ab. Eine etwas breitere Bank hilft zusätzlich.'],
+      ['Gewicht wie beim normalen Bankdrücken', 'Ohne Beinschub fehlt Kraft. Starte etwa 10 bis 20 Prozent leichter.'],
+    ],
+    tip: 'Gute Zweitübung nach dem Bankdrücken: Die Brust arbeitet ohne Hilfe der Beine, und das Gewicht bleibt trotzdem hoch.',
+    range: [6, 10], rest: 150,
+  },
   'floor-press-lh': {
     steps: [
       'Stell die Ablagen im Rack so tief, dass du die Stange im Liegen mit fast gestreckten Armen erreichst. Leg dich mit den Augen unter die Stange.',

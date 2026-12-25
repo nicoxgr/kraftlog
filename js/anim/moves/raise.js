@@ -296,6 +296,20 @@ function uprightRow({ gear = 'ez' } = {}) {
   };
 }
 
+/** Elbows up, turn the forearms upwards, press overhead, and the same way back. */
+function cubanPress() {
+  const body = stand(0.13, { pelvis: { r: [2, 0, 0] } }), arm = (o) => mix(body, { arms: { az: 78, pro: 0, auto: false, ...o } });
+  return {
+    view: { yaw: 28, pitch: 8, pad: 0.17, alt: 100 },
+    poses: {
+      a: arm({ el: 9, rot: -62, elbow: 10, shrug: 0 }), row: arm({ el: 86, rot: -84, elbow: 88, shrug: 4 }),
+      turn: arm({ el: 88, rot: 84, elbow: 88, shrug: 3 }), top: arm({ el: 166, rot: 84, elbow: 12, shrug: 14 }),
+    },
+    seq: [['row', 1.1, 'Ellbogen seitlich hochziehen'], ['turn', 1.0, 'Unterarme nach oben drehen'], ['top', 0.9, 'Über Kopf drücken'], ['top', 0.25, 'Über Kopf drücken'], ['turn', 1.0, 'Auf Schulterhöhe absenken'], ['row', 1.0, 'Unterarme langsam zurückdrehen'], ['a', 1.1, 'Kontrolliert ablassen'], ['a', 0.3, 'Kontrolliert ablassen']],
+    gear(k) { k.dumbbells({ r: 0.05, w: 0.055 }); },
+  };
+}
+
 // ---------- shrugs ----------
 
 /** Shrug with straight arms. gear: 'bar' | 'db' | 'smith' | 'cable' (low pulley in front). */
@@ -322,7 +336,7 @@ function shrug({ gear = 'bar' } = {}) {
   };
 }
 
-export const MOVES = { lateralRaise, cableLateral, lateralMachine, leaningRaise, inclineSideRaise, yRaise, frontRaise, reverseButterfly, reverseFly, facePull, uprightRow, shrug };
+export const MOVES = { lateralRaise, cableLateral, lateralMachine, leaningRaise, inclineSideRaise, yRaise, frontRaise, reverseButterfly, reverseFly, facePull, uprightRow, cubanPress, shrug };
 
 /** Exercise id -> [family, options] */
 export const ANIM = {
@@ -347,6 +361,7 @@ export const ANIM = {
   'aufrechtes-rudern-sz': ['uprightRow'],
   'aufrechtes-rudern-kabel': ['uprightRow', { gear: 'cable' }],
   'aufrechtes-rudern-kh': ['uprightRow', { gear: 'db' }],
+  'cuban-press': ['cubanPress'],
   'shrugs-lh': ['shrug'],
   'shrugs-kh': ['shrug', { gear: 'db' }],
   'shrugs-smith': ['shrug', { gear: 'smith' }],

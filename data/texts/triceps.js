@@ -213,6 +213,22 @@ export default {
     tip: 'Der neutrale Griff ist für viele Ellbogen angenehmer als die SZ-Stange. Geht nichts mehr, zieh die Hanteln zur Brust und drück sie von dort hoch.',
     range: [10, 15], rest: 90,
   },
+  'tate-press': {
+    steps: [
+      'Leg dich auf eine Flachbank und halte zwei Kurzhanteln mit gestreckten Armen über der Brust. Die Handflächen zeigen zu den Füßen.',
+      'Lass die Ellbogen nach außen zeigen. Beug sie und führ die Hanteln nach innen, bis die inneren Scheiben die obere Brust leicht berühren.',
+      'Halte unten kurz an. Die Hanteln stehen jetzt fast senkrecht, die Ellbogen bleiben auf ihrer Höhe.',
+      'Streck die Arme nur aus den Ellbogen, bis die Hanteln wieder über der Brust sind.',
+    ],
+    cues: ['Ellbogen nach außen', 'Hanteln innen zur Brust', 'Nur die Ellbogen bewegen sich'],
+    errors: [
+      ['Aus der Übung wird ein Bankdrücken', 'Halt die Oberarme fast still. Nur die Unterarme klappen nach innen und wieder auf.'],
+      ['Hanteln fallen auf die Brust', 'Senk in etwa zwei Sekunden ab und berühr die Brust nur leicht.'],
+      ['Zu schwere Hanteln', 'Wähle ein Gewicht, mit dem du 10 saubere Wiederholungen schaffst. Der Ellbogen dankt es dir.'],
+    ],
+    tip: 'Passt gut ans Ende des Trainings, wenn der Trizeps schon schwere Drückübungen hinter sich hat.',
+    range: [10, 15], rest: 75,
+  },
   'jm-press': {
     steps: [
       'Stell die Sicherungen im Rack knapp über Halshöhe. Leg dich auf die Flachbank und greif die Stange etwa schulterbreit.',

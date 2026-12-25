@@ -2,7 +2,7 @@
 
 import * as THREE from '../../../vendor/three.module.min.js';
 import { Rig, DIM } from '../rig.js';
-import { lerp, clamp, sin, cos } from './lib.js';
+import { lerp, clamp, sin, cos, timeline, track, tracks } from './lib.js';
 
 // ---------- helpers for the whole section ----------
 
@@ -10,34 +10,6 @@ const probe = new Rig(); // scratch rig, used by drive() to find out where a pos
 const DEG = 180 / Math.PI;
 const V3 = (a) => new THREE.Vector3(...a);
 const smooth = (x) => { x = clamp(x); return x * x * (3 - 2 * x); };
-
-/** A continuous movement as one line of time instead of separate poses. marks: [second, label of the way there].
- *  The clip eases from pose to pose. now() undoes that, so the keys of the tracks decide about the speed and nothing stops at a mark. */
-const timeline = (marks) => {
-  const T = [0, ...marks.map((m) => m[0])];
-  return {
-    poses: Object.fromEntries(T.map((t, i) => ['t' + i, { t }])),
-    seq: marks.map(([t, label], i) => ['t' + (i + 1), t - T[i], label]),
-    now({ t }) {
-      let i = 0; while (i < T.length - 2 && t > T[i + 1]) i++;
-      const d = T[i + 1] - T[i], u = clamp((t - T[i]) / d);
-      return T[i] + d * (0.5 - Math.sin(Math.asin(1 - 2 * u) / 3));
-    },
-  };
-};
-/** Smooth value at time t through keys [second, value]. Stays exactly still between equal keys and never overshoots. */
-const track = (t, ...keys) => {
-  const n = keys.length - 1;
-  if (t <= keys[0][0]) return keys[0][1];
-  if (t >= keys[n][0]) return keys[n][1];
-  let i = 0; while (t > keys[i + 1][0]) i++;
-  const rise = (j) => (keys[j + 1][1] - keys[j][1]) / (keys[j + 1][0] - keys[j][0]);
-  const slope = (j) => { if (j === 0 || j === n) return 0; const a = rise(j - 1), b = rise(j); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
-  const h = keys[i + 1][0] - keys[i][0], u = (t - keys[i][0]) / h, v = 1 - u;
-  return v * v * (1 + 2 * u) * keys[i][1] + u * u * (3 - 2 * u) * keys[i + 1][1] + h * u * v * (v * slope(i) - u * slope(i + 1));
-};
-/** Several tracks with common times: rows of [second, value, value, ...]. */
-const tracks = (t, rows) => rows[0].slice(1).map((_, i) => track(t, ...rows.map((r) => [r[0], r[i + 1]])));
 
 /** Ankle joint of a leg given by its sole, as [y, z]. */
 const ankleOf = ({ foot: [, y, z], pitch = 0, tip = 0 }) => {
@@ -354,6 +326,35 @@ function powerClean() {
       };
     },
     gear(k) { k.barbell({ plates: [0.225, 0.18] }); },
+  };
+}
+
+/** Grip above the shoulder on a long arm, at a given x and z. */
+const over = (s, x, z, len = 0.65) => [x, s.y + Math.sqrt(len * len - (x - s.x) ** 2 - (z - s.z) ** 2), z];
+
+/** Barbell from the floor overhead in one pull: wide grip, hip extension, then a deep catch with long arms. */
+function snatch() {
+  const x = 0.47, line = 0.045;
+  const tl = timeline([[0.95, 'Rücken gerade, Stange eng hoch'], [1.5, 'Hüfte explosiv strecken'], [2.0, 'Unter die Stange, Arme strecken'], [3.1, 'Mit gestreckten Armen aufstehen'], [3.95, 'Kontrolliert zur Hüfte ablassen'], [5.0, 'Hüfte zurück, sauber absetzen'], [5.4, 'Rücken fest, Arme lang']]);
+  return {
+    view: { yaw: 58, pitch: 9, pad: 0.1, alt: 15, include: [[0.8, 0, 0.3], [-0.8, 0, 0.3], [0.8, 2.3, 0.1], [-0.8, 2.3, 0.1]] }, thumb: 2.05,
+    poses: tl.poses, seq: tl.seq,
+    drive(p) {
+      const t = tl.now(p);
+      const [y, z, lean, shrug, bz] = tracks(t, [
+        [0, 0.54, -0.285, 60, 0, 0.102], [0.1, 0.54, -0.285, 60, 0, 0.102], [0.9, 0.76, -0.27, 55, 0, 0.085], [1.2, 0.86, -0.095, 23, 0, 0.105], [1.42, 0.99, 0.03, -5, 10, 0.136], [1.54, 0.985, 0.03, -4, 14, 0.15],
+        [1.75, 0.66, -0.12, 18, 4, 0.12], [1.97, 0.4, -0.2, 28, 2, line], [2.12, 0.4, -0.2, 28, 2, line], [2.75, 0.932, -0.012, 2, 4, line], [3.1, 0.932, -0.012, 2, 4, line], [3.4, 0.9, -0.05, 4, 0, 0.12], [3.7, 0.915, -0.04, 8, 0, 0.12], [3.95, 0.9, -0.1, 22, 0, 0.11], [4.35, 0.79, -0.25, 50, 0, 0.09], [4.92, 0.54, -0.285, 60, 0, 0.102]]);
+      const wide = track(t, [1.55, 0], [1.8, 1], [4.3, 1], [4.9, 0]), hop = 0.03 * sin(180 * clamp((t - 1.55) / 0.27));
+      Object.assign(p, lifter([y, z, lean, shrug], { x: 0.12 + 0.06 * wide, y: hop, yaw: 10 + 14 * wide, point: 40 }));
+      const s = probe.solve(p).b.uarmL.p, low = below(s, x, bz, 0.636), top = over(s, x, bz);
+      const w = track(t, [1.44, 0], [1.62, 0.36], [1.9, 1], [3.12, 1], [3.55, 0.3], [3.75, 0]);
+      p.arms = {
+        shrug, thumb: [-1, 0, 0], grip: [x, lerp(low[1], top[1], w), bz + track(w, [0, 0], [0.4, 0.07], [0.75, 0.12], [1, 0])],
+        fingers: wrap(track(w, [0, Math.atan2(low[2] - s.z, s.y - low[1]) * DEG], [0.35, 30], [0.6, 85], [0.8, 145], [1, 190])),
+        pole: tracks(w, [[0, 0.35, 0, -1], [0.35, 1, 0.6, -0.4], [0.6, 1, 0.1, -0.5], [0.8, 1, -0.6, -0.2], [1, 1, -0.6, -0.2]]),
+      };
+    },
+    gear(k) { k.barbell({ plates: [0.225] }); },
   };
 }
 
@@ -928,11 +929,12 @@ function jumpingJack() {
   };
 }
 
-export const MOVES = { turkishGetUp, powerClean, thruster, cleanPress, carry, sledPush, battleRopes, medBallSlam, burpee, treadmill, stairs, bike, crossTrainer, rower, skiErg, ropeSkipping, jumpingJack };
+export const MOVES = { turkishGetUp, powerClean, snatch, thruster, cleanPress, carry, sledPush, battleRopes, medBallSlam, burpee, treadmill, stairs, bike, crossTrainer, rower, skiErg, ropeSkipping, jumpingJack };
 
 /** Exercise id -> [family, options] */
 export const ANIM = {
   'power-clean': ['powerClean'],
+  'reissen-lh': ['snatch'],
   'thruster': ['thruster'],
   'clean-press-kh': ['cleanPress'],
   'turkish-get-up': ['turkishGetUp'],

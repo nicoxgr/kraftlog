@@ -17,6 +17,23 @@ export default {
     tip: 'Umsetzen trainiert vor allem Schnellkraft, weniger den Muskelaufbau. Mach es am Anfang der Einheit und beende den Satz, sobald die Stange langsamer wird.',
     range: [3, 5], rest: 180,
   },
+  'reissen-lh': {
+    steps: [
+      'Stell die Füße hüftbreit unter die Stange und greif sehr weit. Passend ist der Griff, wenn die Stange im Stand in der Hüftbeuge liegt.',
+      'Setz die Hüfte tief, mach den Rücken lang und drück den Boden weg. Die Stange steigt nah an den Schienbeinen bis über die Knie.',
+      'Streck ab Mitte Oberschenkel Knie und Hüfte explosiv. Die Arme bleiben bis dahin gestreckt.',
+      'Zieh dich unter die Stange und fang sie mit gestreckten Armen in der tiefen Hocke, über dem Mittelfuß.',
+      'Steh mit festen Armen auf. Senk die Stange erst zur Hüfte und dann zum Boden, oder lass sie mit Gummischeiben kontrolliert fallen.',
+    ],
+    cues: ['Stange eng am Körper', 'Erst strecken, dann drunter', 'Arme oben fest'],
+    errors: [
+      ['Die Stange schwingt vom Körper weg', 'Zieh sie aktiv an die Hüfte heran und streck dich nach oben statt nach vorn.'],
+      ['Mit gebeugten Armen fangen', 'Nimm weniger Gewicht und übe den schnellen Weg unter die Stange, bis die Arme im Fang gestreckt sind.'],
+      ['Zu frühes Ziehen mit den Armen', 'Die Arme sind bis zur vollen Hüftstreckung nur Seile. Danach helfen sie beim Drunterziehen.'],
+    ],
+    tip: 'Technisch die schwierigste Langhantelübung. Lern sie mit leerer Stange und in Teilen, zum Beispiel erst aus dem Hang und mit der Überkopfkniebeuge.',
+    range: [1, 3], rest: 180,
+  },
   'thruster': {
     steps: [
       'Nimm die Stange aus dem Rack auf die vorderen Schultern, die Hände etwas weiter als schulterbreit. Die Ellbogen zeigen nach vorn, die Füße stehen schulterbreit.',

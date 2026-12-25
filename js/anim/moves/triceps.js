@@ -198,6 +198,22 @@ function skullcrusher({ gear = 'ez' } = {}) {
   };
 }
 
+/** Lying, elbows point outwards. The forearms fold inwards until the inner heads of the dumbbells stand on the chest.
+ *  In the poses `tate` holds the upper arm (el, az) and the angle of the forearm: 0 = straight up, 90 = towards the middle. */
+function tatePress() {
+  const y = 0.45, body = onBench({ y, arch: 5 }, { legs: { foot: [0.25, 0, 0.42], yaw: 12 } });
+  return {
+    view: { yaw: 40, pitch: 16, pad: 0.17, alt: 130 },
+    poses: { a: mix(body, { tate: { el: 82, az: 6, fold: 3 } }), b: mix(body, { tate: { el: 72, az: 58, fold: 68 } }) },
+    drive(p) {
+      const { el, az, fold } = p.tate, { S, E } = upperArm(p, { el, az }), t = V(-cos(fold), -sin(fold), 0);
+      p.arms = { grip: handOn(E, V(-sin(fold) * 0.265, cos(fold) * 0.265, 0), t).toArray(), thumb: t.toArray(), pole: E.sub(S).toArray() };
+    },
+    seq: downUp('Hanteln innen zur Brust senken', 'Nur die Ellbogen strecken', { d: 1.8, hold: 0.35, holdLabel: 'Ellbogen zeigen nach außen' }),
+    gear(k) { k.bench({ y }); k.dumbbells(); },
+  };
+}
+
 // ---------- kickbacks ----------
 
 /** Kickback with the left arm. Dumbbell: right hand and knee on a bench. cable: standing bent over in front of a low pulley. */
@@ -359,7 +375,7 @@ function diamondPushup() {
   };
 }
 
-export const MOVES = { pushdown, overheadCable, crossCable, overheadFree, skullcrusher, kickback, jmPress, benchPress: PRESS.benchPress, machineExtension, machineDip, dips, benchDips, diamondPushup };
+export const MOVES = { pushdown, overheadCable, crossCable, overheadFree, skullcrusher, tatePress, kickback, jmPress, benchPress: PRESS.benchPress, machineExtension, machineDip, dips, benchDips, diamondPushup };
 
 /** Exercise id -> [family, options] */
 export const ANIM = {
@@ -376,6 +392,7 @@ export const ANIM = {
   'trizeps-ueberkopf-sz': ['overheadFree', { gear: 'ez' }],
   'french-press-sz': ['skullcrusher'],
   'french-press-kh': ['skullcrusher', { gear: 'db' }],
+  'tate-press': ['tatePress'],
   'jm-press': ['jmPress'],
   'bankdruecken-eng-lh': ['benchPress', { grip: 0.2 }],
   'bankdruecken-eng-smith': ['benchPress', { gear: 'smith', grip: 0.2 }],

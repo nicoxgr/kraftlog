@@ -66,6 +66,38 @@ export default {
     tip: 'Oft ermüdet der obere Rücken vor den Beinen. Bleib deshalb bei eher kurzen Sätzen und hol dir weitere Wiederholungen an der Maschine.',
     range: [5, 8], rest: 180,
   },
+  'kniebeuge-safety-bar': {
+    steps: [
+      'Stell dich mittig unter die Safety Bar. Die Polster liegen auf den Schultern, die Hände halten locker die Griffe vor der Brust.',
+      'Heb die Stange aus der Ablage, geh zwei Schritte zurück und stell die Füße etwa schulterbreit auf.',
+      'Atme ein, spann den Bauch an und beug Hüfte und Knie gleichzeitig. Halt die Brust oben, die Stange will dich nach vorn kippen.',
+      'Geh so tief, wie der Rücken neutral bleibt, und steh kraftvoll wieder auf.',
+    ],
+    cues: ['Brust oben halten', 'Griffe nur locker führen', 'Druck über dem Mittelfuß'],
+    errors: [
+      ['Griffe nach unten oder oben reißen', 'Die Hände stabilisieren nur. Halt die Ellbogen nah am Körper und die Griffe auf gleicher Höhe.'],
+      ['Oberer Rücken rundet ein', 'Zieh die Schulterblätter leicht zusammen und nimm weniger Gewicht, bis die Haltung steht.'],
+      ['Gewicht der Stange vergessen', 'Safety Bars wiegen oft um die 30 Kilo statt 20. Trag das Gesamtgewicht ein.'],
+    ],
+    tip: 'Gute Wahl, wenn Schultern, Ellbogen oder Handgelenke bei der normalen Kniebeuge stören. Die Haltung ist etwas aufrechter, der obere Rücken arbeitet mehr.',
+    range: [5, 10], rest: 180,
+  },
+  'ueberkopfkniebeuge': {
+    steps: [
+      'Greif die Stange sehr weit und bring sie über Kopf, am einfachsten mit etwas Schwung vom Nacken aus. Die Arme sind gestreckt.',
+      'Drück die Stange aktiv nach oben. Sie steht über dem Mittelfuß, etwas hinter dem Kopf.',
+      'Setz dich langsam tief zwischen die Füße. Die Stange bleibt auf ihrer senkrechten Linie, die Knie gehen mit den Zehen nach außen.',
+      'Steh ruhig wieder auf und halt den Druck nach oben, bis du ganz gerade stehst.',
+    ],
+    cues: ['Stange nach oben drücken', 'Bauch fest', 'Langsam und tief'],
+    errors: [
+      ['Stange wandert nach vorn', 'Dreh die Achseln nach vorn, drück die Stange nach hinten oben und nimm weniger Gewicht.'],
+      ['Fersen heben ab', 'Arbeite an den Sprunggelenken oder nimm Gewichtheberschuhe. Bis dahin helfen kleine Scheiben unter den Fersen.'],
+      ['Zu enger Griff', 'Greif so weit, dass die Schultern in der Tiefe schmerzfrei bleiben.'],
+    ],
+    tip: 'Zeigt schnell, wo Beweglichkeit fehlt. Für mehr Muskelmasse bringen dir normale Kniebeugen deutlich mehr.',
+    range: [3, 8], rest: 150,
+  },
   'box-squat': {
     steps: [
       'Stell eine stabile Box hinter dich. Die Höhe passt, wenn deine Oberschenkel beim Sitzen etwa waagerecht sind.',

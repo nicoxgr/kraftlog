@@ -32,14 +32,15 @@ function legHold(k, knee, ankle) {
 
 /** Bench press variants. gear: 'bar' | 'db' | 'smith', back: bench angle (0 flat, 30 incline, -18 decline), grip: half grip width,
  *  reverse: supinated grip, neutral: palms facing each other, floor: lying on the floor, squeeze: dumbbells pressed together,
- *  single: left arm only, pause: seconds on the chest. */
-function benchPress({ gear = 'bar', back = 0, grip = gear === 'db' ? 0.37 : 0.41, reverse = false, neutral = false, floor = false, squeeze = false, single = false, pause = 0 } = {}) {
+ *  single: left arm only, pause: seconds on the chest, larsen: legs held straight in the air. */
+function benchPress({ gear = 'bar', back = 0, grip = gear === 'db' ? 0.37 : 0.41, reverse = false, neutral = false, floor = false, squeeze = false, single = false, pause = 0, larsen = false } = {}) {
   const db = gear === 'db', decline = back < 0, incline = back > 15, tight = grip < 0.3 || squeeze;
   const y = floor ? 0.02 : decline ? 0.52 : 0.45;
-  const body = floor ? supine(y, { legs: { foot: [0.17, 0, 0.42], yaw: 10 } }) : onBench({ y, back, arch: pause ? 13 : 9 });
+  const body = floor ? supine(y, { legs: { foot: [0.17, 0, 0.42], yaw: 10 } }) : onBench({ y, back, arch: pause ? 13 : larsen ? 4 : 9 });
   if (decline) body.legs = { el: 5, az: 0, rot: 4, knee: 84, ankle: 8 }; // thighs in line with the pad, shins hang down
   else if (pause) body.legs = { foot: [0.27, 0, 0.3], yaw: 18 };
   else if (single) body.legs = { foot: [0.31, 0, 0.42], yaw: 18 };
+  else if (larsen) body.legs = { el: 5, az: 0, rot: 4, knee: 4, ankle: 20 };
 
   // bench coordinates: u along the backrest from the hinge, n away from the pad
   const at = (x, u, n) => [x, y + sin(back) * u + cos(back) * n, -cos(back) * u + sin(back) * n];
@@ -289,6 +290,7 @@ export const ANIM = {
   'schraegbankdruecken-lh': ['benchPress', { back: 30 }],
   'negativbankdruecken-lh': ['benchPress', { back: -18 }],
   'bankdruecken-pause-lh': ['benchPress', { pause: 2, grip: 0.45 }],
+  'larsen-press': ['benchPress', { larsen: true }],
   'floor-press-lh': ['benchPress', { floor: true }],
   'bankdruecken-kh': ['benchPress', { gear: 'db' }],
   'schraegbankdruecken-kh': ['benchPress', { gear: 'db', back: 30 }],

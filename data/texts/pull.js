@@ -211,6 +211,23 @@ export default {
     tip: 'Beim Ablassen bist du stärker als beim Hochziehen. So trainierst du mit vollem Körpergewicht, bevor der erste Klimmzug klappt. Zwei Einheiten pro Woche reichen.',
     range: [3, 6], rest: 120,
   },
+  'muscle-up': {
+    steps: [
+      'Häng dich etwas breiter als schulterbreit an die Stange, die Daumen umschließen sie. Zieh die Schultern nach unten und spann Bauch und Gesäß an.',
+      'Zieh dich explosiv nach oben und lehn dich dabei leicht zurück. Ziel ist die Stange auf Höhe der unteren Brust, nicht nur das Kinn darüber.',
+      'Bring am höchsten Punkt die Brust schnell über die Stange. Die Ellbogen drehen nach hinten oben, die Handgelenke rollen mit.',
+      'Drück dich wie bei einem Dip nach oben, bis die Arme gestreckt sind.',
+      'Senk dich zuerst in den Dip, lass den Oberkörper hinter die Stange zurück und häng langsam wieder aus.',
+    ],
+    cues: ['Hoch ziehen, nicht nur zum Kinn', 'Stange nah am Körper', 'Brust schnell nach vorn'],
+    errors: [
+      ['Ein Arm kommt zuerst über die Stange', 'Das belastet die Schulter einseitig. Übe hohe Klimmzüge zur Brust, bis beide Seiten zusammen drüberkommen.'],
+      ['Zu wenig Höhe beim Zug', 'Trainiere zuerst explosive Klimmzüge und nimm für den Übergang ein Band.'],
+      ['Wildes Schwingen', 'Ein kleiner Schwung ist in Ordnung. Halte die Körperspannung und starte jede Wiederholung ruhig.'],
+    ],
+    tip: 'Als Voraussetzung gelten grob 10 saubere Klimmzüge und 15 Dips. Vorher bringt dich der Negativteil am schnellsten weiter.',
+    range: [3, 6], rest: 180,
+  },
   'ueberzuege-kabel': {
     steps: [
       'Stell die Rolle ganz nach oben und häng eine gerade Stange ein. Greif sie schulterbreit im Obergriff und geh einen Schritt zurück.',

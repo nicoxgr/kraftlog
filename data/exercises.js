@@ -12,6 +12,7 @@ bankdruecken-lh | Bankdrücken (Langhantel) | Bench Press (Barbell); Barbell Ben
 schraegbankdruecken-lh | Schrägbankdrücken (Langhantel) | Incline Bench Press (Barbell) | lh | cu | df tri ch
 negativbankdruecken-lh | Negativbankdrücken (Langhantel) | Decline Bench Press (Barbell) | lh | cl | df tri
 bankdruecken-pause-lh | Bankdrücken mit Pause (Langhantel) | Paused Bench Press (Barbell); Spoto Press | lh | ch | df tri
+larsen-press | Larsen Press (Langhantel) | Larsen Press (Barbell); Larsen Press; Bankdrücken mit gestreckten Beinen | lh | ch | df tri
 floor-press-lh | Floor Press (Langhantel) | Floor Press (Barbell); Bodendrücken | lh | ch tri | df
 bankdruecken-kh | Bankdrücken (Kurzhantel) | Bench Press (Dumbbell); Dumbbell Bench Press | kh | ch | df tri
 schraegbankdruecken-kh | Schrägbankdrücken (Kurzhantel) | Incline Bench Press (Dumbbell) | kh | cu | df tri ch
@@ -32,7 +33,7 @@ liegestuetz-knie | Liegestütz auf den Knien | Push Up (Knees); Knee Push Up | k
 liegestuetz-erhoeht | Liegestütz mit erhöhten Händen | Incline Push Up | kg | ch | tri df | r
 liegestuetz-fuesse-erhoeht | Liegestütz mit erhöhten Füßen | Decline Push Up | kg | cu | tri df se | b
 liegestuetz-defizit | Defizit-Liegestütz | Deficit Push Up | kg | ch | tri df | b
-dips-brust | Dips (Brustfokus) | Chest Dip; Dip | kg | cl | tri df | b
+dips-brust | Dips (Brustfokus) | Chest Dip; Dip; Weighted Dip | kg | cl | tri df | b
 dips-brust-unterstuetzt | Dips mit Unterstützung (Brustfokus) | Chest Dip (Assisted) | ma | cl | tri df | a
 `,
   fly: `
@@ -86,6 +87,7 @@ face-pull | Face Pull (Kabel) | Face Pull (Cable); Face Pull | ka | dr | mb ro t
 aufrechtes-rudern-sz | Aufrechtes Rudern (SZ-Stange) | Upright Row (Barbell); Upright Row (EZ Bar) | sz | ds tr | df bi
 aufrechtes-rudern-kabel | Aufrechtes Rudern (Kabel) | Upright Row (Cable) | ka | ds tr | df bi
 aufrechtes-rudern-kh | Aufrechtes Rudern (Kurzhantel) | Upright Row (Dumbbell) | kh | ds tr | df bi
+cuban-press | Cuban Press (Kurzhantel) | Cuban Press (Dumbbell); Cuban Press; Cuban Rotation | kh | ro ds | df dr tr
 shrugs-lh | Schulterheben (Langhantel) | Shrug (Barbell); Barbell Shrug | lh | tr | fa mb
 shrugs-kh | Schulterheben (Kurzhantel) | Shrug (Dumbbell); Dumbbell Shrug | kh | tr | fa mb
 shrugs-smith | Schulterheben (Multipresse) | Shrug (Smith Machine) | sm | tr | fa mb
@@ -105,6 +107,7 @@ klimmzug-neutral | Klimmzug (neutraler Griff) | Neutral Grip Pull Up; Pull Up (N
 klimmzug-unterstuetzt | Klimmzug mit Unterstützung (Maschine) | Pull Up (Assisted); Assisted Pull Up | ma | la | bi mb fa | a
 klimmzug-band | Klimmzug mit Band | Pull Up (Band) | ba | la | bi mb fa | r
 klimmzug-negativ | Negativer Klimmzug | Negative Pull Up | kg | la | bi mb fa | r
+muscle-up | Muscle-up | Muscle Up; Bar Muscle Up; Muscleup | kg | la tri | ch bi mb ab | b
 ueberzuege-kabel | Überzüge am Kabel (Stange) | Straight Arm Lat Pulldown (Cable); Straight Arm Pulldown; Pullover (Cable) | ka | la | tri mb
 ueberzuege-kabel-seil | Überzüge am Kabel (Seil) | Lat Prayer; Rope Straight Arm Pulldown | ka | la | tri mb ab
 ueberzuege-maschine | Überzüge (Maschine) | Pullover (Machine); Lat Pullover | ma | la | ch tri
@@ -117,7 +120,7 @@ rudern-lh | Vorgebeugtes Rudern (Langhantel) | Bent Over Row (Barbell); Barbell 
 rudern-untergriff-lh | Rudern im Untergriff (Langhantel) | Bent Over Row - Underhand (Barbell); Yates Row | lh | la mb | bi dr lb
 pendlay-row | Pendlay Row (Langhantel) | Pendlay Row (Barbell) | lh | mb la | dr bi lb
 rudern-kh | Vorgebeugtes Rudern (Kurzhantel) | Bent Over Row (Dumbbell) | kh | mb la | dr bi lb
-rudern-kh-einarmig | Einarmiges Rudern (Kurzhantel) | Bent Over One Arm Row (Dumbbell); Dumbbell Row; Single Arm Row | kh | la mb | dr bi | w | u
+rudern-kh-einarmig | Einarmiges Rudern (Kurzhantel) | Bent Over One Arm Row (Dumbbell); Dumbbell Row; Single Arm Row; Kroc Row | kh | la mb | dr bi | w | u
 rudern-brustgestuetzt-kh | Rudern auf der Schrägbank (Kurzhantel) | Incline Row (Dumbbell); Chest Supported Row (Dumbbell) | kh | mb la | dr bi
 seal-row | Seal Row (Langhantel) | Seal Row (Barbell) | lh | mb la | dr bi
 t-bar-rudern | T-Bar-Rudern | T Bar Row; Landmine Row | pl | mb la | dr bi lb
@@ -175,6 +178,7 @@ trizeps-ueberkopf-kh-einarmig | Einarmiges Trizepsstrecken über Kopf (Kurzhante
 trizeps-ueberkopf-sz | Trizepsstrecken über Kopf (SZ-Stange) | Triceps Extension (Barbell); French Press | sz | tri | 
 french-press-sz | French Press liegend (SZ-Stange) | Skullcrusher (Barbell); Lying Triceps Extension (Barbell); Skull Crusher | sz | tri | 
 french-press-kh | French Press liegend (Kurzhantel) | Skullcrusher (Dumbbell); Lying Triceps Extension (Dumbbell) | kh | tri | 
+tate-press | Tate Press (Kurzhantel) | Tate Press (Dumbbell); Tate Press; Elbows Out Extension | kh | tri | 
 jm-press | JM Press (Langhantel) | JM Press (Barbell) | lh | tri | ch df
 bankdruecken-eng-lh | Enges Bankdrücken (Langhantel) | Bench Press - Close Grip (Barbell); Close Grip Bench Press | lh | tri | ch df
 bankdruecken-eng-smith | Enges Bankdrücken (Multipresse) | Bench Press - Close Grip (Smith Machine) | sm | tri | ch df
@@ -192,6 +196,8 @@ kniebeuge-lh | Kniebeuge (Langhantel) | Squat (Barbell); Back Squat; High Bar Sq
 kniebeuge-lowbar | Low-Bar-Kniebeuge (Langhantel) | Low Bar Squat (Barbell) | lh | gl qu | add ha lb
 kniebeuge-pause | Kniebeuge mit Pause (Langhantel) | Pause Squat (Barbell) | lh | qu gl | add lb
 frontkniebeuge | Frontkniebeuge (Langhantel) | Front Squat (Barbell) | lh | qu | gl mb ab
+kniebeuge-safety-bar | Kniebeuge (Safety Bar) | Safety Squat Bar Squat; Safety Bar Squat (Barbell); SSB Squat | lh | qu gl | add mb lb
+ueberkopfkniebeuge | Überkopfkniebeuge (Langhantel) | Overhead Squat (Barbell); Overhead Squat | lh | qu gl | df tr ab lb
 box-squat | Box-Kniebeuge (Langhantel) | Box Squat (Barbell) | lh | gl qu | ha lb
 zercher-kniebeuge | Zercher-Kniebeuge (Langhantel) | Zercher Squat (Barbell) | lh | qu gl | ab bi mb
 kniebeuge-smith | Kniebeuge (Multipresse) | Squat (Smith Machine) | sm | qu | gl add
@@ -338,6 +344,7 @@ wadendehnung | Wadendehnung an der Wand | Calf Stretch; Wall Calf Stretch | kg |
 `,
   whole: `
 power-clean | Umsetzen (Langhantel) | Power Clean (Barbell); Clean (Barbell); Power Clean | lh | gl ha qu | tr df lb | w | whole
+reissen-lh | Reißen (Langhantel) | Snatch (Barbell); Snatch; Power Snatch (Barbell) | lh | gl qu ha | tr ds df lb | w | whole
 thruster | Thruster (Langhantel) | Thruster (Barbell); Thruster | lh | qu df | gl tri ds | w | whole
 clean-press-kh | Clean and Press (Kurzhantel) | Clean and Press (Dumbbell) | kh | df gl | qu ha tr tri | w | whole
 turkish-get-up | Turkish Get-up (Kettlebell) | Turkish Get Up; Turkish Get Up (Kettlebell) | kb | ab df | gl ob qu tri | w | whole u

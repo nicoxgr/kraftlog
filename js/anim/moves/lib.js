@@ -82,6 +82,36 @@ export const isometric = (label = 'Spannung halten', s = 2.2) => [['b', s, label
 export const alternate = (up, down, { u = 1, d = 1.4, hold = 0.3, rest = 0.2 } = {}) =>
   [['b', u, `${up} (links)`], ['b', hold, `${up} (links)`], ['a', d, down], ['a', rest, down], ['c', u, `${up} (rechts)`], ['c', hold, `${up} (rechts)`], ['a', d, down], ['a', rest, down]];
 
+// ---------- movements that never stop between two poses ----------
+
+/** A continuous movement as one line of time instead of separate poses. marks: [second, label of the way there].
+ *  The clip eases from pose to pose. now() undoes that, so the keys of the tracks decide about the speed and nothing stops at a mark. */
+export const timeline = (marks) => {
+  const T = [0, ...marks.map((m) => m[0])];
+  return {
+    poses: Object.fromEntries(T.map((t, i) => ['t' + i, { t }])),
+    seq: marks.map(([t, label], i) => ['t' + (i + 1), t - T[i], label]),
+    now({ t }) {
+      let i = 0; while (i < T.length - 2 && t > T[i + 1]) i++;
+      const d = T[i + 1] - T[i], u = clamp((t - T[i]) / d);
+      return T[i] + d * (0.5 - Math.sin(Math.asin(1 - 2 * u) / 3));
+    },
+  };
+};
+/** Smooth value at time t through keys [second, value]. Stays exactly still between equal keys and never overshoots. */
+export const track = (t, ...keys) => {
+  const n = keys.length - 1;
+  if (t <= keys[0][0]) return keys[0][1];
+  if (t >= keys[n][0]) return keys[n][1];
+  let i = 0; while (t > keys[i + 1][0]) i++;
+  const rise = (j) => (keys[j + 1][1] - keys[j][1]) / (keys[j + 1][0] - keys[j][0]);
+  const slope = (j) => { if (j === 0 || j === n) return 0; const a = rise(j - 1), b = rise(j); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
+  const h = keys[i + 1][0] - keys[i][0], u = (t - keys[i][0]) / h, v = 1 - u;
+  return v * v * (1 + 2 * u) * keys[i][1] + u * u * (3 - 2 * u) * keys[i + 1][1] + h * u * v * (v * slope(i) - u * slope(i + 1));
+};
+/** Several tracks with common times: rows of [second, value, value, ...]. */
+export const tracks = (t, rows) => rows[0].slice(1).map((_, i) => track(t, ...rows.map((r) => [r[0], r[i + 1]])));
+
 /** Swaps left and right of a pose. */
 export function mirror(p) {
   const o = { ...p };

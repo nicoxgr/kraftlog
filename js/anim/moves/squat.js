@@ -2,7 +2,7 @@
 
 import { Vector3 } from '../../../vendor/three.module.min.js';
 import { Rig, DIM } from '../rig.js';
-import { stand, sit, onBench, mix, mirror, downUp, upDown, clamp, sin, cos } from './lib.js';
+import { stand, sit, onBench, mix, mirror, downUp, upDown, clamp, sin, cos, timeline, track } from './lib.js';
 
 // ---------- helpers for the whole section ----------
 
@@ -52,33 +52,8 @@ const reachFeet = (p, max = 0.848) => {
   p.pelvis.p[1] -= over;
 };
 
-/** A continuous movement as one line of time instead of separate poses. marks: [second, label of the way there].
- *  The clip eases from pose to pose. now() undoes that, so the keys of the tracks decide about the speed and nothing stops at a mark. */
-const timeline = (marks) => {
-  const T = [0, ...marks.map((m) => m[0])];
-  return {
-    poses: Object.fromEntries(T.map((t, i) => ['t' + i, { t }])),
-    seq: marks.map(([t, label], i) => ['t' + (i + 1), t - T[i], label]),
-    now({ t }) {
-      let i = 0; while (i < T.length - 2 && t > T[i + 1]) i++;
-      const d = T[i + 1] - T[i], u = clamp((t - T[i]) / d);
-      return T[i] + d * (0.5 - Math.sin(Math.asin(1 - 2 * u) / 3));
-    },
-  };
-};
 /** Marks for both sides: the same movement of `len` seconds once for the left and once for the right leg. */
 const bothSides = (marks, len) => [...marks.map(([t, l]) => [t, l]), ...marks.map(([t, l]) => [t + len, l])];
-/** Smooth value at time t through keys [second, value]. Stays exactly still between equal keys and never overshoots. */
-const track = (t, ...keys) => {
-  const n = keys.length - 1;
-  if (t <= keys[0][0]) return keys[0][1];
-  if (t >= keys[n][0]) return keys[n][1];
-  let i = 0; while (t > keys[i + 1][0]) i++;
-  const rise = (j) => (keys[j + 1][1] - keys[j][1]) / (keys[j + 1][0] - keys[j][0]);
-  const slope = (j) => { if (j === 0 || j === n) return 0; const a = rise(j - 1), b = rise(j); return a * b <= 0 ? 0 : 2 * a * b / (a + b); };
-  const h = keys[i + 1][0] - keys[i][0], u = (t - keys[i][0]) / h, v = 1 - u;
-  return v * v * (1 + 2 * u) * keys[i][1] + u * u * (3 - 2 * u) * keys[i + 1][1] + h * u * v * (v * slope(i) - u * slope(i + 1));
-};
 
 // share of the body weight and centre of mass per bone
 const MASS = [['head', 0.08, [0, 0.08, 0.02]], ['chest', 0.27, [0, 0.08, 0]], ['pelvis', 0.21, [0, 0.05, 0]],
@@ -109,8 +84,25 @@ const HOLD = {
   high: { space: 'chest', grip: [0.42, 0.24, -0.125], thumb: [-1, 0, 0], pole: [0.3, -1, -0.25] },   // on the traps
   low: { space: 'chest', grip: [0.46, 0.18, -0.15], thumb: [-1, 0, 0], pole: [0.3, -0.7, -0.8] },    // on the rear delts
   front: { space: 'chest', grip: [0.27, 0.235, 0.09], thumb: [-1, 0, 0], pole: [0.12, 0.1, 1] },     // front rack, elbows high
+  safety: { space: 'chest', grip: [0.11, 0.2, 0.245], thumb: [0, 0.25, -1], pole: [0.3, -1, 0] },     // on the handles in front of the shoulders
+  over: { thumb: [-1, 0, 0], fingers: [0, 0.98, -0.17], pole: [1, -0.6, -0.2] },                     // overhead, the height follows in drive()
   zercher: { el: 28, az: 6, rot: -8, elbow: 118, pro: -30 },                                         // in the crook of the elbows
 };
+
+/** Safety squat bar: pads over the shoulders, two handles in front of them, sleeves cranked forward and down. It lies still on the trunk. */
+const YOKE = [0, 0.262, -0.105];
+function safetyBar(k) {
+  const g = k.groupAt(), [, y, z] = YOKE, drop = [0, y - 0.085, z + 0.085];
+  k.rod([-0.52, y, z], [0.52, y, z], 0.0165, 'steel', g);
+  for (const s of [-1, 1]) {
+    k.tube([[s * 0.11, y, z], [s * 0.11, y + 0.03, z + 0.09], [s * 0.11, y + 0.005, z + 0.2], [s * 0.11, 0.2, 0.2], [s * 0.11, 0.2, 0.33]], 0.0145, 'steel', g);
+    k.tube([[s * 0.11, y - 0.005, z + 0.01], [s * 0.11, y + 0.03, z + 0.09], [s * 0.11, y + 0.003, z + 0.19]], 0.036, 'dark', g);
+    k.tube([[s * 0.5, y, z], [s * 0.6, y, z], [s * 0.655, ...drop.slice(1)], [s * 0.7, ...drop.slice(1)]], 0.0165, 'steel', g);
+    k.rod([s * 0.68, ...drop.slice(1)], [s * 1.03, ...drop.slice(1)], 0.024, 'steel', g); loadPlates(k, s, 0.7, drop[1], drop[2], g, [0.225, 0.19]);
+  }
+  k.tube([[-0.13, y - 0.004, z - 0.004], [0, y - 0.004, z - 0.006], [0.13, y - 0.004, z - 0.004]], 0.036, 'dark', g);
+  k.onAfter((rig) => { g.position.copy(rig.b.chest.p); g.quaternion.copy(rig.b.chest.q); });
+}
 
 /** Rack in front of the lifter, who has stepped back from it. The hooks point towards the figure. */
 function squatRack(k, { z = 0.95, w = 1.16, hooks = 1.36 } = {}) {
@@ -131,8 +123,8 @@ function smithRack(k, z) {
 /** Barbell squat. bar: resting place (see HOLD), depth: hip height at the bottom, lean: trunk angle at the bottom,
  *  gear: 'bar' (rack) | 'smith', line: where the bar travels, 0.045 = middle of the foot, box: height of a box to sit on, seq: own sequence. */
 function backSquat({ w = 0.17, yaw = 20, depth = 0.4, lean = 40, top = 7, bar = 'high', gear = 'bar', line = 0.045, box, seq } = {}) {
-  const legs = { foot: [w, 0, 0], yaw }, arms = HOLD[bar];
-  const rest = bar === 'zercher' ? (rig) => crook(rig, 'L').add(crook(rig, 'R')).multiplyScalar(0.5) : (rig) => rig.gripMid();
+  const legs = { foot: [w, 0, 0], yaw }, arms = HOLD[bar], x = 0.47;
+  const rest = bar === 'over' ? (rig) => rig.b.uarmL.p : bar === 'safety' ? (rig) => rig.at('chest', [0, YOKE[1] - 0.05, YOKE[2] + 0.05]) : bar === 'zercher' ? (rig) => crook(rig, 'L').add(crook(rig, 'R')).multiplyScalar(0.5) : (rig) => rig.gripMid();
   return {
     view: { yaw: 62, pitch: 8, pad: 0.26 },
     poses: {
@@ -140,10 +132,13 @@ function backSquat({ w = 0.17, yaw = 20, depth = 0.4, lean = 40, top = 7, bar = 
       b: { pelvis: { p: [0, depth, -0.2], r: [lean, 0, 0] }, spine: [2, 0, 0], chest: [-6, 0, 0], neck: [4 - lean * 0.5, 0, 0], legs, arms },
     },
     seq: seq || downUp('Hüfte und Knie beugen', 'Kraftvoll aufstehen', { d: 1.8, u: 1.3 }),
-    drive(p) { plumb(p, line, rest); softKnees(p); },
+    drive(p) {
+      plumb(p, line, rest); softKnees(p);
+      if (bar === 'over') { const s = probe.solve(p).b.uarmL.p; p.arms = { ...arms, grip: [x, s.y + Math.sqrt(0.65 ** 2 - (x - s.x) ** 2), s.z] }; }
+    },
     gear(k) {
       if (gear === 'smith') smithRack(k, line);
-      else { squatRack(k, { hooks: bar === 'zercher' ? 1.05 : 1.33 }); if (bar === 'zercher') k.looseBar(rest); else k.barbell(); }
+      else { squatRack(k, { hooks: bar === 'zercher' ? 1.05 : 1.33 }); if (bar === 'zercher') k.looseBar(rest); else if (bar === 'safety') safetyBar(k); else k.barbell(bar === 'over' ? { plates: [0.19] } : {}); }
       if (box) k.plyo({ w: 0.46, h: box, d: 0.36, at: [0, 0, -0.36] });
     },
   };
@@ -688,6 +683,8 @@ export const ANIM = {
   'kniebeuge-lowbar': ['backSquat', { bar: 'low', w: 0.21, yaw: 26, depth: 0.43, lean: 50, top: 12 }],
   'kniebeuge-pause': ['backSquat', { depth: 0.38, seq: downUp('Hüfte und Knie beugen', 'Explosiv aufstehen', { d: 1.8, hold: 2.2, u: 1.2, holdLabel: 'Unten Spannung halten' }) }],
   'frontkniebeuge': ['backSquat', { bar: 'front', w: 0.17, yaw: 24, depth: 0.37, lean: 20, top: 2 }],
+  'kniebeuge-safety-bar': ['backSquat', { bar: 'safety', lean: 34, top: 5 }],
+  'ueberkopfkniebeuge': ['backSquat', { bar: 'over', w: 0.19, yaw: 26, depth: 0.4, lean: 30, top: 2, seq: downUp('Tief setzen, Arme bleiben lang', 'Stange über dem Mittelfuß halten', { d: 2, u: 1.4 }) }],
   'box-squat': ['backSquat', { bar: 'low', w: 0.27, yaw: 30, depth: 0.478, lean: 46, top: 10, box: 0.37, seq: downUp('Hüfte weit nach hinten setzen', 'Von der Box aufstehen', { d: 2, hold: 0.8, u: 1.2, holdLabel: 'Kurz sitzen, Spannung halten' }) }],
   'zercher-kniebeuge': ['backSquat', { bar: 'zercher', w: 0.2, yaw: 26, depth: 0.42, lean: 26, top: 5, line: 0.09 }],
   'kniebeuge-smith': ['backSquat', { gear: 'smith', depth: 0.42, lean: 26, line: -0.095 }],
