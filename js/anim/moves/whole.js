@@ -97,22 +97,23 @@ const gait = (u, { x = 0.1, front = 0.24, back = -0.3, duty = 0.62, lift = 0.05,
 };
 /** Distance covered by one full cycle (two steps) of a gait. */
 const strideOf = ({ front = 0.24, back = -0.3, duty = 0.62 } = {}) => (front - back) / duty;
-/** Hips, trunk and legs of a walking figure at phase u. The left foot lands at u = 0, the right one at 0.5. */
-const walk = (u, { hip = 0.903, bob = 0.012, sway = 0.018, turn = 5, lean = 3, ...foot } = {}) => {
+/** Hips, trunk and legs of a walking figure at phase u. The left foot lands at u = 0, the right one at 0.5.
+ *  slope: degrees the ground rises towards the front, base: [y, z] of the ground under the hips. */
+const walk = (u, { hip = 0.903, bob = 0.012, sway = 0.018, turn = 5, lean = 3, slope = 0, base = [0, 0], ...foot } = {}) => {
   const mid = u - (foot.duty || 0.62) / 2, left = cos(360 * mid), ahead = cos(360 * u); // left: 1 = the left leg carries, ahead: 1 = left foot in front
   const p = {
-    pelvis: { p: [sway * left, hip + bob * cos(720 * mid), 0], r: [lean, -turn * ahead, 2 * left] },
+    pelvis: { p: [sway * left, base[0] + hip + bob * cos(720 * mid), base[1]], r: [lean, -turn * ahead, 2 * left] },
     spine: [0, 1 * left, turn * 0.8 * ahead], chest: [-lean * 0.5, 1 * left, turn * 0.8 * ahead], neck: [-lean * 0.4, 0, -turn * 0.6 * ahead],
-    legL: gait(u, foot), legR: gait(u + 0.5, foot),
+    legL: onSlope(gait(u, foot), slope, base), legR: onSlope(gait(u + 0.5, foot), slope, base),
   };
   reachFeet(p);
   return p;
 };
 /** Lane with cross lines that moves backwards. Returns set(metres). */
-const lane = (k, { gap, n = 7, w = 0.95, z = 0 }) => {
+const lane = (k, { gap, n = 7, w = 0.95, y = 0, z = 0, m = 'mat', line = 'accent', parent }) => {
   const L = n * gap;
-  k.box(w, 0.004, L, [0, 0, z], { m: 'mat' });
-  const bars = Array.from({ length: n }, () => { const b = k.box(w, 0.004, 0.022, [0, 0.0012, 0], { m: 'accent' }); b.castShadow = false; return b; });
+  k.box(w, 0.004, L, [0, y, z], { m, parent });
+  const bars = Array.from({ length: n }, () => { const b = k.box(w, 0.004, 0.022, [0, y + 0.0012, 0], { m: line, parent }); b.castShadow = false; return b; });
   return (d) => bars.forEach((b, i) => { b.position.z = z + L / 2 - ((d + i * gap) % L); });
 };
 
@@ -169,17 +170,17 @@ function sledPush() {
 
 // ---------- ropes, ball, body weight ----------
 
-/** Flexible rope as one mesh. set(points) bends it, the number of points must stay the same. */
+/** Flexible rope as one mesh. set(points, ref) bends it, the number of points must stay the same. ref: a direction the rope never runs in, sideways by default. */
 const rope = (k, n, r = 0.019, m = 'rubber') => {
   const R = 8, g = new THREE.BufferGeometry(), pos = new Float32Array(n * (R + 1) * 3), nor = new Float32Array(pos.length), idx = [];
   for (let i = 0; i < n - 1; i++) for (let j = 0; j < R; j++) { const a = i * (R + 1) + j, b = a + R + 1; idx.push(a, a + 1, b, b, a + 1, b + 1); }
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setIndex(idx);
   const o = k.mesh(g, m); o.frustumCulled = false;
-  const t = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
-  o.userData.set = (P) => {
+  const t = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), X = new THREE.Vector3(1, 0, 0);
+  o.userData.set = (P, ref = X) => {
     P.forEach((p, i) => {
       t.subVectors(P[Math.min(i + 1, n - 1)], P[Math.max(i - 1, 0)]).normalize();
-      a.set(1, 0, 0).addScaledVector(t, -t.x).normalize(); b.crossVectors(t, a); // the ropes never run sideways, so X works as reference
+      a.copy(ref).addScaledVector(t, -t.dot(ref)).normalize(); b.crossVectors(t, a);
       for (let j = 0; j <= R; j++) {
         const c = Math.cos(j / R * 2 * Math.PI), s = Math.sin(j / R * 2 * Math.PI), q = (i * (R + 1) + j) * 3;
         const nx = a.x * c + b.x * s, ny = a.y * c + b.y * s, nz = a.z * c + b.z * s;
@@ -471,7 +472,458 @@ function turkishGetUp() {
   };
 }
 
-export const MOVES = { turkishGetUp, powerClean, thruster, cleanPress, carry, sledPush, battleRopes, medBallSlam, burpee };
+// ---------- cardio: shared parts ----------
+
+/** Timeline of a steady rhythm: n rounds of T seconds, the labels share the time. */
+const rounds = (T, n, ...labels) => timeline(labels.map((l, i) => [T * n * (i + 1) / labels.length, l]));
+/** Free arm given by the direction of the upper arm. flex: forward, negative = behind the body, out: away from the ribs. */
+const swingArm = (flex, out, o = {}) => {
+  const x = Math.tan(out / DEG), z = Math.tan(flex / DEG);
+  return { el: Math.atan(Math.hypot(x, z)) * DEG, az: Math.atan2(x, z) * DEG, ...o };
+};
+/** Inverse of ankleOf: the sole [y, z] that belongs to an ankle joint. */
+const soleOf = ([y, z], pitch, tip = 0) => {
+  const a = pitch + tip;
+  return [y - DIM.ankle * cos(a) - DIM.ball * sin(a) + DIM.ball * sin(pitch), z - DIM.ankle * sin(a) + DIM.ball * cos(a) - DIM.ball * cos(pitch)];
+};
+/** Leg whose ball of the foot stands on the point [x, y, z], e.g. on a pedal. pitch = toes down. */
+const onBall = ([x, y, z], pitch, yaw = 4) => ({ foot: [x - DIM.ball * cos(pitch) * sin(yaw), y + DIM.ball * sin(pitch), z - DIM.ball * cos(pitch) * cos(yaw)], pitch, yaw });
+/** Leg on a slope that rises towards the front, written as if the ground was level. at = [y, z] of the origin. */
+const onSlope = (leg, a, [y0, z0]) => {
+  const [x, y, z] = leg.foot;
+  return { ...leg, foot: [x, y0 + y * cos(a) + z * sin(a), z0 + z * cos(a) - y * sin(a)], pitch: (leg.pitch || 0) - a };
+};
+
+/** Housing: outline in the side view as [z, y] points, extruded to the width w around x. */
+const panel = (k, pts, w, { x = 0, m = 'frame', parent, bevel = 0.012 } = {}) => {
+  const s = new THREE.Shape(pts.map(([z, y]) => new THREE.Vector2(-z, y)));
+  const g = new THREE.ExtrudeGeometry(s, { depth: w - 2 * bevel, bevelThickness: bevel, bevelSize: bevel, bevelOffset: -bevel, bevelSegments: 2 });
+  g.translate(0, 0, -(w - 2 * bevel) / 2); g.rotateY(Math.PI / 2);
+  const o = k.mesh(g, m, parent); o.position.x = x; return o;
+};
+/** Display on a machine that looks at the user. tilt: leaned back. */
+const display = (k, at, { w = 0.3, h = 0.2, tilt = 25, parent } = {}) => {
+  const g = k.groupAt(at, [tilt, 180, 0], parent);
+  k.pad(w, 0.045, h, [0, 0, 0], { rot: [90, 0, 0], m: 'dark', parent: g, r: 0.02 }); k.box(w * 0.78, h * 0.6, 0.004, [0, h * 0.08, 0.024], { m: 'mat', parent: g });
+  for (const [x, l] of [[-0.2, 0.3], [0.12, 0.16]]) k.box(w * l, 0.008, 0.004, [w * x, h * 0.2, 0.027], { m: 'accent', parent: g });
+  return g;
+};
+/** Wheel with air blades in a wire cage, axis along X. Returns set(degrees). */
+const fan = (k, [x, y, z], { r = 0.3, w = 0.1, blades = 9, rings = [1, 0.66, 0.33] } = {}) => {
+  const l = k.lever([x, y, z]);
+  for (let i = 0; i < blades; i++) { const a = 360 * i / blades, q = r * 0.56; k.box(w * 0.72, r * 0.62, 0.012, [0, q * cos(a), q * sin(a)], { rot: [a, 0, 0], m: i % 3 ? 'steel' : 'accent', parent: l.group }).castShadow = false; }
+  k.disc([0, 0, 0], r * 0.24, w * 0.8, [1, 0, 0], 'dark', l.group);
+  for (const s of [-1, 1]) {
+    for (const q of rings) { const t = k.mesh(new THREE.TorusGeometry(r * q, q === 1 ? 0.011 : 0.004, 8, 44), 'dark'); t.rotation.y = Math.PI / 2; t.position.set(x + s * w / 2, y, z); }
+    for (let i = 0; i < 4; i++) k.rod([x + s * w / 2, y + r * cos(45 * i), z + r * sin(45 * i)], [x + s * w / 2, y - r * cos(45 * i), z - r * sin(45 * i)], 0.004, 'dark').castShadow = false;
+    k.disc([x + s * w / 2, y, z], r * 0.17, 0.02, [1, 0, 0], 'dark');
+  }
+  const hoop = k.mesh(new THREE.CylinderGeometry(r, r, w, 44, 1, true), 'dark'); hoop.rotation.z = Math.PI / 2; hoop.position.set(x, y, z);
+  return (d) => l.set(d);
+};
+
+/** Cranks with level pedals. set(phase): 0 = left pedal on top, growing = pedalling forwards. at(side) = top of the pedal under the ball of the foot. */
+const cranks = (k, { y, z, r = 0.17, x = 0.115, half = 0.06 }) => {
+  const l = k.lever([0, y, z]), pedals = {};
+  k.rod([-half - 0.02, 0, 0], [half + 0.02, 0, 0], 0.022, 'steel', l.group);
+  for (const s of [1, -1]) {
+    k.beam([s * half, 0, 0], [s * half, s * r, 0], 0.026, 'steel', l.group); k.rod([s * half, s * r, 0], [s * (x + 0.05), s * r, 0], 0.008, 'steel', l.group);
+    pedals[s] = k.groupAt(); k.box(0.095, 0.024, 0.085, [0, 0, 0], { m: 'rubber', parent: pedals[s] }); k.box(0.1, 0.01, 0.03, [0, 0, 0], { m: 'accent', parent: pedals[s] });
+  }
+  const at = (s) => { const q = l.world([s * x, s * r, 0]); return [s * q.x, q.y + 0.013, q.z]; };
+  return { at, lever: l, set(d, pitch) { l.set(d); for (const s of [1, -1]) { pedals[s].position.copy(l.world([s * x, s * r, 0])); pedals[s].rotation.x = pitch(s) / DEG; } } };
+};
+/** Toes of a pedalling foot: almost level on the way down, pointing down when the foot is pulled up behind. d: 0 = pedal on top. */
+const pedalPitch = (d) => 13 - 9 * sin(d - 25);
+
+/** Angle of a lever that hangs from its pivot and is pushed by a rod: lower end at the distance l below the pivot, rod of the given length to `pin`. All points [y, z]. */
+const linked = ([py, pz], l, [y, z], rod) => {
+  const d = Math.hypot(y - py, z - pz), a = Math.acos(clamp((l * l + d * d - rod * rod) / (2 * l * d), -1, 1)) * DEG;
+  return Math.atan2(z - pz, py - y) * DEG + a; // from the vertical, positive = lower end in front
+};
+
+// ---------- treadmill ----------
+
+const L1 = DIM.thigh, L2 = DIM.shin;
+/** Thigh and knee angle that bring the ankle to a point in the side view. */
+const legAngles = ([hy, hz], [y, z]) => {
+  const d = Math.min(Math.hypot(hy - y, z - hz), (L1 + L2) * 0.999), acos = (c) => Math.acos(clamp(c, -1, 1)) * DEG;
+  return [Math.atan2(z - hz, hy - y) * DEG + acos((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d)), 180 - acos((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2))];
+};
+/** Hips, trunk and legs of a jogging figure at phase u, the left foot lands at 0. The foot on the ground moves with the lane,
+ *  the free leg follows the angles of thigh, knee and foot, so the heel comes up behind the body. */
+const jog = (u, { x = 0.07, front = 0.17, back = -0.41, duty = 0.36, hip = 0.885, bob = 0.026, lean = 6, turn = 7 } = {}) => {
+  const hipAt = (q) => [hip - bob * cos(720 * (q - duty / 2)), 0];
+  const ground = (s) => ({ foot: [x, 0, lerp(front, back, s)], pitch: -5 * (1 - smooth(s / 0.2)), tip: 50 * smooth((s - 0.4) / 0.75) });
+  const key = (q, s) => { const g = ground(s); return [...legAngles(hipAt(q), ankleOf(g)), g.pitch + g.tip]; };
+  const leg = (q) => {
+    q -= Math.floor(q); if (q < duty) return { ...ground(q / duty), yaw: 5 };
+    const w = (q - duty) / (1 - duty), e = 0.12, ds = e * (1 - duty) / duty;
+    const [th, kn, foot] = tracks(w, [[-e, ...key(duty - e * (1 - duty), 1 - ds)], [0, ...key(duty, 1)], [0.27, 4, 74, 84], [0.5, 27, 92, 72], [0.74, 41, 66, 24], [0.9, 35, 27, -6], [1, ...key(1, 0)], [1 + e, ...key(1 + e * (1 - duty), ds)]]);
+    const [hy, hz] = hipAt(q), tip = ground(1).tip * (1 - smooth(w / 0.3)), pitch = foot - tip;
+    return { foot: [x, ...soleOf([hy - L1 * cos(th) - L2 * cos(th - kn), hz + L1 * sin(th) + L2 * sin(th - kn)], pitch, tip)], pitch, tip, yaw: 5 };
+  };
+  const left = cos(360 * (u - duty / 2)), ahead = cos(360 * (u - 0.92)); // left: 1 = the left leg carries, ahead: 1 = left thigh in front
+  const p = {
+    pelvis: { p: [0.012 * left, ...hipAt(u)], r: [lean, -turn * ahead, 1.5 * left] }, spine: [1, 1 * left, turn * 0.9 * ahead], chest: [-2, 0.5 * left, turn * 0.9 * ahead], neck: [-3, 0, -turn * 0.8 * ahead],
+    legL: leg(u), legR: leg(u + 0.5),
+  };
+  reachFeet(p, 0.85);
+  return p;
+};
+
+/** Treadmill. run: jogging on a flat lane, otherwise brisk walking. incline: slope of the lane in percent. */
+function treadmill({ run = false, incline = 0 } = {}) {
+  const slope = Math.atan(incline / 100) * DEG, rear = [0.1, -0.92], top = 0.075; // the lane tilts around its rear end
+  const base = [rear[0] + top * cos(slope) - rear[1] * sin(slope), rear[1] - rear[1] * cos(slope) - top * sin(slope)]; // origin of the figure on the lane
+  const T = run ? 0.76 : 1.2, n = run ? 6 : 4, foot = run ? { front: 0.17, back: -0.41, duty: 0.36 } : { front: 0.25, back: -0.33, duty: 0.62, lift: 0.055, strike: 8, tip: [0, 38], x: 0.085 }, S = strideOf(foot);
+  const tl = run ? rounds(T, n, 'Aufrecht laufen, Blick nach vorn', 'Kurze, leise Schritte', 'Arme locker mitschwingen') : rounds(T, n, 'Aus den Knöcheln nach vorn lehnen', 'Ganzen Fuß aufsetzen', 'Mit Po und Wade abdrücken');
+  let move;
+  return {
+    view: { yaw: 62, pitch: 9, pad: 0.12, alt: 20, include: [[0.4, 0, -1], [-0.4, 0, 1.05], [0, 1.45, 0.95]] }, thumb: run ? T * 0.93 : T * 1.02,
+    poses: tl.poses, seq: tl.seq,
+    drive(p) {
+      const u = tl.now(p) / T;
+      if (run) {
+        Object.assign(p, jog(u, foot)); p.pelvis.p[1] += base[0]; for (const l of [p.legL, p.legR]) l.foot[1] += base[0];
+        const arm = (q) => { const c = cos(360 * (q - 0.9)); return swingArm(-13 - 32 * c, 9, { rot: -22, elbow: 98 - 6 * c, pro: 8 }); };
+        p.armL = arm(u); p.armR = arm(u + 0.5);
+      } else {
+        Object.assign(p, walk(u, { ...foot, hip: 0.915, bob: 0.014, turn: 6, lean: 8, slope, base }));
+        const arm = (q) => { const c = cos(360 * q); return swingArm(-6 - 25 * c, 9, { rot: -18, elbow: 62 - 14 * c, pro: 8 }); };
+        p.armL = arm(u); p.armR = arm(u + 0.5);
+      }
+      move(S * u);
+    },
+    gear(k) {
+      // lane with side rails and motor hood, tilted as one part
+      const g = k.groupAt([0, ...rear], [-slope, 0, 0]), gap = S / 6;
+      move = lane(k, { gap, n: Math.round(1.62 / gap), w: 0.5, y: top - 0.002, z: 0.86, parent: g, m: 'rubber', line: 'frame' });
+      k.box(0.52, 0.09, 1.7, [0, top - 0.055, 0.88], { m: 'dark', parent: g });
+      for (const s of [-1, 1]) { k.box(0.085, 0.1, 1.86, [s * 0.305, top - 0.035, 0.9], { parent: g }); k.box(0.05, 0.004, 1.5, [s * 0.305, top + 0.017, 0.82], { m: 'rubber', parent: g }); }
+      k.roller([0, top - 0.04, 0.02], 0.5, 0.036, g, 'steel');
+      panel(k, [[1.6, -0.02], [1.6, 0.11], [1.68, 0.17], [1.9, 0.17], [2, 0.08], [2, -0.02]], 0.7, { parent: g });
+      k.box(0.7, 0.012, 0.03, [0, 0.165, 1.71], { m: 'accent', parent: g });
+      // frame on the floor, lifting arms, uprights with display and short handles
+      const zf = 0.72, hood = V3([0, 0, 1.8]).applyAxisAngle(new THREE.Vector3(1, 0, 0), -slope / DEG).add(V3([0, ...rear]));
+      for (const s of [-1, 1]) {
+        k.beam([s * 0.4, 0.03, rear[1] + 0.05], [s * 0.4, 0.03, 1.08], 0.06); k.beam([s * 0.4, 0.05, rear[1] + 0.08], [s * 0.35, rear[0], rear[1] + 0.02], 0.04, 'dark');
+        k.beams([[s * 0.4, 0.03, zf + 0.22], [s * 0.4, 1.18, zf + 0.08], [s * 0.36, 1.32, zf + 0.08]], 0.06);
+        k.tube([[s * 0.4, 1.12, zf + 0.08], [s * 0.4, 1.14, zf - 0.08], [s * 0.4, 1.12, zf - 0.32], [s * 0.4, 0.98, zf - 0.36]], 0.018, 'rubber');
+        if (slope) k.beam([s * 0.3, 0.04, 0.98], [s * 0.3, hood.y, hood.z], 0.045, 'steel');
+      }
+      k.beam([-0.4, 0.03, 1.08], [0.4, 0.03, 1.08], 0.06); k.rod([-0.38, 1.12, zf + 0.03], [0.38, 1.12, zf + 0.03], 0.018, 'rubber');
+      k.box(0.76, 0.06, 0.12, [0, 1.3, zf + 0.09], { m: 'dark' }); display(k, [0, 1.42, zf + 0.09], { w: 0.5, h: 0.26 });
+    },
+  };
+}
+
+// ---------- stairs ----------
+
+/** Stair climber: the steps come down, the figure stays where it is. */
+function stairs() {
+  const T = 1.5, rise = 0.185, run = 0.265, duty = 0.63, top = [0.66, 0.15], x = 0.105, tl = rounds(T, 4, 'Ganzen Fuß aufsetzen', 'Oberkörper lang, leicht vorgeneigt', 'Bein oben strecken');
+  const on = (s) => [top[0] - 2 * duty * rise * s, top[1] - 2 * duty * run * s]; // sole on its step, s: 0 = lands, 1 = leaves
+  const foot = (u) => {
+    u -= Math.floor(u);
+    if (u < duty) { const s = u / duty; return { foot: [x, ...on(s)], tip: 24 * smooth((s - 0.72) / 0.32), yaw: 6 }; }
+    const w = (u - duty) / (1 - duty), [y0, z0] = on(1), [y1, z1] = on(0), d = 0.1 * (1 - duty) / duty;
+    const [y, z, pitch] = tracks(w, [[-0.1, ...on(1 - d), 0], [0, y0, z0, 0], [0.3, y0 + 0.17, z0 - 0.045, 30], [0.62, y1 + 0.085, z0 + 0.13, 16], [0.86, y1 + 0.05, z1 - 0.01, -3], [1, y1, z1, 0], [1.1, ...on(d), 0]]);
+    return { foot: [x, y, z], pitch, tip: 24 * smooth(1 / 0.32 * 0.28) * (1 - smooth(w / 0.35)), yaw: 6 };
+  };
+  let move;
+  return {
+    view: { yaw: 66, pitch: 8, pad: 0.1, alt: 150, include: [[0.4, 0, -0.95], [0.4, 0, 0.95], [0, 1.95, 0.75]] }, thumb: T * 2.02,
+    poses: tl.poses, seq: tl.seq,
+    drive(p) {
+      const u = tl.now(p) / T, left = cos(360 * (u - 0.33)), up = cos(720 * (u - 0.47)), ahead = cos(360 * (u - 0.02));
+      Object.assign(p, {
+        pelvis: { p: [0.02 * left, 1.315 + 0.02 * up, -0.02], r: [11, -4 * ahead, 2.5 * left] }, spine: [0, 1.5 * left, 3 * ahead], chest: [-2, 1 * left, 3 * ahead], neck: [-6, 0, -2 * ahead],
+        legL: foot(u), legR: foot(u + 0.5),
+      });
+      reachFeet(p, 0.846);
+      const arm = (q) => { const c = cos(360 * (q - 0.02)); return swingArm(-2 - 22 * c, 10, { rot: -20, elbow: 78 - 10 * c, pro: 8 }); };
+      p.armL = arm(u); p.armR = arm(u + 0.5);
+      move(2 * u);
+    },
+    gear(k) {
+      const n = 7, first = -3, edge = top[1] - 0.075; // front edge of the step the foot lands on
+      const steps = Array.from({ length: n }, () => {
+        const g = k.groupAt(); k.box(0.56, 0.03, run + 0.02, [0, -0.015, run / 2], { m: 'rubber', parent: g }); k.box(0.56, rise, 0.02, [0, -rise / 2 - 0.01, 0.014], { m: 'dark', parent: g });
+        k.box(0.56, 0.032, 0.022, [0, -0.0145, 0.006], { m: 'accent', parent: g }); return g;
+      });
+      move = (d) => steps.forEach((g, i) => { const q = (((i - d) % n) + n) % n + first; g.position.set(0, top[0] + q * rise, edge + q * run); g.visible = g.position.y > 0.075; });
+      // side walls follow the inner corners of the stairs, so the feet stay visible
+      const at = (z) => top[0] + (z - edge) / run * rise - rise * 0.95;
+      for (const s of [-1, 1]) {
+        panel(k, [[-0.95, 0], [-0.95, 0.12], [-0.62, 0.12], [0.62, at(0.62)], [0.95, at(0.62)], [0.95, 0]], 0.05, { x: s * 0.31 });
+        k.beam([s * 0.342, 0.115, -0.6], [s * 0.342, at(0.6) - 0.03, 0.6], 0.018, 'accent');
+        k.tube([[s * 0.33, 0.1, -0.72], [s * 0.4, 0.75, -0.6], [s * 0.42, 1.28, -0.34], [s * 0.42, 1.42, -0.05], [s * 0.42, 1.56, 0.45], [s * 0.36, 1.56, 0.68]], 0.019, 'steel');
+        k.beam([s * 0.31, 0.8, 0.8], [s * 0.31, 1.62, 0.72], 0.06);
+      }
+      k.box(0.58, 0.115, 0.32, [0, 0.0575, -0.78], { m: 'dark' }); // entry step, the stairs vanish behind it
+      panel(k, [[0.62, 0.3], [0.62, 1.2], [0.7, 1.28], [0.9, 1.28], [0.95, 1.2], [0.95, 0.3]], 0.57, { m: 'dark' });
+      k.box(0.68, 0.07, 0.12, [0, 1.62, 0.72], { m: 'dark' }); display(k, [0, 1.76, 0.72], { w: 0.44, h: 0.26 });
+    },
+  };
+}
+
+// ---------- bikes and cross trainer ----------
+
+/** Bicycle ergometer or, with air: true, a fan bike with handles that move with the pedals. */
+function bike({ air = false } = {}) {
+  const T = air ? 0.95 : 0.9, axle = air ? [0.36, 0.25] : [0.31, 0.27], r = 0.17, hip = [air ? 1.105 : 1.062, 0], x = 0.115;
+  const pivot = [0.68, 0.47], low = 0.3, pin = 0.085, rod = pivot[1] - axle[1], arm = { x: 0.285, y: 0.56, z: 0.06 }; // moving handles: pushed by a rod from the crank
+  const tl = air ? rounds(T, 6, 'Rumpf fest, aufrecht sitzen', 'Drücken und ziehen', 'Beine und Arme zusammen') : rounds(T, 6, 'Becken bleibt ruhig', 'Rund und gleichmäßig treten', 'Knie unten leicht gebeugt');
+  let crank, wheel, L, R, rods;
+  const swing = (l, s, d) => { // lever, side (1 left), crank phase of this side
+    const at = [axle[0] + pin * cos(d), axle[1] + pin * sin(d)], a = linked(pivot, low, at, rod);
+    l.set(-a); // the lower end goes forward, the grip comes back
+    rods[s].userData.setEnds([s * 0.2, ...at], [s * 0.2, pivot[0] - low * cos(a), pivot[1] + low * sin(a)]);
+  };
+  return {
+    view: air ? { yaw: 62, pitch: 9, pad: 0.12, alt: 20, include: [[0.2, 0, 1.12], [0, 0, -0.35]] } : { yaw: 66, pitch: 9, pad: 0.12, alt: 20, include: [[0.2, 0, 0.95], [0, 0, -0.35]] }, thumb: T * (air ? 0.12 : 0.1),
+    poses: tl.poses, seq: tl.seq,
+    drive(p) {
+      const u = tl.now(p) / T, d = 360 * u, c = cos(d); // d: 0 = left pedal on top
+      crank.set(d, (s) => pedalPitch(s > 0 ? d : d + 180)); wheel(d * (air ? 2 : 3));
+      p.pelvis = { p: [-0.004 * c, ...hip], r: [air ? 13 : 25, 0, 1.2 * c] }; p.spine = [air ? 3 : 6, 0, air ? 3 * sin(d) : 0]; p.chest = [air ? 0 : 3, 0, air ? 5 * sin(d) : 0]; p.neck = [air ? -8 : -20, 0, air ? -6 * sin(d) : 0];
+      p.legL = onBall(crank.at(1), pedalPitch(d)); p.legR = onBall(crank.at(-1), pedalPitch(d + 180));
+      if (air) {
+        swing(L, 1, d); swing(R, -1, d + 180);
+        const hold = (l) => { const g = l.world([0, arm.y, arm.z]); return { grip: [Math.abs(g.x), g.y, g.z], thumb: l.dir([0, 1, 0.12]).toArray(), pole: [0.75, -1, -0.5] }; };
+        p.armL = hold(L); p.armR = hold(R);
+      } else p.arms = { grip: [0.205, 1.185, 0.665], thumb: [-0.55, 0.45, 0.75], pole: [0.6, -1, -0.3] };
+    },
+    gear(k) {
+      const [hy] = hip, [ay, az] = axle, seat = hy - 0.098;
+      // saddle with a narrow nose on its post
+      k.pad(0.23, 0.055, 0.2, [0, seat - 0.028, -0.055], { r: 0.07 }); k.pad(0.085, 0.045, 0.2, [0, seat - 0.026, 0.09], { r: 0.035 });
+      k.rod([0, seat - 0.05, -0.03], [0, 0.42, 0.075], 0.022); k.beam([0, 0.6, 0.02], [0, ay, az - 0.08], 0.075);
+      crank = cranks(k, { y: ay, z: az, r, x });
+      if (air) {
+        const fw = [0, 0.43, 0.8], R0 = 0.34; wheel = fan(k, fw, { r: R0, w: 0.13 });
+        k.beam([0, 0.05, -0.25], [0, 0.05, 1.05], 0.07); k.beams([[0, 0.05, -0.02], [0, ay, az]], 0.07); k.beams([[0, ay, az], [0, pivot[0], pivot[1] - 0.02], [0, 1.12, 0.52]], 0.065);
+        for (const z of [-0.25, 1.05]) { k.box(0.56, 0.05, 0.07, [0, 0.027, z]); for (const s of [-1, 1]) k.box(0.03, 0.054, 0.074, [s * 0.265, 0.027, z], { m: 'rubber' }); }
+        for (const s of [-1, 1]) k.beam([s * 0.085, 0.05, fw[2] + 0.02], [s * 0.085, fw[1], fw[2]], 0.035);
+        k.disc([0, ay, az], 0.1, 0.05, [1, 0, 0], 'dark'); k.rod([-0.3, ...pivot], [0.3, ...pivot], 0.02);
+        display(k, [0, 1.2, 0.52], { w: 0.2, h: 0.16 });
+        rods = {}; const lever = (s) => {
+          const l = k.lever([s * arm.x, ...pivot]);
+          k.beams([[0, -low, 0], [0, 0, 0], [0, arm.y - 0.12, 0.02]], 0.036, 'frame', l.group); k.rod([0, -low, 0], [-s * 0.095, -low, 0], 0.012, 'steel', l.group); k.disc([0, 0, 0], 0.036, 0.05, [1, 0, 0], 'accent', l.group);
+          k.rod([0, arm.y - 0.14, 0.02], [0, arm.y + 0.09, arm.z + 0.012], 0.018, 'rubber', l.group);
+          for (const y of [-0.1, 0.1]) k.disc([0, arm.y + y, arm.z + y * 0.12], 0.025, 0.012, [0, 1, 0.12], 'accent', l.group);
+          rods[s] = k.rod([0, 0, 0], [0, 1, 0], 0.011, 'steel'); k.rod([s * 0.07, pin, 0].map((v, i) => (i === 1 ? s * v : v)), [s * 0.205, s * pin, 0], 0.01, 'steel', crank.lever.group);
+          return l;
+        };
+        L = lever(1); R = lever(-1);
+      } else {
+        // closed housing with the flywheel, column with display and curved handlebar
+        panel(k, [[0.02, 0.14], [0.08, 0.4], [0.24, 0.5], [0.44, 0.5], [0.66, 0.62], [0.78, 0.56], [0.86, 0.36], [0.8, 0.16], [0.7, 0.1], [0.1, 0.1]], 0.085, { bevel: 0.02 });
+        const l = k.lever([0, 0.34, 0.66]); for (const s of [-1, 1]) { k.disc([s * 0.045, 0, 0], 0.17, 0.012, [1, 0, 0], 'dark', l.group); k.disc([s * 0.047, 0, 0], 0.045, 0.014, [1, 0, 0], 'steel', l.group); for (let i = 0; i < 3; i++) k.box(0.014, 0.07, 0.02, [s * 0.046, 0.115 * cos(120 * i), 0.115 * sin(120 * i)], { rot: [120 * i, 0, 0], m: 'accent', parent: l.group }).castShadow = false; }
+        wheel = (d) => l.set(d); for (const s of [-1, 1]) k.disc([s * 0.045, ay, az], 0.095, 0.012, [1, 0, 0], 'dark');
+        k.beam([0, 0.05, -0.28], [0, 0.05, 0.92], 0.07); for (const z of [-0.28, 0.92]) k.box(0.52, 0.05, 0.075, [0, 0.026, z]);
+        k.beams([[0, 0.55, 0.66], [0, 1.16, 0.56]], 0.06); display(k, [0, 1.3, 0.6], { w: 0.26, h: 0.2, tilt: 30 }); k.beam([0, 1.1, 0.57], [0, 1.26, 0.6], 0.05, 'dark');
+        k.tube([[0, 1.12, 0.57], [0.12, 1.12, 0.58], [0.23, 1.14, 0.6], [0.2, 1.19, 0.675], [0.155, 1.235, 0.74]], 0.0155, 'rubber'); k.tube([[0, 1.12, 0.57], [-0.12, 1.12, 0.58], [-0.23, 1.14, 0.6], [-0.2, 1.19, 0.675], [-0.155, 1.235, 0.74]], 0.0155, 'rubber');
+      }
+    },
+  };
+}
+
+/** Cross trainer: cranks at the back, foot plates on long bars, moving handles that hang on the same bars. */
+function crossTrainer() {
+  const T = 1.35, axle = [0.36, -0.78], r = 0.2, pivot = [0.98, 0.66], low = 0.62, bar = pivot[1] - axle[1], f = 0.56, x = 0.12, plate = 0.045, top = 0.56, tl = rounds(T, 4, 'Aufrecht bleiben', 'Arme schieben und ziehen', 'Fersen unten lassen');
+  let crank, L, R, bars;
+  const side = (l, s, d, p) => { // one side of the machine at crank phase d, writes arm and leg
+    const pin = [axle[0] + r * cos(d), axle[1] + r * sin(d)], a = linked(pivot, low, pin, bar), end = [pivot[0] - low * cos(a), pivot[1] + low * sin(a)];
+    l.set(-a);
+    const g = bars[s], pitch = -Math.atan2(end[0] - pin[0], end[1] - pin[1]) * DEG; g.position.set(s * 0.17, ...pin); g.rotation.x = pitch / DEG;
+    const n = [cos(pitch), sin(pitch)], at = [pin[0] - sin(pitch) * bar * f + n[0] * plate, pin[1] + cos(pitch) * bar * f + n[1] * plate]; // top of the foot plate
+    const h = l.world([0, top, 0.03]), tip = 13 * smooth((-sin(d) - 0.2) / 0.8);
+    p['leg' + (s > 0 ? 'L' : 'R')] = { foot: [x, at[0], at[1]], pitch, tip, yaw: 4 };
+    p['arm' + (s > 0 ? 'L' : 'R')] = { grip: [Math.abs(h.x), h.y, h.z], thumb: l.dir([-0.1, 1, 0.05]).toArray(), pole: [0.7, -1, -0.5] };
+  };
+  return {
+    view: { yaw: 62, pitch: 9, pad: 0.1, alt: 20, include: [[0.2, 0, 0.98], [0.2, 0, -1.08], [0, 1.72, 0.7]] }, thumb: T * 0.27,
+    poses: tl.poses, seq: tl.seq,
+    drive(p) {
+      const u = tl.now(p) / T, d = 360 * u, s = sin(d), c = cos(d);
+      crank.set(d); p.arms = p.legs = null;
+      p.pelvis = { p: [-0.012 * c, 1.255 + 0.008 * cos(2 * d), -0.03], r: [4, -5 * s, -1.5 * c] }; p.spine = [0, -1 * c, 4.5 * s]; p.chest = [-1, -0.5 * c, 5 * s]; p.neck = [-2, 0, -4 * s];
+      side(L, 1, d, p); side(R, -1, d + 180, p);
+      reachFeet(p, 0.843);
+    },
+    gear(k) {
+      const [ay, az] = axle, [py, pz] = pivot;
+      crank = k.lever([0, ay, az]); bars = {};
+      k.rod([-0.12, 0, 0], [0.12, 0, 0], 0.025, 'steel', crank.group);
+      for (const s of [1, -1]) {
+        k.beam([s * 0.115, 0, 0], [s * 0.115, s * r, 0], 0.035, 'steel', crank.group); k.rod([s * 0.115, s * r, 0], [s * 0.19, s * r, 0], 0.014, 'steel', crank.group);
+        k.disc([s * 0.07, 0, 0], 0.24, 0.02, [1, 0, 0], 'dark', crank.group); k.box(0.024, 0.36, 0.03, [s * 0.07, 0, 0], { m: 'accent', parent: crank.group });
+        // bar from the crank to the lower end of the handle, with the foot plate
+        const g = bars[s] = k.groupAt(); k.beam([0, 0, 0], [0, 0, bar], 0.042, 'frame', g); k.disc([0, 0, 0], 0.036, 0.05, [1, 0, 0], 'dark', g);
+        k.box(0.15, 0.022, 0.36, [-s * 0.045, plate - 0.011, bar * f + 0.055], { m: 'rubber', parent: g }); k.box(0.15, 0.045, 0.014, [-s * 0.045, plate + 0.01, bar * f + 0.235], { m: 'dark', parent: g });
+        k.box(0.012, 0.045, 0.3, [s * 0.034, plate + 0.01, bar * f + 0.08], { m: 'dark', parent: g }); k.box(0.12, 0.004, 0.02, [-s * 0.045, plate, bar * f - 0.09], { m: 'accent', parent: g });
+        k.box(0.1, 0.03, 0.12, [-s * 0.02, plate - 0.032, bar * f + 0.05], { m: 'dark', parent: g });
+      }
+      const lever = (s) => {
+        const l = k.lever([s * 0.275, py, pz]);
+        k.beams([[-s * 0.06, -low, 0], [-s * 0.03, -low * 0.5, 0], [0, 0, 0], [0, top - 0.16, 0]], 0.04, 'frame', l.group); k.rod([-s * 0.11, -low, 0], [-s * 0.03, -low, 0], 0.014, 'steel', l.group);
+        k.tube([[0, top - 0.18, 0], [0, top - 0.08, 0.026], [0, top + 0.09, 0.034], [-s * 0.02, top + 0.15, 0.02]], 0.0175, 'rubber', l.group); k.disc([0, 0, 0], 0.042, 0.06, [1, 0, 0], 'accent', l.group);
+        return l;
+      };
+      L = lever(1); R = lever(-1);
+      panel(k, [[az - 0.3, 0.06], [az - 0.3, 0.34], [az - 0.16, 0.62], [az + 0.08, 0.64], [az + 0.3, 0.4], [az + 0.38, 0.06]], 0.105, { bevel: 0.02 });
+      k.beam([0, 0.05, az - 0.28], [0, 0.05, 0.9], 0.075); for (const z of [az - 0.28, 0.9]) k.box(0.58, 0.05, 0.075, [0, 0.026, z]);
+      k.beams([[0, 0.05, 0.84], [0, py, pz], [0, 1.44, 0.6]], 0.075); k.rod([-0.27, py, pz], [0.27, py, pz], 0.022);
+      k.beam([0, 1.4, 0.61], [0, 1.52, 0.62], 0.05, 'dark'); display(k, [0, 1.6, 0.62], { w: 0.34, h: 0.24 });
+      k.tube([[0, 1.32, 0.62], [0.09, 1.32, 0.6], [0.14, 1.34, 0.5], [0.12, 1.36, 0.42]], 0.014, 'rubber'); k.tube([[0, 1.32, 0.62], [-0.09, 1.32, 0.6], [-0.14, 1.34, 0.5], [-0.12, 1.36, 0.42]], 0.014, 'rubber');
+    },
+  };
+}
+
+// ---------- rowing and skiing ----------
+
+/** Rowing machine: legs, then trunk, then arms, and back in the opposite order. */
+function rower() {
+  const T = 3, seat = 0.37, hipY = seat + 0.103, plate = { y: 0.235, z: 0.565, a: -44 }, chain = [0, 0.7, 1.13];
+  const tl = timeline([[0.55, 'Zuerst die Beine wegdrücken'], [0.85, 'Oberkörper leicht zurück'], [1.2, 'Griff zum Rippenbogen ziehen'], [1.85, 'Arme lang, Oberkörper vor'], [T, 'Langsam nach vorn rollen']]);
+  const leg = (tip) => ({ foot: [0.1, plate.y, plate.z], pitch: plate.a, tip, yaw: 5, pole: [0.1, 1, 0.4] });
+  const reach = (z, tip) => { const [y, az] = ankleOf(leg(tip)); return Math.hypot(hipY - y, az - z); }; // hip to ankle
+  let far = 0; { let lo = -0.8, hi = 0.2; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (reach(m, 0) > 0.836) lo = m; else hi = m; } far = hi; }
+  let near = 0; { let lo = far, hi = 0.45; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (reach(m, 22) > 0.45) lo = m; else hi = m; } near = hi; } // shins about upright
+  let cart, wheel;
+  return {
+    view: { yaw: 66, pitch: 11, pad: 0.08, alt: 30, include: [[0.2, 0, 1.6], [0.2, 0, far - 0.3]] }, thumb: 1.12,
+    poses: tl.poses, seq: tl.seq,
+    drive(p) {
+      const t = tl.now(p), [legs, lean, arms] = tracks(t, [[0, 0, 27, 0], [0.08, 0, 27, 0], [0.3, 0.42, 24, 0], [0.62, 0.93, 2, 0.08], [0.82, 1, -15, 0.45], [1.05, 1, -21, 1], [1.2, 1, -21, 1], [1.5, 1, -14, 0.25], [1.7, 1, 6, 0.03], [1.92, 0.9, 23, 0], [2.4, 0.42, 27, 0], [2.92, 0, 27, 0], [T, 0, 27, 0]]);
+      const z = lerp(near, far, legs);
+      p.pelvis = { p: [0, hipY, z], r: [lean, 0, 0] }; p.spine = [lerp(7, 4, legs), 0, 0]; p.chest = [lerp(5, -3, arms), 0, 0]; p.neck = [-lean * 0.45 - 4, 0, 0];
+      p.legs = leg(22 * (1 - smooth(legs / 0.4)));
+      const protract = lerp(7, -10, arms), shrug = -3 * arms, s = probe.solve({ ...p, arms: { protract, shrug } }).b.uarmL.p, x = 0.185;
+      const y = lerp(0.715, 0.765, arms), long = s.z + Math.sqrt(0.636 ** 2 - (s.x - x) ** 2 - (s.y - y) ** 2), ribs = probe.at('chest', [0, 0, 0.155]).z;
+      p.arms = { grip: [x, y, lerp(long, ribs, arms)], thumb: [-1, 0, 0], pole: [lerp(0.6, 0.75, arms), -0.8, -1], protract, shrug };
+      cart.set(z); wheel(360 * t / T * 2 + 60 * sin(180 * clamp(t / 1.1)) ** 2);
+    },
+    gear(k) {
+      const zr = far - 0.24, [, cy, cz] = chain, fw = [0, 0.37, 1.32];
+      // rail, seat on rollers
+      k.beam([0, seat - 0.115, zr], [0, seat - 0.115, 0.66], 0.05, 'steel'); k.beam([0, seat - 0.145, zr], [0, seat - 0.145, 0.66], 0.036, 'dark');
+      k.beam([0, seat - 0.14, zr + 0.05], [0, 0.03, zr - 0.02], 0.05); k.box(0.42, 0.045, 0.06, [0, 0.023, zr - 0.02]);
+      cart = k.slide([0, 0, 0], [0, 0, 1]);
+      k.pad(0.3, 0.05, 0.24, [0, seat - 0.025, 0.0], { parent: cart.group, r: 0.07 }); k.box(0.11, 0.05, 0.17, [0, seat - 0.075, 0], { m: 'dark', parent: cart.group });
+      for (const z of [-0.06, 0.06]) k.disc([0, seat - 0.115, z], 0.021, 0.085, [1, 0, 0], 'rubber', cart.group);
+      // foot plates with straps
+      for (const s of [-1, 1]) {
+        const g = k.groupAt([s * 0.1, plate.y, plate.z], [plate.a, s * 5, 0]);
+        k.box(0.115, 0.018, 0.32, [0, -0.009, 0.065], { m: 'dark', parent: g }); k.box(0.115, 0.05, 0.02, [0, 0.016, -0.085], { m: 'dark', parent: g });
+        k.tube([[-0.056, 0, 0.125], [-0.05, 0.05, 0.12], [0, 0.074, 0.115], [0.05, 0.05, 0.12], [0.056, 0, 0.125]], 0.009, 'accent', g);
+      }
+      k.beam([-0.15, plate.y - 0.03, plate.z + 0.05], [0.15, plate.y - 0.03, plate.z + 0.05], 0.035);
+      // fan wheel, chain guide and display
+      wheel = fan(k, fw, { r: 0.27, w: 0.12, blades: 9 });
+      k.beams([[0, seat - 0.13, 0.62], [0, 0.16, 0.92], [0, 0.05, 1.12], [0, 0.05, 1.56]], 0.06); k.box(0.5, 0.045, 0.06, [0, 0.023, 1.56]); k.box(0.5, 0.045, 0.06, [0, 0.023, 1.06]);
+      for (const s of [-1, 1]) k.beam([s * 0.08, 0.05, 1.42], [s * 0.08, fw[1], fw[2]], 0.035);
+      panel(k, [[1.06, 0.6], [1.03, 0.68], [1.06, 0.75], [1.34, 0.72], [1.36, 0.64], [1.2, 0.58]], 0.09, { m: 'dark' }); k.beam([0, 0.6, 1.2], [0, 0.1, 1.08], 0.05);
+      k.beams([[0, 0.72, 1.24], [0, 1.02, 1.12]], 0.035, 'dark'); display(k, [0, 1.09, 1.08], { w: 0.19, h: 0.16, tilt: 15 });
+      // handle on the chain
+      k.cable(chain, (rig) => rig.gripMid(), { r: 0.006, m: 'steel' });
+      const h = k.groupAt(); k.rod([-0.25, 0, 0], [0.25, 0, 0], 0.016, 'rubber', h); k.box(0.07, 0.035, 0.03, [0, 0, 0.012], { m: 'accent', parent: h }); k.onAfter((rig) => h.position.copy(rig.gripMid()));
+    },
+  };
+}
+
+/** Ski ergometer: long arms overhead, the trunk drops into the pull, the hands finish beside the thighs. */
+function skiErg() {
+  const T = 2.7, feet = { x: 0.12, yaw: 6, point: 20 }, pulley = [0.17, 2.14, 0.56];
+  const tl = timeline([[0.5, 'Mit dem Oberkörper nach unten ziehen'], [0.95, 'Arme bis zu den Schenkeln durchdrücken'], [1.2, 'Rumpf bleibt fest'], [2.1, 'Aufrichten, Arme schwingen hoch'], [T, 'Oben ganz lang werden']]);
+  let wheel;
+  return {
+    view: { yaw: 66, pitch: 7, pad: 0.1, alt: 145, include: [[0.2, 0, 0.98], [0, 2.3, 0.7]] }, thumb: 0.62,
+    poses: tl.poses, seq: tl.seq,
+    drive(p) {
+      const t = tl.now(p);
+      const [y, z, lean, spine, neck, angle, len, out] = tracks(t, [
+        [0, 0.955, 0.015, 3, -2, 8, 163, 0.61, 0], [0.12, 0.955, 0.015, 3, -2, 8, 163, 0.61, 0], [0.42, 0.915, -0.07, 17, 7, 0, 112, 0.45, 0.05], [0.68, 0.855, -0.16, 38, 9, -10, 40, 0.43, 0.06], [0.95, 0.83, -0.2, 50, 9, -16, -12, 0.62, 0.045], [1.12, 0.83, -0.2, 50, 9, -16, -14, 0.625, 0.045],
+        [1.5, 0.89, -0.11, 28, 4, -9, 45, 0.56, 0.05], [2, 0.945, -0.005, 7, 0, 2, 128, 0.55, 0.04], [2.45, 0.955, 0.015, 3, -2, 8, 163, 0.61, 0], [T, 0.955, 0.015, 3, -2, 8, 163, 0.61, 0]]);
+      p.pelvis = { p: [0, y, z], r: [lean, 0, 0] }; p.spine = [spine, 0, 0]; p.chest = [spine * 0.8, 0, 0]; p.neck = [neck, 0, 0];
+      p.legs = takeOff(p, feet);
+      const s = probe.solve(p).b.uarmL.p, S = sin(angle), C = cos(angle), d = angle + lean; // hands around the shoulders
+      p.arms = { grip: [s.x + out - 0.015, s.y - len * C, s.z + len * S], thumb: [-1, 0.15 * C, -0.45 * S - 0.1], pole: tracks(d, [[30, 0.7, 0.3, -1], [90, 0.8, -0.5, -0.8], [166, 0.8, -0.6, 0.5]]), shrug: track(d, [60, 0], [166, 6]) };
+      wheel(360 * t / T * 2 + 70 * sin(180 * clamp(t / 1.2)) ** 2);
+    },
+    gear(k) {
+      const z = 0.78;
+      k.box(0.6, 0.03, 0.95, [0, 0.015, 0.5], { m: 'dark' }); k.beam([0, 0.03, z], [0, 2.1, z], 0.085); for (const s of [-1, 1]) k.beam([s * 0.24, 0.03, z + 0.12], [0, 0.55, z], 0.045);
+      wheel = fan(k, [0, 1.84, z + 0.02], { r: 0.25, w: 0.13 });
+      k.box(0.44, 0.09, 0.13, [0, 2.14, z - 0.02], { m: 'dark' }); display(k, [0, 1.42, z - 0.09], { w: 0.2, h: 0.17, tilt: 10 }); k.box(0.05, 0.05, 0.07, [0, 1.42, z - 0.05], { m: 'dark' });
+      for (const [i, s] of ['L', 'R'].entries()) {
+        const x = pulley[0] * (i ? -1 : 1), at = [x, pulley[1], pulley[2]];
+        k.beam([x, pulley[1], z - 0.05], [x, pulley[1], pulley[2] + 0.03], 0.045, 'dark'); k.disc([x, pulley[1], pulley[2]], 0.036, 0.03, [1, 0, 0], 'accent');
+        k.cable(at, k.handle(s, at), { r: 0.005 });
+      }
+    },
+  };
+}
+
+// ---------- jumping ----------
+
+/** Skipping with both feet: small jumps, the rope turns from the wrists. */
+function ropeSkipping() {
+  const T = 0.62, n = 6, hand = [0.335, 0.985, 0.13], R = 0.985, tl = rounds(T, n, 'Handgelenke drehen das Seil', 'Flach springen', 'Leise auf dem Vorfuß landen');
+  return {
+    view: { yaw: 38, pitch: 8, pad: 0.16, alt: 90, include: [[0, 1.98, 0.1], [0, 0.9, 1.1], [0, 0.9, -0.85]] }, thumb: T * 0.8,
+    poses: tl.poses, seq: tl.seq,
+    drive(p) {
+      const u = tl.now(p) / T, q = u - Math.floor(u); // 0 = the rope passes under the feet, highest point of the jump
+      const air = clamp(1 - (Math.min(q, 1 - q) / 0.27) ** 2), dip = smooth((Math.min(q, 1 - q) - 0.24) / 0.26); // flight from -0.27 to 0.27, then the legs give way
+      p.pelvis = { p: [0, 0.957 + 0.055 * air - 0.045 * dip, -0.015 - 0.012 * dip], r: [3 + 2 * dip, 0, 0] }; p.spine = [0, 0, 0]; p.chest = [-1, 0, 0]; p.neck = [0, 0, 0];
+      const pitch = 26 * air, tip = 16 - 6 * dip - 16 * air + 0;
+      p.legs = { foot: [0.075, 0.05 * air + DIM.ball * sin(pitch), DIM.ball * (1 - cos(pitch))], pitch, tip: Math.max(0, tip), yaw: 7 };
+      reachFeet(p, 0.847);
+      const a = 360 * u, dy = p.pelvis.p[1] - 0.957, c = 0.022; // the hands make small circles
+      p.rope = a;
+      p.arms = { grip: [hand[0], hand[1] + dy * 0.6 - c * cos(a), hand[2] - c * sin(a)], thumb: [1, -0.12, 0.35], pole: [0.3, -0.5, -1] };
+    },
+    gear(k) {
+      const m = 49, pts = Array.from({ length: m }, () => new THREE.Vector3()), line = rope(k, m, 0.0065, 'accent'), ends = ['L', 'R'].map(() => k.rod([0, 0, 0], [0, 1, 0], 0.0145, 'rubber'));
+      const e = new THREE.Vector3(), f = new THREE.Vector3();
+      k.onAfter((rig, { rope: a = 0 }) => {
+        const g = ['L', 'R'].map((s, i) => { const h = rig.grip(s), d = rig.thumb(s); ends[i].userData.setEnds(h.clone().addScaledVector(d, -0.07), h.clone().addScaledVector(d, 0.085)); return h.addScaledVector(d, 0.085); });
+        const lag = 14; // the middle of the rope trails behind the hands
+        pts.forEach((p, i) => {
+          const q = i / (m - 1), s = sin(180 * q), rr = R * s ** 0.62, w = a - lag * s;
+          const x = Math.sign(0.5 - q) * (Math.abs(cos(180 * q)) ** 0.62) * (g[0].x + 0.045 * sin(360 * Math.min(q, 1 - q)));
+          e.lerpVectors(g[0], g[1], q); p.set(x, e.y - rr * cos(w), e.z - rr * sin(w));
+        });
+        f.set(0, sin(a), -cos(a)); // normal of the plane in which the rope turns
+        line.userData.set(pts, f);
+      });
+    },
+  };
+}
+
+/** Jumping jack: feet apart and arms overhead in one jump. */
+function jumpingJack() {
+  const T = 1.3, tl = timeline([[0.55, 'Beine auseinander, Arme hoch'], [0.68, 'Weich mit gebeugten Knien landen'], [1.17, 'Zurückspringen, Arme senken'], [T, 'Aufrecht stehen, Bauch fest']]);
+  return {
+    view: { yaw: 14, pitch: 7, pad: 0.12, alt: 75 }, thumb: 0.56,
+    poses: tl.poses, seq: tl.seq,
+    drive(p) {
+      const t = tl.now(p), [open, arm] = tracks(t, [[0, 0, 0], [0.08, 0, 0.02], [0.5, 1, 0.93], [0.6, 1, 1], [0.72, 1, 1], [1.14, 0, 0.06], [1.24, 0, 0], [T, 0, 0]]);
+      const air = (a, b) => sin(180 * clamp((t - a) / (b - a))), fly = Math.max(air(0.12, 0.5), air(0.74, 1.12)), soft = Math.max(sin(180 * clamp((t - 0.44) / 0.36)), air(1.06, 1.3), 0.7 * air(-0.12, 0.16));
+      const x = lerp(0.075, 0.42, open);
+      p.pelvis = { p: [0, lerp(0.936, 0.872, open) + 0.05 * fly - 0.04 * soft, -0.012 - 0.03 * soft], r: [2 + 6 * soft, 0, 0] }; p.spine = [0, 0, 0]; p.chest = [-2, 0, 0]; p.neck = [-2 * soft, 0, 0];
+      p.legs = { foot: [x, 0.055 * fly + DIM.ball * sin(24 * fly), DIM.ball * (1 - cos(24 * fly))], pitch: 24 * fly, tip: 9 * (1 - fly) * smooth(soft * 1.2), yaw: lerp(8, 20, open) };
+      reachFeet(p, 0.847);
+      p.arms = { el: lerp(7, 166, arm), az: lerp(84, 88, arm), rot: lerp(0, 62, arm), elbow: lerp(12, 16, arm), pro: lerp(10, 0, arm) }; p.hands = 'open';
+    },
+    gear() {},
+  };
+}
+
+export const MOVES = { turkishGetUp, powerClean, thruster, cleanPress, carry, sledPush, battleRopes, medBallSlam, burpee, treadmill, stairs, bike, crossTrainer, rower, skiErg, ropeSkipping, jumpingJack };
 
 /** Exercise id -> [family, options] */
 export const ANIM = {
@@ -485,4 +937,14 @@ export const ANIM = {
   'battle-ropes': ['battleRopes'],
   'med-ball-slam': ['medBallSlam'],
   'burpee': ['burpee'],
+  'laufband': ['treadmill', { run: true }],
+  'gehen-steigung': ['treadmill', { incline: 12 }],
+  'radergometer': ['bike'],
+  'crosstrainer': ['crossTrainer'],
+  'ruderergometer': ['rower'],
+  'treppensteiger': ['stairs'],
+  'air-bike': ['bike', { air: true }],
+  'ski-ergometer': ['skiErg'],
+  'seilspringen': ['ropeSkipping'],
+  'jumping-jack': ['jumpingJack'],
 };
