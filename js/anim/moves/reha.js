@@ -179,9 +179,9 @@ function catCow() {
 
 /** Scapular push-up: high plank with straight arms, only the chest sinks between the shoulder blades and is pushed away again. The body turns about the ankles. */
 function scapPushUp() {
-  const tip = 74, P = [MAT + 0.085 * cos(tip) + 0.125 * sin(tip), 0.085 * sin(tip) - 0.125 * cos(tip)], leg = (DIM.thigh + DIM.shin) * 0.999, wrist = MAT + 0.02;
+  const tip = 74, sole = MAT + 0.014 /* the bent shoe is thicker at the ball */, P = [sole + 0.085 * cos(tip) + 0.125 * sin(tip), 0.085 * sin(tip) - 0.125 * cos(tip)], leg = (DIM.thigh + DIM.shin) * 0.999, wrist = MAT + 0.02;
   const body = (p, ang) => { p.pelvis = { p: [0, P[0] + leg * sin(ang), P[1] + leg * cos(ang)], r: [90 - ang, 0, 0] }; return probe.solve(p).b.uarmL.p; };
-  const base = { spine: [0, 0, 0], chest: [0, 0, 0], neck: [-6, 0, 0], hands: 'open', legs: { foot: [0.085, MAT, -0.125], yaw: 0, tip, pole: [0, -1, 0.1] } };
+  const base = { spine: [0, 0, 0], chest: [0, 0, 0], neck: [-6, 0, 0], hands: 'open', legs: { foot: [0.085, sole, -0.125], yaw: 0, tip, pole: [0, -1, 0.1] } };
   const top = { ...base, arms: { el: 80, az: 0 } }, z = body(top, root((a) => body(top, a).y - wrist - 0.558, 5, 40)).z + 0.075;
   const pose = (protract, chest, neck) => mix(base, { arms: { palm: [0.195, MAT, z], thumb: [-1, 0, -0.1], fingers: [-0.1, 0, 1], pole: [0.7, 0, -1], protract }, chest: [chest, 0, 0], neck: [neck, 0, 0] });
   return {
@@ -288,7 +288,7 @@ function ytw() {
       for (const [side, s] of [['L', 1], ['R', -1]]) p['arm' + side] = { ...armAlong(probe, side, dir(s, 0), dir(s, 1), [0, 1, 0]), protract: -10 * p.up, shrug: -6 * p.up };
       delete p.arms;
     },
-    seq: [['y', 1, 'Y: Arme anheben, Daumen hoch'], ['y', 0.8, 'Y: Schulterblätter nach unten'], ['a', 0.9, 'Langsam ablegen'], ['t0', 0.8, 'Arme zur Seite führen'], ['t', 1, 'T: Arme seitlich anheben'], ['t', 0.8, 'T: Schulterblätter zusammen'], ['t0', 0.9, 'Langsam ablegen'],
+    seq: [['y', 1, 'Y: Arme anheben, Daumen hoch'], ['y', 0.8, 'Y: Oben kurz halten'], ['a', 0.9, 'Langsam ablegen'], ['t0', 0.8, 'Arme zur Seite führen'], ['t', 1, 'T: Arme seitlich anheben'], ['t', 0.8, 'T: Schulterblätter zusammen'], ['t0', 0.9, 'Langsam ablegen'],
       ['w0', 0.8, 'Ellbogen zur Taille beugen'], ['w', 1, 'W: Ellbogen und Hände anheben'], ['w', 0.8, 'W: Schulterblätter tief ziehen'], ['w0', 0.9, 'Langsam ablegen'], ['a', 1, 'Arme wieder zum Y strecken']],
     gear(k) { k.floorMat({ at: [0, 0, -0.1], d: 1.95 }); },
   };
@@ -321,7 +321,7 @@ function sideRotation() {
   const pose = (rot) => onSide({ armL: { el: 9, az: 88, rot, elbow: 90, pro: 0, protract: -6 }, handL: 'fist' });
   return {
     view: { yaw: 16, pitch: 17, pad: 0.13, alt: 70 },
-    poses: { a: pose(-56), b: pose(17) },
+    poses: { a: pose(-53), b: pose(17) },
     drive(p) { bentLegs(p); },
     seq: upDown('Unterarm wie eine Tür öffnen', 'In drei Sekunden absenken', { u: 1.3, hold: 0.5, d: 3, rest: 0.4, holdLabel: 'Knapp über der Waagerechten stoppen' }),
     gear(k) { k.floorMat({ at: [-0.06, 0, 0.12], w: 1.77, d: 0.85 }); k.dumbbells({ sides: 'L', r: 0.045, w: 0.05, handle: 0.115 }); towel(k); },
@@ -427,11 +427,11 @@ function stepDown({ h = 0.16 } = {}) {
 
 /** Single leg stance: weight over the left foot, right knee up to hip height, small corrections while holding. */
 function balance() {
-  const pose = (x, o) => stand(0.09, { pelvis: { p: [x, 0.93, -0.008] }, arms: null, armL: ON_HIP, armR: ON_HIP, handL: 'open', handR: 'open', legs: null, legL: { foot: [0.09, 0, 0], yaw: 5, roll: 0 }, legR: { foot: [0.09, 0, 0], yaw: 5, pitch: 0, pole: [0.05, 0.2, 1] }, ...o });
-  const up = { foot: [0.055, 0.42, 0.375], yaw: 3, pitch: 14 };
+  const pose = (x, o) => stand(0.09, { pelvis: { p: [x, 0.93 + MAT, -0.008] }, arms: null, armL: ON_HIP, armR: ON_HIP, handL: 'open', handR: 'open', legs: null, legL: { foot: [0.09, MAT, 0], yaw: 5, roll: 0 }, legR: { foot: [0.09, MAT, 0], yaw: 5, pitch: 0, pole: [0.05, 0.2, 1] }, ...o });
+  const up = { foot: [0.055, 0.42 + MAT, 0.375], yaw: 3, pitch: 14 };
   return {
     view: { yaw: 34, pitch: 7, pad: 0.12, alt: 90 },
-    poses: { a: pose(0), s: pose(0.063), b: mix(pose(0.063), { legR: up }), c: mix(pose(0.071), { pelvis: { r: [2, 0, 0.8] }, legL: { roll: 1.5 }, legR: { ...up, foot: [0.05, 0.425, 0.375] } }) },
+    poses: { a: pose(0), s: pose(0.063), b: mix(pose(0.063), { legR: up }), c: mix(pose(0.071), { pelvis: { r: [2, 0, 0.8] }, legL: { roll: 1.5 }, legR: { ...up, foot: [0.05, 0.425 + MAT, 0.375] } }) },
     seq: [['s', 0.7, 'Gewicht auf das Standbein'], ['b', 1.3, 'Knie bis Hüfthöhe heben'], ['c', 1.3, 'Drei Punkte am Fuß belasten'], ['b', 1.3, 'Becken waagerecht halten'], ['c', 1.3, 'Einen festen Punkt anschauen'], ['s', 1.4, 'Fuß leise abstellen'], ['a', 0.7, 'Dann das Bein wechseln']],
     thumb: 2,
     gear(k) { k.floorMat({ at: [0, 0, 0.12], w: 0.8, d: 0.9 }); },
@@ -507,7 +507,7 @@ function passThrough({ grip = 0.6 } = {}) {
       }
       p.chest = [-4 * Math.max(0, -s), 0, 0];
     },
-    seq: [['b', 3.4, 'Gestreckt über den Kopf nach hinten'], ['b', 0.5, 'Schultern bleiben tief'], ['a', 3.4, 'Im selben Bogen nach vorn'], ['a', 0.5, 'Breit greifen, Arme gestreckt']],
+    seq: [['b', 3.4, 'Gestreckt über den Kopf nach hinten'], ['b', 0.5, 'Schultern dürfen mitgehen'], ['a', 3.4, 'Im selben Bogen nach vorn'], ['a', 0.5, 'Breit greifen, Arme gestreckt']],
     thumb: 1.75,
     gear(k) { const o = k.rod([-0.8, 1, 0], [0.8, 1, 0], 0.0145, 'wood'); k.onAfter((rig) => { const x = rig.grip('L').sub(rig.grip('R')).normalize(), m = rig.gripMid(); o.userData.setEnds(m.clone().addScaledVector(x, -0.8), m.clone().addScaledVector(x, 0.8)); }); },
   };
@@ -519,12 +519,14 @@ function passThrough({ grip = 0.6 } = {}) {
 function chinTuck() {
   const pose = (n, h, c) => stand(0.12, { pelvis: { p: [0, 0.932, 0], r: [0, 0, 0] }, chest: [c, 0, 0], arms: null, armL: { el: 8, az: 80, elbow: 12, pro: 10 }, n, h });
   return {
-    view: { yaw: 72, pitch: 5, at: [0, 1.52, 0.06], zoom: 0.34, alt: 25 },
+    view: { yaw: 72, pitch: 5, at: [0, 1.5, 0.05], zoom: 0.29, alt: 25 },
     poses: { a: pose(27, -25, 2), b: pose(-14, 17, -1), c: pose(-15, 19, -1.5) },
     drive(p) {
       p.neck = neckAndHead([p.n, 0, 0], [p.h, 0, 0]); p.handR = 'open';
-      const chin = probe.solve(p).at('head', [0, 0.012, 0.094]), f = new Vector3(-0.25, 0.5, -0.83).normalize();
-      p.armR = { palm: chin.addScaledVector(f, -0.106).add(new Vector3(-0.004, 0, 0)).toArray(), fingers: f.toArray(), thumb: [-0.6, 0.7, 0.6], pole: [0.8, -1, 0] }; p.armR.palm[0] *= -1;
+      // tips of index and middle finger on the chin. Written for the left side like every arm target, the rig mirrors it
+      const f = new Vector3(-0.25, 0.5, -0.83).normalize(), t = new Vector3(-0.6, 0.7, 0.6); t.addScaledVector(f, -t.dot(f)).normalize();
+      const back = new Vector3().crossVectors(t, f), palm = probe.solve(p).at('head', [0, 0.012, 0.094]).addScaledVector(f, -0.1).addScaledVector(t, -0.035).addScaledVector(back, -0.027);
+      p.armR = { palm: palm.toArray(), fingers: f.toArray(), thumb: t.toArray(), pole: [0.8, -1, 0] };
     },
     seq: [['b', 1.3, 'Kinn gerade nach hinten schieben'], ['c', 1.6, 'Doppelkinn halten, Blick geradeaus'], ['b', 1.6, 'Nacken lang machen'], ['a', 1.3, 'Langsam wieder lösen'], ['a', 0.4, 'Kopf nicht nach unten neigen']],
   };
@@ -535,11 +537,11 @@ function chinTuck() {
 function neckPlate({ dir = 'flex' } = {}) {
   const flex = dir === 'flex', y = 0.45;
   const face = flex ? { p: [0, 0.15, 0.1], n: [0, 0.2, 1] } : { p: [0, 0.128, -0.108], n: [0, 0.1, -1] }; // where the towel lies on the head
-  const hold = flex ? { palm: [0.112, 0.145, 0.118], fingers: [0, 0.95, 0.3], thumb: [0, 0.3, -0.95], pole: [1, -0.4, 0.2] } : { palm: [0.075, 0.14, -0.16], fingers: [-0.6, 0.75, -0.1], thumb: [-0.75, -0.6, 0], pole: [1, 0, -0.35] };
+  const hold = flex ? { palm: [0.106, 0.145, 0.118], fingers: [0, 0.95, 0.3], thumb: [0, 0.3, -0.95], pole: [1, -0.4, 0.2] } : { palm: [0.075, 0.14, -0.153], fingers: [-0.6, 0.75, 0.11], thumb: [-0.75, -0.6, 0], pole: [1, 0, -0.35] };
   const pose = (neck) => (flex ? onBench({ y, z: 0, back: 0 }, { neck: [neck, 0, 0], legs: { foot: [0.25, 0, 0.36], yaw: 14 }, hands: 'open', arms: { space: 'head', ...hold } })
     : prone(y, { pelvis: { p: [0, y + 0.114, 0], r: [89, 0, 0] }, neck: [neck, 0, 0], legs: { el: 2, az: 90, rot: 0, knee: 0, ankle: 62 }, hands: 'open', arms: { space: 'head', ...hold } }));
   return {
-    view: { yaw: flex ? 118 : 62, pitch: 12, pad: 0.06, alt: flex ? 170 : 15 },
+    view: { yaw: flex ? 118 : 62, pitch: 12, pad: 0.12, alt: flex ? 170 : 15 },
     poses: { a: pose(flex ? -28 : 42), b: pose(flex ? 46 : -16) },
     seq: flex ? upDown('Kinn langsam zur Brust rollen', 'Kopf langsam nach hinten senken', { u: 1.8, hold: 0.7, d: 2.4, rest: 0.5, holdLabel: 'Schultern bleiben auf der Bank' })
       : upDown('Kopf langsam anheben', 'Kinn langsam zur Brust senken', { u: 1.8, hold: 0.7, d: 2.4, rest: 0.5, holdLabel: 'Nur wenig über die Rückenlinie' }),
@@ -553,7 +555,287 @@ function neckPlate({ dir = 'flex' } = {}) {
   };
 }
 
-export const MOVES = { birdDog, catCow, deadBug, curlUp, bridge, superman, pressUp, clamshell, sideRaise, kneeSidePlank, monsterWalk, stepDown, balance, pullApart, rotation, sideRotation, scapPushUp, ytw, wallSlide, passThrough, chinTuck, neckPlate };
+// ---------- stretches and mobility ----------
+
+/** Leg angles that bring the ankle joint to a world point. pole: direction the knee points to, foot = { ankle, toe }. */
+const legTo = (rig, side, ankle, pole, foot) => {
+  const H = rig.b['thigh' + side].p.clone(), A = vec(ankle), ax = A.clone().sub(H), d = Math.min(ax.length(), (DIM.thigh + DIM.shin) * 0.9995); ax.normalize();
+  const c = (DIM.thigh ** 2 + d * d - DIM.shin ** 2) / (2 * d), out = vec(pole); out.addScaledVector(ax, -out.dot(ax)).normalize();
+  const h = Math.sqrt(Math.max(0, DIM.thigh ** 2 - c * c)), K = H.clone().addScaledVector(ax, c).addScaledVector(out, h);
+  return legAlong(rig, side, K.clone().sub(H), A.sub(K), out.multiplyScalar(c).addScaledVector(ax, -h), foot);
+};
+const between = (a, b, t) => vec(a).lerp(vec(b), t);
+/** Arc for a hand or foot that travels from one place to the next, 0 at both ends. */
+const hump = (t) => sin(180 * Math.min(1, Math.max(0, t)));
+
+/** Half-kneeling hip flexor stretches, left knee down on a pad. fwd: how far the hip is in front of the knee (degrees of the thigh), tilt: pelvis,
+ *  on: hands on the floor (0) or on the front thigh (1). wall: couch stretch, the left shin stands against a wall. */
+function halfKneel({ wall = false } = {}) {
+  const top = 0.045, K = [top + 0.055, 0], lean = 9 /* shin away from the wall at the knee */, W = -0.135, front = wall ? 0.64 : 0.47;
+  const pose = (fwd, tilt, spine, chest, neck, on = 1) => ({ spine: [spine, 0, 0], chest: [chest, 0, 0], neck: [neck, 0, 0], hands: 'open', fwd, tilt, on });
+  const poses = wall
+    ? { a: pose(41, 62, 16, 12, -34, 0), m: pose(34, 30, 8, 6, -16), b: pose(28, -2, 1, 1, 0), c: pose(28.6, -3, 1.5, 0, 0) }
+    : { a: pose(0, 7, -6, -1, 0), m: pose(2, -9, 8, 1, 0), b: pose(18, -9, 9, 0, 0), c: pose(18.8, -10, 10, -0.5, 0) };
+  return {
+    view: { yaw: 68, pitch: 8, pad: 0.12, alt: 20 },
+    poses,
+    drive(p) {
+      const f = p.fwd;
+      p.pelvis = { p: [0, K[0] + DIM.thigh * cos(f), K[1] + DIM.thigh * sin(f)], r: [p.tilt, 0, 0] };
+      p.legR = { foot: [wall ? 0.16 : 0.13, 0, front], yaw: 4 };
+      probe.solve(p);
+      p.legL = legAlong(probe, 'L', [0, -cos(f), -sin(f)], wall ? [0, cos(lean), -sin(lean)] : [0, -0.055, -0.42], null, { ankle: wall ? 74 : 76 });
+      if (!wall) { p.arms = ON_HIP; return; }
+      // hands walk from the floor beside the front foot up to the front thigh
+      const h = hump(p.on), thigh = (x, y) => { const v = probe.solve(p).at('thighTR', [0, -y, 0]); return [v.x + x, v.y + 0.072, v.z]; };
+      const put = (floor, t, out) => between(floor, t, p.on).add(new Vector3(out * h, 0, 0)).toArray(), l = put([0.15, 0, 0.66], thigh(0.045, 0.33), 0.1), r = put([-0.3, 0, 0.66], thigh(-0.015, 0.24), -0.07);
+      const flat = { thumb: [-1, 0, 0], pole: [1, 0.1, -0.6] };
+      p.armL = { palm: l, fingers: [-0.35 * p.on, 0, 1], ...flat }; p.armR = { palm: [-r[0], r[1], r[2]], fingers: [-0.1 * p.on, 0, 1], ...flat };
+    },
+    seq: wall
+      ? [['m', 1.6, 'Hände auf den vorderen Oberschenkel'], ['b', 1.8, 'Gesäß anspannen, langsam aufrichten'], ['c', 1.6, 'Halten, Rippen Richtung Becken'], ['b', 1.6, 'Ruhig weiteratmen'], ['m', 1.4, 'Zum Lösen wieder vorbeugen'], ['a', 1.5, 'Hände am Boden abstützen'], ['a', 0.5, 'Knie nah an die Wand']]
+      : [['m', 1.2, 'Gesäß anspannen, Becken nach hinten kippen'], ['b', 1.5, 'Ganze Hüfte nach vorn schieben'], ['c', 1.6, 'Halten, Oberkörper bleibt aufrecht'], ['b', 1.6, 'Ruhig weiteratmen'], ['a', 1.6, 'Langsam wieder zurück'], ['a', 0.5, 'Kurz lösen']],
+    thumb: wall ? 4.2 : 3.4,
+    gear(k) {
+      if (!wall) { k.pad(0.34, top, 0.34, [0.1, top / 2, 0], { m: 'mat', r: 0.02 }); return; }
+      k.pad(0.36, top, 0.27, [0.1, top / 2, W + 0.02 + 0.135], { m: 'mat', r: 0.02 });
+      k.box(1.3, 1.5, 0.07, [0, 0.75, W - 0.035], { m: 'mat' }); k.box(1.3, 0.09, 0.02, [0, 0.045, W + 0.01], { m: 'dark' });
+    },
+  };
+}
+
+/** Lying hamstring stretch, a strap around the left foot. lift: angle of the leg above the floor. The strap keeps its length, so the hands follow the foot. */
+function strapStretch() {
+  const S = 0.77, pose = (lift, knee, y, z) => supine(MAT, { neck: [4, 0, 0], legs: null, hands: 'fist', legR: { el: 0, az: 0, rot: 12, knee: 0, ankle: 24 }, lift, knee, aim: [y, z] });
+  return {
+    view: { yaw: 66, pitch: 11, pad: 0.09, alt: 25 },
+    poses: { a: pose(40, 9, 0.4, -0.38), b: pose(73, 6, 0.3, -0.4), c: pose(80, 5, 0.27, -0.4) },
+    drive(p) {
+      p.legL = { el: p.lift, az: 0, rot: 0, knee: p.knee, ankle: 8 };
+      const rig = probe.solve(p), foot = rig.at('footL', [0, -0.06, 0.012]), dir = new Vector3(0, ...p.aim).sub(foot); dir.x = 0; dir.normalize();
+      const h = foot.clone().addScaledVector(dir, S);
+      const arm = (x) => ({ grip: [x, h.y, h.z], thumb: [-1, 0.12, 0], pole: [0.8, -1, 0] }); // the thumb ends of the fists face each other
+      p.armL = arm(0.098 + 0.03 + 0.045); p.armR = arm(-0.098 + 0.03 + 0.045);
+    },
+    seq: [['b', 1.9, 'Bein fast gestreckt anheben'], ['b', 1.2, 'Halten, Gesäß bleibt am Boden'], ['c', 1.8, 'Beim Ausatmen näher heranziehen'], ['c', 1.4, 'Ruhig weiteratmen, Fuß locker'], ['a', 2, 'Bein langsam ablassen'], ['a', 0.4, 'Schultern bleiben locker']],
+    thumb: 4.6,
+    gear(k) {
+      k.floorMat({ at: [0, 0, 0.02], d: 1.95 });
+      ribbon(k, (rig) => {
+        const X = rig.dir('footL', [1, 0, 0]), at = (x, y) => rig.at('footL', [x, y, 0.012]), fist = (s, d) => rig.grip(s).addScaledVector(rig.thumb(s), d);
+        const side = (s) => { // from the loose end through the fist to the edge of the sole
+          const x = s === 'L' ? 1 : -1, foot = at(x * 0.046, -0.055), inner = fist(s, 0.047), out = X.clone().multiplyScalar(x), down = inner.clone().sub(foot).normalize().negate();
+          const end = fist(s, -0.05), tail = (d) => end.clone().add(new Vector3(x * 0.008, -d, 0));
+          return [[tail(0.13), out], [tail(0.02), out], [end, down], [fist(s, 0.03), down], [inner, out.clone().add(down)], [inner.clone().lerp(foot, 0.04), out], [inner.clone().lerp(foot, 0.5), out], [foot, out], [at(x * 0.044, -0.078), out.clone().addScaledVector(down, 0.5)]];
+        };
+        const L = side('L').reverse(), R = side('R'), sole = rig.dir('footL', [0, -1, 0]);
+        return [...R, [at(-0.032, -0.089), sole], [at(0, -0.09), sole], [at(0.032, -0.089), sole], ...L];
+      }, 21, { w: 0.036, thick: 0.003, m: 'accent' });
+    },
+  };
+}
+
+/** Lying figure four: left ankle across the right thigh, both hands pull the right thigh to the chest.
+ *  up and shin: angles of right thigh and shin above the floor, cross: 0 = left foot on the floor, 1 = ankle on the thigh, hold: hands on the belly (0) or behind the thigh (1). */
+function figureFour() {
+  const pose = (up, shin, ankle, cross, hold, neck = 3) => supine(MAT, { neck: [neck, 0, 0], legs: null, hands: 'open', up, shin, ankle, cross, hold });
+  return {
+    view: { yaw: 42, pitch: 14, pad: 0.1, alt: 85 },
+    poses: { a: pose(62, -64, 26, 0, 0), m: pose(62, -64, 26, 1, 0), g: pose(113, 6, 10, 1, 1), b: pose(120, 14, 8, 1, 1), c: pose(122.5, 16, 8, 1, 1) },
+    drive(p) {
+      const u = p.up, d = new Vector3(0, sin(u), cos(u)), n = new Vector3(0, cos(u), -sin(u)); // along the right thigh and out of its front
+      const rig = probe.solve(p), H = rig.b.thighR.p.clone(), on = (a, f) => H.clone().addScaledVector(d, a).addScaledVector(n, f), c = p.cross;
+      p.legR = legAlong(rig, 'R', d, [0, sin(p.shin), cos(p.shin)], n, { ankle: p.ankle });
+      const A = between([0.12, MAT + 0.085, 0.4], on(0.35, 0.108).setX(-0.135), c).add(new Vector3(0, 0.22 * hump(c), 0));
+      p.legL = legTo(rig, 'L', A, between([0.1, 1, 0.5], [1, -0.1, 0.25], c), { ankle: 26 - 34 * c });
+      // both hands reach around the thigh, the left one through the gap between the legs
+      const h = p.hold, w = hump(h), hand = (x, a, out) => between([0.05, 0.24, -0.15 - 1.7 * a], on(0.182 + a, -0.088 - a * 0.35).setX(x), h).add(new Vector3(out * w, 0, 0)).toArray();
+      const thumb = between([0, 0, -1], d, h).add(new Vector3(0, 0.3 * w, 0)).toArray(), arm = (x, a, out) => ({ palm: hand(x, a, out), fingers: [0.92 * w - 1, 0.05, 0.05 + 0.9 * w], thumb, pole: [1, 0.1, 0.2], protract: 18 * h });
+      p.armL = arm(-0.075, 0, 0.1); p.armR = arm(0.125, 0.05, 0.14);
+    },
+    seq: [['m', 1.5, 'Knöchel übers andere Knie legen'], ['g', 1.6, 'Hinter den unteren Oberschenkel greifen'], ['b', 1.6, 'Oberschenkel zur Brust ziehen'], ['c', 1.6, 'Halten, Schultern bleiben liegen'], ['b', 1.4, 'Fuß angezogen, ruhig atmen'], ['m', 1.6, 'Fuß langsam wieder abstellen'], ['a', 1.4, 'Beine lösen'], ['a', 0.4, 'Beide Füße aufgestellt']],
+    thumb: 5.6,
+    gear(k) { k.floorMat({ at: [0, 0, -0.18], d: 1.55 }); },
+  };
+}
+
+/** Child's pose from all fours. back: 0 = hips above the knees, 1 = thighs folded down onto the calves, sh: height of the shoulders. The hands stay where they are. */
+function childPose() {
+  const knee = 0.19, toe = 0.045, hand = 0.8, pose = (back, sh, spine, chest, neck) => ({ spine: [spine, 0, 0], chest: [chest, 0, 0], neck: [neck, 0, 0], hands: 'open', back, sh });
+  return {
+    view: { yaw: 70, pitch: 10, pad: 0.1, alt: 150 },
+    poses: { a: pose(0, 0.55, 2, 0, -10), b: pose(1, 0.166, 9, 5, 7), c: pose(1.02, 0.166, 13, 8, 5) },
+    drive(p) {
+      const K = new Vector3(knee, KNEE, 0), hip = between([0, KNEE + 0.425, 0.0], [0, 0.215, -0.36], p.back); // straight line, then stretched to the length of the thigh
+      const t = hip.clone().add(new Vector3(DIM.hip[0], 0, 0)).sub(K).setLength(DIM.thigh); hip.copy(K).add(t).setX(0);
+      const at = (pitch) => { p.pelvis = { p: hip.toArray(), r: [pitch, 0, 0] }; return probe.solve(p).b.uarmL.p; };
+      p.arms = { palm: [0.2, MAT, hand], fingers: [0, 0, 1], thumb: [-1, 0, 0], pole: [0.6, 0.35, -1], shrug: 14 * p.back, protract: 6 };
+      at(root((q) => at(q).y - p.sh - 0.055 * hump(p.back), 40, 130)); // the arms stay long on the way
+      p.legs = legTo(probe, 'L', [toe + 0.03, MAT + 0.045, -0.4], [0.25, 0, 1], { ankle: 74 });
+    },
+    seq: [['b', 2.4, 'Gesäß zurück zu den Fersen schieben'], ['c', 1.8, 'In den Rücken einatmen'], ['b', 1.8, 'Ausatmen, Gesäß schwer werden lassen'], ['c', 1.8, 'In den Rücken einatmen'], ['b', 1.8, 'Finger lang nach vorn'], ['a', 2, 'Langsam wieder hochkommen'], ['a', 0.4, 'Knie etwas weiter als hüftbreit']],
+    thumb: 3.6,
+    gear(k) { k.floorMat({ at: [0, 0, 0.14], d: 1.8, w: 0.72 }); },
+  };
+}
+
+
+/** Seated 90/90 switch. sway: 0 = both knees up, 1 = both knees down on the left, -1 = on the right. The heels stay where they are, every knee turns about the line from hip to heel. */
+function hipSwitch() {
+  const pose = (sway, tall) => ({ hands: 'open', sway, tall });
+  return {
+    view: { yaw: 24, pitch: 20, pad: 0.1, alt: 75 },
+    poses: { a: pose(0, 0), l: pose(1, 0), lt: pose(1, 1), r: pose(-1, 0), rt: pose(-1, 1) },
+    drive(p) {
+      const w = p.sway, u = Math.abs(w), t = p.tall;
+      Object.assign(p, {
+        pelvis: { p: [0.02 * w, MAT + 0.104, 0], r: [-24 + 4 * u + 6 * t, 28 * w, 0] }, spine: [14 - 4 * u - 8 * t, 0, -10 * w], chest: [10 - 2 * u - 12 * t, 0, -10 * w], neck: [-2 + 2 * t, 0, 20 * w],
+        arms: { palm: [0.25, MAT, -0.19], fingers: [0.75, 0, -0.65], thumb: [0.65, 0, 0.75], pole: [0.4, 0, -1] },
+      });
+      const rig = probe.solve(p);
+      for (const [side, s] of [['L', 1], ['R', -1]]) {
+        const H = rig.b['thigh' + side].p.clone(), A = new Vector3(s * 0.36, MAT + 0.085 - 0.03 * u, 0.5), ax = A.clone().sub(H).normalize();
+        const flat = new Vector3(0, 1, 0).cross(ax).normalize(), up = new Vector3().crossVectors(ax, flat); // flat points to the left
+        p['leg' + side] = legTo(rig, side, A, flat.multiplyScalar(sin(88 * w)).addScaledVector(up, cos(88 * w)), { ankle: 36 - 26 * u });
+      }
+    },
+    seq: [['l', 2, 'Beide Knie langsam nach links senken'], ['lt', 0.8, 'Kurz aufrichten, Brust hoch'], ['l', 0.5, 'Fersen bleiben am Platz'], ['a', 1.5, 'Knie wieder anheben'], ['r', 2, 'Beide Knie langsam nach rechts senken'], ['rt', 0.8, 'Kurz aufrichten, Brust hoch'], ['r', 0.5, 'Fersen bleiben am Platz'], ['a', 1.5, 'Knie wieder anheben']],
+    gear(k) { k.floorMat({ at: [0, 0, 0.1], w: 1.25, d: 1.3 }); },
+  };
+}
+
+/** Left arm on a long arc about its shoulder in the y-z plane, from the point `hand` (o = 0) to the angle `end` (o = 1): 90 = forwards, 180 = up, 270 = back.
+ *  palm(angle) = direction the palm faces. Call it in drive() after the trunk is set and before p.armL is. */
+const armArc = (p, hand, end, o, palm, reach = 0.655) => {
+  const S = probe.solve(p).at('chest', [0.198, 0.213, -0.012]), d = vec(hand).sub(S), from = Math.atan2(d.z, -d.y) * 180 / Math.PI, r = Math.hypot(d.y, d.z);
+  const f = from + (end - from) * o, len = r + (reach - r) * o - 0.03 * hump(o), fingers = new Vector3(0, -cos(Math.max(90, f)), sin(f));
+  return { palm: [hand[0] + (S.x - hand[0]) * o + 0.1 * hump(o), S.y - cos(f) * len, S.z + sin(f) * len], fingers: fingers.toArray(), thumb: vec(palm(f)).cross(fingers).toArray(), pole: [0.5, -0.6 * hump(o), o - 1] };
+};
+
+/** World's greatest stretch, left foot in front. step: 0 = push-up position, 1 = long lunge, low: left elbow towards the floor, open: left arm and chest turned to the ceiling. */
+function greatestStretch() {
+  const Z = 0.62 /* hands and front foot */, toes = -0.875, tip = 70, pose = (step, low, open) => ({ hands: 'open', step, low, open });
+  return {
+    view: { yaw: 58, pitch: 12, pad: 0.1, alt: 130 },
+    poses: { a: pose(0, 0, 0), l: pose(1, 0, 0), e: pose(1, 1, 0), o: pose(1, 0, 1) },
+    drive(p) {
+      const { step: s, low: e, open: o } = p, lift = hump(s);
+      Object.assign(p, {
+        pelvis: { p: [0.02 * s, 0.47 - 0.07 * s - 0.04 * e, 0.09 - 0.01 * s], r: [76 - 7 * s + 16 * e - 19 * o, 0, -14 * o] },
+        spine: [8 * e, 0, 28 * o], chest: [8 * e, 0, 40 * o], neck: [-12 + 6 * e + 4 * o, 0, 76 * o],
+        legR: { foot: [0.1, MAT, toes], yaw: 0, tip, pole: [0, -1, 0.1] },
+        // the foot swings past the outside of the arm
+        legL: { foot: [0.1 + 0.17 * s + 0.05 * lift, MAT + 0.12 * lift, toes + (Z - 0.03 - toes) * s], yaw: 8 * s, tip: tip * (1 - s) ** 1.5, pole: [0.25 * s + 0.6 * lift, 1.6 * Math.min(1, 2.5 * s) - 1, 0.1 + 0.9 * s] },
+      });
+      const floor = { fingers: [0, 0, 1], thumb: [-1, 0, 0], pole: [0.5, 0, -1] }, hand = [0.19 - 0.07 * s, MAT, Z + 0.05];
+      p.armR = { palm: [0.19 - 0.05 * s - 0.05 * o, MAT, Z + 0.05], ...floor };
+      if (!o) { p.armL = { palm: hand, ...floor }; return; }
+      p.armL = armArc(p, hand, 182, o, () => [sin(90 * o), -cos(90 * o), 0]); // in front of the knee up to the ceiling, the palm turns to the left
+    },
+    seq: [['l', 1.5, 'Großer Schritt neben die Hand'], ['e', 1.3, 'Ellbogen Richtung Boden senken'], ['e', 0.7, 'Ausatmen, hinteres Bein lang'], ['o', 1.8, 'Aufdrehen, Arm zur Decke strecken'], ['o', 1, 'Blick folgt der Hand'], ['l', 1.5, 'Hand wieder neben den Fuß'], ['a', 1.4, 'Zurück in den Liegestütz'], ['a', 0.4, 'Bauch und Gesäß anspannen']],
+    thumb: 5.8,
+    gear(k) { k.floorMat({ at: [0, 0, -0.1], d: 2.1, w: 0.8 }); },
+  };
+}
+
+/** Deep squat hold. The elbows sit inside the knees and push them gently outwards, the weight wanders from foot to foot. */
+function deepSquat() {
+  const pose = (y, z, lean, spine, chest, neck, side = 0) => ({ pelvis: { p: [0.035 * side, y, z], r: [lean, 0, -3 * side] }, spine: [spine, 0, 0], chest: [chest, 0, 0], neck: [neck, 0, 0], hands: 'open', legs: { foot: [0.21, 0, 0], yaw: 30 }, down: 1 });
+  const b = pose(0.235, -0.2, 28, 10, 2, -26);
+  return {
+    view: { yaw: 38, pitch: 8, pad: 0.12, alt: 90 },
+    poses: { a: { ...stand(0.21, { legs: { yaw: 30 }, arms: null }), hands: 'open', down: 0 }, b, l: pose(0.24, -0.2, 28, 9, 1, -25, 1), r: pose(0.24, -0.2, 28, 9, 1, -25, -1) },
+    drive(p) {
+      const d = p.down, S = probe.solve(p).at('chest', [0, 0.213, 0]);
+      p.arms = { palm: [0.012, S.y - 0.14 + 0.09 * d, S.z + 0.27 - 0.03 * d], fingers: [0, 0.85, 0.5], thumb: [0, 0.5, -0.85], pole: [1 - 0.65 * d, -0.8, 0] };
+    },
+    seq: [['b', 2.6, 'Langsam tief in die Hocke sinken'], ['l', 1.6, 'Knie mit den Ellbogen nach außen'], ['r', 2, 'Gewicht sanft hin und her verlagern'], ['b', 1.4, 'Fersen am Boden, ruhig atmen'], ['a', 1.8, 'Langsam wieder aufstehen'], ['a', 0.5, 'Füße schulterbreit, Zehen leicht außen']],
+    gear() {},
+  };
+}
+
+
+/** Open book lying on the right side: the upper arm opens like a book cover, breastbone and head turn with it, the stacked knees stay down. */
+function openBook() {
+  const pose = (open) => ({ open });
+  return {
+    view: { yaw: 22, pitch: 24, pad: 0.1, alt: -60 },
+    poses: { a: pose(0), b: pose(1), c: pose(1.05) },
+    drive(p) {
+      const o = p.open;
+      Object.assign(p, onSide({ pelvis: { r: [0, 5 * o, 87] }, spine: [-9 * o, 3 - 4 * o, 30 * o - 2], chest: [-7 * o, 4 - 8 * o, 44 * o - 4], neck: [30 * o, -26 + 22 * o, 56 * o + 4], armR: null }));
+      const rig = probe.solve(p), y = MAT + 0.028, z = 0.57 + 0.12 * o, x = -0.47;
+      for (const [side, knee, ankle] of [['R', 0.06, 0.052], ['L', 0.165, 0.13]]) {
+        const H = rig.b['thigh' + side].p, dy = MAT + knee - H.y, fwd = Math.sqrt(DIM.thigh ** 2 - dy * dy - 0.0004);
+        p['leg' + side] = legAlong(rig, side, [0.02, dy, fwd], [Math.sqrt(DIM.shin ** 2 - (ankle - knee) ** 2), ankle - knee, 0], null, { ankle: 12 });
+      }
+      p.armL = { ...armArc(p, [x, y + 0.035, 0.57], 256, o, (f) => [0, -sin(f), -cos(f)], 0.615), protract: 30 * (1 - o) };
+      p.armR = { palm: [-x, y, z], fingers: [0, 0, 1], thumb: [1, 0, 0], pole: [1, 0.12, 0], protract: 26 + 9 * o };
+    },
+    seq: [['b', 2.6, 'Ausatmen, Arm im Bogen öffnen'], ['c', 1.4, 'Blick folgt der Hand'], ['a', 2.4, 'Arm langsam zurückklappen'], ['a', 0.6, 'Knie bleiben zusammen am Boden']],
+    gear(k) { k.floorMat({ at: [-0.15, 0, 0.15], w: 1.75, d: 1.2 }); k.pad(0.28, 0.115, 0.36, [-0.755, MAT + 0.0575, 0], { m: 'pad', r: 0.035 }); },
+  };
+}
+
+/** Thoracic extension over a foam roller. The buttocks stay down, the tilt of the pelvis follows from the shoulder blades resting on the roller. */
+function rollerExtension() {
+  const at = [0, MAT + 0.07, -0.42], pose = (spine, chest, neck) => ({ spine: [spine, 0, 0], chest: [chest, 0, 0], neck: [neck, 0, 0], hands: 'open' });
+  const palm = { space: 'head', fingers: [-1, 0.15, 0], thumb: [-0.15, -1, 0], pole: [0.55, 0.15, 1] };
+  return {
+    view: { yaw: 72, pitch: 10, pad: 0.1, alt: 25 },
+    poses: { a: pose(6, 9, 8), b: pose(-2, -24, 2), c: pose(-3, -27, 1) },
+    drive(p) {
+      const lie = (pitch) => { p.pelvis = { p: [0, MAT + 0.12, 0], r: [pitch, 0, 0] }; const rig = probe.solve(p), n = rig.at('chest', [0, 0, 1]).sub(rig.at('chest', [0, 0, 0])); return vec(at).sub(rig.at('chest', [0, 0, 0])).dot(n) + 0.18; };
+      p.legs = { foot: [0.13, MAT, 0.46], yaw: 6 }; lie(root(lie, -100, -30));
+      p.armL = { ...palm, palm: [0.035, 0.085, -0.1] }; p.armR = { ...palm, palm: [0.035, 0.06, -0.106] };
+    },
+    seq: [['b', 2.2, 'Ausatmen, über die Rolle strecken'], ['c', 1.2, 'Kopf liegt schwer in den Händen'], ['a', 1.8, 'Mit dem Bauch wieder hochkommen'], ['a', 0.5, 'Gesäß bleibt am Boden']],
+    gear(k) { k.floorMat({ at: [0, 0, -0.15], d: 1.7 }); k.roller(at, 0.45, 0.07, null, 'accent'); },
+  };
+}
+
+/** Chest stretch in a door frame: forearms on the frame, one step forwards, then the straight body moves through the door. */
+function doorStretch() {
+  const X = 0.462 /* arms */, D = 0.44 /* door posts */, pose = (z, y, lean, step, o = {}) => ({ pelvis: { p: [0, y, z], r: [lean, 0, 0] }, spine: [0, 0, 0], chest: [-3, 0, 0], neck: [-lean * 0.5, 0, 0], hands: 'open', step, ...o });
+  return {
+    view: { yaw: 42, pitch: 8, pad: 0.08, alt: 140, include: [[0, 2.06, 0]] },
+    poses: { a: pose(-0.12, 0.934, 1, 0), s: pose(-0.03, 0.892, 1, 1), b: pose(0.05, 0.89, 5, 1), c: pose(0.065, 0.887, 5.5, 1) },
+    drive(p) {
+      const s = p.step, up = hump(s);
+      p.legR = { foot: [0.11, 0, -0.12], yaw: 8 };
+      p.legL = { foot: [0.11, 0.05 * up, -0.12 + 0.37 * s], yaw: 6, pitch: -8 * up };
+      // the forearm lies upright on the back of the post
+      const S = probe.solve(p).b.uarmL.p;
+      p.arms = { palm: [X, 1.65, 0], fingers: [0, 1, 0], thumb: [-1, 0, 0], pole: [X - S.x, 1.31 - S.y, -0.045 - S.z] };
+    },
+    seq: [['s', 1.2, 'Ein Fuß nach vorn durch die Tür'], ['b', 1.8, 'Körper als Ganzes nach vorn'], ['c', 1.6, 'Halten und ruhig atmen'], ['b', 1.4, 'Brust öffnen, Bauch fest'], ['a', 1.8, 'Zurücktreten und lösen'], ['a', 0.4, 'Unterarme liegen am Rahmen']],
+    thumb: 4.4,
+    gear(k) {
+      for (const x of [-D, D]) k.box(0.085, 2, 0.13, [x, 1.0, 0.065], { m: 'wood' });
+      k.box(2 * D + 0.085, 0.085, 0.13, [0, 2.0425, 0.065], { m: 'wood' });
+    },
+  };
+}
+
+/** Calf stretch at the wall, left leg behind with a straight knee and the heel down. */
+function calfStretch() {
+  const front = 0.45, wall = 1.09, pose = (z, y, lean, step) => ({ pelvis: { p: [0, y, z], r: [lean, 0, 0] }, spine: [0, 0, 0], chest: [0, 0, 0], neck: [-lean * 0.4, 0, 0], hands: 'open', step });
+  return {
+    view: { yaw: 78, pitch: 6, pad: 0.1, alt: 140 },
+    poses: { a: pose(0.47, 0.93, 12, 0), s: pose(0.34, 0.862, 24, 1), b: pose(0.4, 0.836, 22, 1), c: pose(0.408, 0.832, 22.5, 1) },
+    drive(p) {
+      const s = p.step, up = hump(s);
+      p.legR = { foot: [0.1, 0, front], yaw: 4 };
+      p.legL = { foot: [0.1, 0.05 * up, front * (1 - s)], yaw: 0, pitch: 12 * up };
+      p.arms = { palm: [0.2, 1.32, wall], fingers: [0, 1, 0], thumb: [-1, 0, 0], pole: [0.6, -1, 0] };
+    },
+    seq: [['s', 1.4, 'Einen großen Schritt zurück'], ['b', 1.8, 'Hüfte nach vorn, Ferse am Boden'], ['c', 1.6, 'Hinteres Knie bleibt gestreckt'], ['b', 1.4, 'Halten und ruhig atmen'], ['s', 1.2, 'Hüfte zurück, Dehnung lösen'], ['a', 1.3, 'Fuß wieder nach vorn'], ['a', 0.4, 'Hände auf Schulterhöhe an die Wand']],
+    thumb: 4.6,
+    gear(k) { k.box(1.5, 2.1, 0.07, [0, 1.05, wall + 0.035], { m: 'mat' }); k.box(1.52, 0.08, 0.014, [0, 0.04, wall - 0.007], { m: 'dark' }); },
+  };
+}
+
+export const MOVES = { birdDog, catCow, deadBug, curlUp, bridge, superman, pressUp, clamshell, sideRaise, kneeSidePlank, monsterWalk, stepDown, balance, pullApart, rotation, sideRotation, scapPushUp, ytw, wallSlide, passThrough, chinTuck, neckPlate, halfKneel, strapStretch, figureFour, childPose, hipSwitch, greatestStretch, deepSquat, openBook, rollerExtension, doorStretch, calfStretch };
 
 /** Exercise id -> [family, options] */
 export const ANIM = {
@@ -583,4 +865,16 @@ export const ANIM = {
   'chin-tuck': ['chinTuck'],
   'nacken-flexion': ['neckPlate'],
   'nacken-extension': ['neckPlate', { dir: 'ext' }],
+  'hueftbeuger-dehnung': ['halfKneel'],
+  'couch-stretch': ['halfKneel', { wall: true }],
+  'beinbeuger-dehnung': ['strapStretch'],
+  'piriformis-dehnung': ['figureFour'],
+  'kindhaltung': ['childPose'],
+  'hip-switch': ['hipSwitch'],
+  'worlds-greatest-stretch': ['greatestStretch'],
+  'tiefe-hocke': ['deepSquat'],
+  'open-book': ['openBook'],
+  'bws-streckung-rolle': ['rollerExtension'],
+  'brustdehnung': ['doorStretch'],
+  'wadendehnung': ['calfStretch'],
 };
