@@ -15,7 +15,7 @@ Alle Daten liegen nur auf dem Gerät (IndexedDB). Unter Einstellungen > Daten la
 - **Training:** Sätze mit Gewicht und Wiederholungen, Zahlenfeld mit Scheibenrechner, Werte vom letzten Mal, Vorschlag zur Steigerung, Pausentimer, Rekorde in Echtzeit
 - **Satzarten:** Aufwärmsatz, Dropsatz (bis dreifach), Supersatz und Giant Set, Rest-Pause, Myo-Reps, Cluster, Top-Satz und Back-off, AMRAP, Lengthened Partials, exzentrisch betont, Blood Flow Restriction. Dazu Versagen, Wiederholungen in Reserve, Teilwiederholungen, Tempo, Notizen und getrennte Seiten
 - **Vorlagen:** Ordner, Zielbereiche, eigene Pausen, zehn fertige Pläne für 2 bis 6 Tage, Vorlagen aus dem bisherigen Verlauf
-- **Übungen:** über 320 Übungen, davon 38 für Reha und Mobilität, eigene Übungen mit übernommener Animation
+- **Übungen:** über 330 Übungen, davon 38 für Reha und Mobilität, eigene Übungen mit übernommener Animation
 - **Auswertung:** Kalender, Sätze pro Muskel und Woche auf der Körperkarte, geschätztes 1RM, Volumen, Rekorde, Körpermaße
 - **Wissen:** 16 Artikel zu Volumen, Frequenz, Splits, Versagen, Übungsauswahl, Ernährung und Regeneration, jeder mit Quellen und Angabe, wie sicher die Aussage ist
 
