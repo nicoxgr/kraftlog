@@ -3,7 +3,7 @@
 
 import { EXERCISES, BY_ID } from '../data/exercises.js';
 import { loadAll, write } from './db.js';
-import { uid, fold } from './format.js';
+import { uid, fold, DAY } from './format.js';
 import { Records, isWork, JUMP } from './calc.js';
 import { checkBackup } from './backup.js';
 
@@ -152,14 +152,23 @@ export function reorder(kind, ids) {
   S[kind].sort((a, b) => a.order - b.order);
   save(...S[kind].map((x) => [kind, 'put', x])); emit('data', { keep: true });
 }
+const plain = (name) => name.trim().toLowerCase();
+/** The template a workout belongs to. Imported history and workouts of a deleted template are matched by name. */
+export const templateOf = (w) => (w.tpl && templateById(w.tpl)) || S.templates.find((t) => plain(t.name) === plain(w.name || ''));
 /** Last time a template was trained, 0 if never. */
-export const lastRun = (id) => S.workouts.find((w) => w.tpl === id)?.start || 0;
-/** The template that comes next: the folder trained last, one after the last session. Before the first one simply the first. */
+export const lastRun = (id) => S.workouts.find((w) => templateOf(w)?.id === id)?.start || 0;
+/**
+ * The template that comes next, out of the folder trained last: the following one if it is still new, otherwise the one that has waited longest.
+ * Templates not used for six weeks count as retired. Without any history simply the first.
+ */
 export function nextTemplate() {
-  const last = S.workouts.find((w) => w.tpl && templateById(w.tpl));
+  const last = S.workouts.find(templateOf);
   if (!last) return S.templates.length > 1 ? S.templates[0] : null;
-  const t = templateById(last.tpl), row = S.templates.filter((x) => (x.folder || null) === (t.folder || null));
-  return row.length > 1 ? row[(row.indexOf(t) + 1) % row.length] : null;
+  const t = templateOf(last), row = S.templates.filter((x) => (x.folder || null) === (t.folder || null)), after = row[(row.indexOf(t) + 1) % row.length];
+  if (row.length < 2) return null;
+  if (!lastRun(after.id)) return after;
+  const due = row.filter((x) => x !== t).map((x) => [lastRun(x.id), x]).filter(([at]) => at > last.start - 42 * DAY).sort((a, b) => a[0] - b[0]);
+  return due[0]?.[1] || after;
 }
 
 // ---------- Measurements ----------

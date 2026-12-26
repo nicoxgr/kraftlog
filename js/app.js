@@ -100,10 +100,12 @@ export function applyLook() {
   const t = S.settings.theme;
   if (t === 'auto') delete root.dataset.theme; else root.dataset.theme = t;
   try { if (t === 'auto') localStorage.removeItem('kraftlog-theme'); else localStorage.setItem('kraftlog-theme', t); } catch { /* storage blocked */ }
-  redrawMaps();
+  tint(); redrawMaps();
 }
+/** The status bar has the colour of the header. */
+const tint = () => { $('meta[name=theme-color]').content = getComputedStyle(root).getPropertyValue('--ink').trim(); };
 on('settings', applyLook);
-matchMedia('(prefers-color-scheme: dark)').addEventListener('change', redrawMaps);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { tint(); redrawMaps(); });
 let told = 0;
 on('error', () => { if (Date.now() - told > 20000) { told = Date.now(); toast('Speichern hat nicht geklappt. Ist der Speicher voll oder privates Surfen an?'); } });
 

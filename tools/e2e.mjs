@@ -274,6 +274,13 @@ const SECTIONS = {
     await go(page, '/einstellungen'); await choose('import', file); await audit(page, 'import question'); await page.click('.sheet [data-id=go]'); await settle(page, 600);
     ok('history is imported', (await store(page, (s) => s.S.workouts.length)) === 16); ok('unknown exercise is created', (await store(page, (s) => [...s.S.customs.values()].map((c) => c.name).join())) === 'Mein Spezialzug (Kabel)');
     ok('templates are offered', await page.locator('[data-a=make]').count()); await audit(page, 'templates from history'); await page.click('[data-a=make]'); await settle(page, 400); ok('templates are made', (await store(page, (s) => s.S.templates.length)) === 2);
+    // newest is Unterkörper, although imported workouts carry no template
+    ok('imported history counts for the templates', !(await page.locator('.tpl').allInnerTexts()).some((t) => t.includes('Noch nicht trainiert')) && (await page.locator('.next b').innerText()) === 'Oberkörper', (await page.locator('.next').innerText()).replace(/\n/g, ' '));
+    ok('next template', await store(page, (s) => {
+      const T = s.S.templates, W = s.S.workouts, day = (n) => Date.now() - n * 864e5, ask = (names, runs) => { s.S.templates = names.map((name) => ({ id: name, name, folder: 'x', items: [] })); s.S.workouts = runs.map(([name, n, tpl]) => ({ id: `${name}${n}`, name, tpl, start: day(n), items: [] })); return s.nextTemplate()?.name; };
+      const got = [ask(['C', 'A', 'B'], [['C', 1], ['A', 5], ['B', 6]]), ask(['C', 'A', 'B'], [['b ', 1], ['C', 3], ['A', 5]]), ask(['A', 'B', 'C'], [['A', 1, 'A']]), ask(['A', 'B', 'C'], [['x', 1, 'B'], ['A', 3, 'A']]), ask(['A', 'B', 'C'], [['A', 1], ['B', 3], ['C', 90]]), ask(['A', 'B'], []), ask(['A'], [['A', 1]])];
+      s.S.templates = T; s.S.workouts = W; return got.join();
+    }) === 'B,A,B,C,B,A,', 'wrong order');
     await go(page, '/einstellungen'); await choose('import', file); if (await page.locator('.sheet [data-id=go]').count()) await page.click('.sheet [data-id=go]'); await settle(page, 400); ok('a second import adds nothing', (await store(page, (s) => s.S.workouts.length)) === 16); await closeTop(page);
     await go(page, '/einstellungen'); const get = async (a) => { const d = page.waitForEvent('download'); await page.click(`[data-a=${a}]`); const x = await d; return [x.suggestedFilename(), await x.path()]; };
     const [bn, bp] = await get('backup'), dump = JSON.parse(readFileSync(bp, 'utf8')); ok('backup file', /kraftlog.*\.json$/i.test(bn) && dump.workouts.length === 16, bn); const copy = join(tmpdir(), 'kraftlog-test.json'); writeFileSync(copy, JSON.stringify(dump));

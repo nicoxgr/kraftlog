@@ -7,7 +7,7 @@
   --ss1: #2f6fdb; --ss2: #0f8f86; --ss3: #b45309; --ss4: #a21caf; --ss5: #4d7c0f; --ss6: #be185d;
   --shadow: 0 1px 2px rgb(30 25 20 / .05), 0 4px 14px rgb(30 25 20 / .05);
   --radius: 18px; --r2: 12px; --gap: 14px; --side: 16px; --tab-h: 58px;
-  --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-t: env(safe-area-inset-top, 0px); --safe-b: max(0px, env(safe-area-inset-bottom, 0px) - 14px); /* clears the home indicator, the full inset looks too high */
   --ease: cubic-bezier(.22, .8, .3, 1); --round: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
   color-scheme: light;
 }
@@ -23,6 +23,9 @@
   --green: #3ecf7c; --green-soft: #173526; --amber: #ffc04d; --amber-soft: #3a2c0f; --violet: #b89cff; --violet-soft: #2a2140; --crimson: #ff7a93; --crimson-soft: #3d1620;
   --ss1: #6fa3ff; --ss2: #3fd0c4; --ss3: #f5a04a; --ss4: #e07bea; --ss5: #a3d14f; --ss6: #ff7fb0; --shadow: none; color-scheme: dark;
 }
+
+/* Icons added to the home screen before 1.0.1 draw behind the status bar, and iOS blurs the page about 40px below it. New ones have no inset there. */
+@media (display-mode: standalone) { :root { --safe-t: calc(env(safe-area-inset-top, 0px) + min(26px, env(safe-area-inset-top, 0px))); } }
 
 /* ---------- Base ---------- */
 *, *::before, *::after { box-sizing: border-box; }

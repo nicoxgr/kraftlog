@@ -1,6 +1,6 @@
 // The running workout and the summary after it.
 
-import { S, exercise, saveActive, saveTemplate, templateById, workoutById, emit, on } from '../store.js';
+import { S, exercise, saveActive, saveTemplate, templateById, templateOf, workoutById, emit, on } from '../store.js';
 import { Editor, goalOf } from '../editor.js';
 import { progress, openSets, doneSets, toTemplate, differs, fieldsOf, fill } from '../session.js';
 import { elapsed, finish, discard, startRest, shiftRest, stopRest, restNow } from '../live.js';
@@ -85,7 +85,7 @@ export function doneView({ id }) {
   const w = workoutById(id);
   if (!w) return null;
   const nth = S.workouts.filter((x) => x.start <= w.start).length, recs = recordSets(w), t = w.tpl && templateById(w.tpl), sets = muscleSets(w.items, exercise);
-  const before = S.workouts.find((x) => x.start < w.start && (w.tpl ? x.tpl === w.tpl : x.name === w.name)), v = totals(w, exercise).volume, v0 = before && totals(before, exercise).volume;
+  const own = templateOf(w), before = S.workouts.find((x) => x.start < w.start && (own ? templateOf(x) === own : x.name === w.name)), v = totals(w, exercise).volume, v0 = before && totals(before, exercise).volume;
   const diff = v && v0 ? Math.round((v / v0 - 1) * 100) : null;
   const changed = t && differs(w, t);
   return {
