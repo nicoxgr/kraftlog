@@ -19,7 +19,7 @@ Alle Daten liegen auf dem Gerät (IndexedDB). Unter Einstellungen > Daten lassen
 - **Vorlagen:** Ordner, Zielbereiche, eigene Pausen, zehn fertige Pläne für 2 bis 6 Tage, Vorlagen aus dem bisherigen Verlauf
 - **Übungen:** über 330 Übungen, davon 38 für Reha und Mobilität, eigene Übungen mit übernommener Animation
 - **Auswertung:** Kalender, Sätze pro Muskel und Woche auf der Körperkarte, geschätztes 1RM, Volumen, Rekorde, Körpermaße
-- **Wissen:** 16 Artikel zu Volumen, Frequenz, Splits, Versagen, Übungsauswahl, Ernährung und Regeneration, jeder mit Quellen und Angabe, wie sicher die Aussage ist
+- **Wissen:** 35 Artikel in sieben Themen (Planung, Intensität, Muskelgruppen, Ernährung, Erholung, Gesundheit, Alltag), jeder mit Quellen und Angabe, wie sicher die Aussage ist. Pro Thema eine Liste mit Tipps auf einen Blick
 
 ## Cloud-Sync
 

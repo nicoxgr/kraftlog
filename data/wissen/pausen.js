@@ -12,7 +12,7 @@ export default {
     'Trainierte bauten mit 3 Minuten mehr Kraft und mehr Muskeldicke am vorderen Oberschenkel auf als mit 1 Minute [2].',
     'Bei gleichem Volumen verschwindet der Nachteil: 13,1 % Zuwachs mit 3 Minuten, 12,9 % mit 1 Minute plus Zusatzsätzen [3].',
     'Feste 2 Minuten machten Einheiten rund 29 % kürzer als frei gewählte Pausen, bei praktisch gleichem Ergebnis [4].',
-    'Für Maximalkraft lohnen längere Pausen bei Trainierten vermutlich mehr als für Muskelaufbau [8].',
+    'Ob lange Pausen mehr Maximalkraft bringen, ist offen. Die neueste Meta-Analyse und das Positionspapier von 2026 finden keinen klaren Vorteil [10][11].',
   ],
   sections: [
     {
@@ -69,10 +69,35 @@ export default {
           p: 'Schoenfeld et al. ließen 21 trainierte Männer 8 Wochen lang mit 1 oder 3 Minuten Pause trainieren. Die 3-Minuten-Gruppe steigerte Kniebeuge und Bankdrücken stärker und legte am vorderen Oberschenkel mehr zu. Am Trizeps gab es nur einen Trend (p = 0,06) [2].',
         },
         {
-          p: 'Ein Preprint von 2025 fasst 6 Studien mit trainierten Männern zusammen. Beim Muskelaufbau war der Unterschied zwischen kurzen Pausen und Pausen über 60 Sekunden trivial (Effektstärke 0,08). Bei der Kraft sehen die Autoren einen moderaten Vorteil für längere Pausen (0,74) [8]. Die Arbeit ist noch nicht begutachtet.',
+          p: 'Ein Preprint von 2025 fasst 6 Studien mit trainierten Männern zusammen. Beim Muskelaufbau war der Unterschied zwischen kurzen Pausen und Pausen über 60 Sekunden trivial (Effektstärke 0,08). Bei der Kraft sehen die Autoren einen moderaten Vorteil für längere Pausen (0,74) [8]. Die Arbeit ist noch nicht begutachtet, und neuere Auswertungen bestätigen den Vorteil nicht.',
         },
         {
           p: 'Musst du auf die Uhr schauen? Bei 40 Trainierten wuchsen die Beine mit frei gewählten Pausen praktisch genauso wie mit festen 2 Minuten. Die feste Vorgabe sparte aber Zeit: 56 statt 78,5 Minuten pro Einheit [4].',
+        },
+      ],
+    },
+    {
+      h: 'Neuer Stand zur Maximalkraft',
+      body: [
+        {
+          p: 'Eine Meta-Analyse von 2026 rechnet mit 10 Studien. Längere Pausen lagen beim Maximalgewicht nur leicht vorn, mit einer Effektstärke von 0,12 am Oberkörper und 0,23 am Unterkörper. Die Unsicherheit ist groß: Ein Nachteil passt ebenso zu den Daten wie ein deutlicher Vorteil [10].',
+        },
+        {
+          p: 'Das Positionspapier des American College of Sports Medicine kommt zum gleichen Schluss. Ob du unter oder über 1 Minute pausierst, änderte den Kraftzuwachs im Schnitt nicht. Für den Muskelaufbau reichten den Autoren die Daten nicht aus [11].',
+        },
+        {
+          p: 'In der einzelnen Einheit ist der Effekt dagegen klar. Lange Pausen halten Wiederholungen und Kraft oben:',
+        },
+        {
+          ul: [
+            '**Trizepsdrücken am Kabel:** 1 Minute kostete deutlich Wiederholungen. 5 statt 3 Minuten halfen nur beim leichten Gewicht [12].',
+            '**Trainierte Frauen:** Mit 3 Minuten war mehr Volumen möglich als mit 1 Minute [13].',
+            '**Maximale Anspannung:** Nach 2 Minuten Pause sank die Kraft über die Sätze um 17 %, nach 5 Minuten nur um 4 % [14].',
+            '**Schwere Sätze mit 85 %:** 8 Minuten brachten bei Bankdrücken und Kniebeuge mehr Volumen als 4 Minuten [15].',
+          ],
+        },
+        {
+          p: 'Mehr Leistung pro Einheit heißt also nicht automatisch mehr Zuwachs. Bei schweren Grundübungen bleiben 2 bis 4 Minuten trotzdem sinnvoll, weil du damit dein geplantes Volumen schaffst.',
         },
       ],
     },
@@ -129,8 +154,8 @@ export default {
   ],
   optimize: [
     'Rechne Pausen gegen Sätze auf. Wenn 1 Minute Pause dir Zeit für Zusatzsätze gibt, kann das Ergebnis gleich ausfallen [3]. Es wird aber anstrengender: Kurze Pausen erhöhen Anstrengung [6] und Unbehagen [7].',
-    'Nutze lange Pausen gezielt für Übungen, bei denen du Kraft aufbauen willst. Dort ist ihr Vorteil bei Trainierten am ehesten zu erwarten [2][8].',
-    'Paare Übungen für Gegenspieler, zum Beispiel Bankdrücken und Rudern. So erholt sich ein Muskel, während der andere arbeitet. Mehr dazu im Artikel zu Intensitätstechniken.',
+    'Nutze lange Pausen gezielt für schwere Grundübungen, bei denen dir sonst Wiederholungen fehlen. Einen sicheren Vorteil für die Maximalkraft darfst du davon nicht erwarten [10][11].',
+    'Paare Übungen für Gegenspieler, zum Beispiel Bankdrücken und Rudern. So erholt sich ein Muskel, während der andere arbeitet. Auch Bankdrücken und Kniebeuge im Wechsel geben jeder Übung lange Pausen, ohne dass die Einheit ausufert [15]. Mehr dazu im Artikel zu Intensitätstechniken.',
   ],
   sources: [
     {
@@ -228,6 +253,66 @@ export default {
       doi: '10.1111/cpf.12409',
       type: 'RCT',
       finding: 'Der akute Anstieg von Wachstumshormon nach kurzen Pausen hing nicht mit dem Muskelwachstum zusammen.',
+    },
+    {
+      n: 10,
+      authors: 'Men M, Wang D, Tian S, Xiong Z',
+      year: 2026,
+      title: 'Longer versus shorter interset rest for strength adaptation during resistance training: a systematic review and meta-analysis of randomized trials',
+      journal: 'Frontiers in Physiology',
+      doi: '10.3389/fphys.2026.2032957',
+      type: 'Meta-Analyse',
+      finding: '21 Studien, 10 davon in den Berechnungen: Ein Vorteil längerer Pausen für das Maximalgewicht ist nicht gesichert, Gleichwertigkeit aber auch nicht.',
+    },
+    {
+      n: 11,
+      authors: 'Currier BS, D\'Souza AC, Singh MAF, Lowisz CV, Rawson ES, Schoenfeld BJ, et al.',
+      year: 2026,
+      title: 'American College of Sports Medicine Position Stand. Resistance Training Prescription for Muscle Function, Hypertrophy, and Physical Performance in Healthy Adults: An Overview of Reviews',
+      journal: 'Medicine and Science in Sports and Exercise',
+      doi: '10.1249/MSS.0000000000003897',
+      type: 'Positionspapier',
+      finding: 'Auswertung von 137 Reviews: Pausen unter oder über 1 Minute veränderten den Kraftzuwachs nicht, für den Muskelaufbau fehlten Daten.',
+    },
+    {
+      n: 12,
+      authors: 'Senna GW, Rodrigues BM, Sandy D, Scudese E, Bianco A, Dantas EHM',
+      year: 2017,
+      title: 'Heavy vs Light Load Single-Joint Exercise Performance with Different Rest Intervals',
+      journal: 'Journal of Human Kinetics',
+      doi: '10.1515/hukin-2017-0077',
+      type: 'Akutstudie',
+      finding: '16 Trainierte schafften am Kabel mit 1 Minute deutlich weniger Wiederholungen als mit 3 Minuten.',
+    },
+    {
+      n: 13,
+      authors: 'Millender DJ, Mang ZA, Beam JR, Realzola RA, Kravitz L',
+      year: 2021,
+      title: 'The Effect of Rest Interval Length on Upper and Lower Body Exercises in Resistance-Trained Females',
+      journal: 'International Journal of Exercise Science',
+      doi: '10.70252/eado7587',
+      type: 'Akutstudie',
+      finding: '14 trainierte Frauen schafften mit 3 Minuten mehr Volumen als mit 1 Minute.',
+    },
+    {
+      n: 14,
+      authors: 'McMahon G, Best N, Coulter T, Erskine RM',
+      year: 2024,
+      title: 'Increased Neuromuscular Activity, Force Output, and Resistance Exercise Volume When Using 5-Minute Compared with 2-Minute Rest Intervals Between the Sets',
+      journal: 'Journal of Strength and Conditioning Research',
+      doi: '10.1519/JSC.0000000000004832',
+      type: 'Akutstudie',
+      finding: 'Bei 8 jungen Erwachsenen hielten 5 Minuten die Kraft über 4 Sätze besser als 2 Minuten.',
+    },
+    {
+      n: 15,
+      authors: 'Yamazaki Y, Shimamori K, Takizawa K, Yamaguchi T, Shibata K',
+      year: 2025,
+      title: 'Effects of Rest Interval Configuration Between Sets on Volume Load During Five Sets of Bench Press and Back Squat Exercise',
+      journal: 'Journal of Strength and Conditioning Research',
+      doi: '10.1519/JSC.0000000000005202',
+      type: 'Akutstudie',
+      finding: '13 Trainierte bewegten bei 5 schweren Sätzen mit 8 Minuten Pause mehr Volumen als mit 4 Minuten. Zwei Übungen im Wechsel sparten Zeit.',
     },
   ],
 };

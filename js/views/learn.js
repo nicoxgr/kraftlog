@@ -13,30 +13,51 @@ import { bodyMap } from '../ui/body.js';
 import { toast } from '../ui/sheet.js';
 import { head, link, setsOf, muscleBars, zoneLegend, heat, planLine, planTime } from '../ui/parts.js';
 
-const GROUPS = [['training', 'Training planen'], ['intensitaet', 'Intensität'], ['ernaehrung', 'Ernährung'], ['regeneration', 'Erholung und Ausdauer']];
+// id, heading, short label for the filter
+const GROUPS = [['training', 'Training planen', 'Planung'], ['intensitaet', 'Intensität', 'Intensität'], ['muskeln', 'Muskelgruppen', 'Muskeln'], ['ernaehrung', 'Ernährung', 'Ernährung'], ['regeneration', 'Erholung und Ausdauer', 'Erholung'], ['gesundheit', 'Gesundheit und Belastbarkeit', 'Gesundheit'], ['alltag', 'Alltag und Dranbleiben', 'Alltag']];
 const PROOF = { stark: ['green', 'Gut belegt'], mittel: ['amber', 'Mittlere Belege'], gemischt: ['violet', 'Gemischte Belege'], schwach: ['red', 'Schwache Belege'] };
 const proof = (a) => { const [c, l] = PROOF[a.evidence] || PROOF.mittel; return `<span class="badge ${c}">${l}</span>`; };
-const MORE = { frequenz: ['/plaene', 'plan', 'Passenden Plan finden'], prioritaeten: ['/plaene', 'plan', 'Passenden Plan finden'], volumen: ['/fortschritt', 'chart', 'Deine Sätze pro Muskel ansehen'], uebungsauswahl: ['/uebungen', 'list', 'Übungen ansehen'], protein: ['/koerper', 'scale', 'Körpergewicht eintragen'], 'aufbau-diaet': ['/koerper', 'scale', 'Körpergewicht verfolgen'] };
+const MORE = { frequenz: ['/plaene', 'plan', 'Passenden Plan finden'], prioritaeten: ['/plaene', 'plan', 'Passenden Plan finden'], volumen: ['/fortschritt', 'chart', 'Deine Sätze pro Muskel ansehen'], uebungsauswahl: ['/uebungen', 'list', 'Übungen ansehen'], protein: ['/koerper', 'scale', 'Körpergewicht eintragen'], 'aufbau-diaet': ['/koerper', 'scale', 'Körpergewicht verfolgen'], 'fortschritt-messen': ['/fortschritt', 'chart', 'Deinen Fortschritt ansehen'], 'wenig-zeit': ['/plaene', 'plan', 'Plan mit wenigen Tagen finden'] };
+const moreOf = (a) => MORE[a.id] || (a.group === 'muskeln' ? ['/uebungen', 'list', 'Übungen ansehen'] : null);
 
 const words = (a) => JSON.stringify([a.summary, a.takeaways, a.sections, a.practice, a.optimize]).split(/\s+/).length;
 const minutes = (a) => Math.max(2, Math.round(words(a) / 200));
 
+let topic = ''; // selected filter, kept while reading an article
+const feature = (a) => `<a class="card feature" href="#/wissen/${a.id}"><small>Hier anfangen</small><b>${esc(a.title)}</b><p>${esc(a.summary)}</p></a>`;
+const rows = (l) => `<div class="card pad0 art-list">${l.map((a) => `<a class="art-row" href="#/wissen/${a.id}"><b>${esc(a.title)}</b><p>${esc(plain(a.takeaways[0]))}</p>${proof(a)}</a>`).join('')}</div>`;
+/** About six tips per topic, spread evenly over its articles. */
+const tipRows = (l) => { const n = Math.max(1, Math.round(6 / l.length)); return `<div class="card pad0 art-list">${l.flatMap((a) => a.practice.slice(0, n).map((t) => `<a class="art-row tip-row" href="#/wissen/${a.id}"><p>${esc(plain(t))}</p><small>${esc(a.title)}</small></a>`)).join('')}</div>`; };
+const topicChips = () => [['', '', 'Alle'], ...GROUPS].map(([id, , label]) => `<button type="button" class="chip${topic === id ? ' on' : ''}" aria-pressed="${topic === id}" data-a="topic" data-v="${id}">${label}</button>`).join('');
+function topicList() {
+  const [first, ...rest] = ARTICLES, of = (id, l) => l.filter((a) => a.group === id);
+  if (!topic) return feature(first) + GROUPS.map(([id, label]) => head(label) + rows(of(id, rest))).join('');
+  const l = of(topic, ARTICLES);
+  return `${head('Tipps auf einen Blick')}${tipRows(l)}${head(GROUPS.find((g) => g[0] === topic)[1])}${rows(l)}`;
+}
+
 export function learnView() {
-  const [first, ...rest] = ARTICLES;
   return {
     title: 'Wissen',
     html: `<section class="card"><h3>Welcher Split passt zu dir?</h3><p class="muted" style="margin-bottom:12px">An wie vielen Tagen pro Woche trainierst du?</p><div class="grid-5">${[2, 3, 4, 5, 6].map((n) => `<button type="button" class="pick" data-a="days" data-v="${n}" aria-label="${n} Tage"><b class="big-n">${n}</b></button>`).join('')}</div></section>
-      <a class="card feature" href="#/wissen/${first.id}"><small>Hier anfangen</small><b>${esc(first.title)}</b><p>${esc(first.summary)}</p></a>
-      ${GROUPS.map(([id, label]) => { const l = rest.filter((a) => a.group === id); return l.length ? `${head(label)}<div class="card pad0 art-list">${l.map((a) => `<a class="art-row" href="#/wissen/${a.id}"><b>${esc(a.title)}</b><p>${esc(plain(a.takeaways[0]))}</p>${proof(a)}</a>`).join('')}</div>` : ''; }).join('')}
+      <div class="chips" role="group" aria-label="Thema">${topicChips()}</div>
+      <div class="stack" data-topic>${topicList()}</div>
       <p class="hint">Alle Artikel stützen sich auf Studien, vor allem auf Meta-Analysen. Sie ersetzen keine ärztliche Beratung.</p>`,
-    on: { days: (el) => { find.days = +el.dataset.v; go('/plaene'); } },
+    on: {
+      days: (el) => { find.days = +el.dataset.v; go('/plaene'); },
+      topic: (el) => {
+        topic = el.dataset.v; $('[data-topic]').innerHTML = topicList();
+        for (const c of $$('.chip', el.parentElement)) { const on = c === el; c.classList.toggle('on', on); c.setAttribute('aria-pressed', on); }
+        el.scrollIntoView({ block: 'nearest', inline: 'center' });
+      },
+    },
   };
 }
 
 /** Teaser without sources and effect sizes. */
 const plain = (t) => t.replace(/\s?\[[\d, ]+\]|\s\((Effektstärke )?0,\d+\)|\*\*/g, '');
-/** Text with **bold** and source numbers [1]. */
-const rich = (t, n) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\s?\[(\d+(?:\s*,\s*\d+)*)\]/g, (m, l) => l.split(',').map((x) => +x).filter((x) => x <= n).map((x) => `<sup><button type="button" data-a="src" data-n="${x}" aria-label="Quelle ${x}">${x}</button></sup>`).join(''));
+/** Text with **bold** and source numbers [1], which stay on one line with the word before and the full stop. */
+const rich = (t, n) => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/([\p{L}\d]{0,20})((?:\s?\[\d+(?:\s*,\s*\d+)*\])+)([.,:;]?)/gu, (m, w, l, p) => `<span class="cite">${w}${l.match(/\d+/g).filter((x) => x <= n).map((x) => `<sup><button type="button" data-a="src" data-n="${x}" aria-label="Quelle ${x}">${x}</button></sup>`).join('')}${p}</span>`);
 
 export function articleView({ id }) {
   const i = ARTICLES.findIndex((a) => a.id === id), a = ARTICLES[i], n = a?.sources.length, next = ARTICLES[i + 1], T = (t) => rich(t, n);
@@ -51,8 +72,8 @@ export function articleView({ id }) {
       ${a.sections.map((s) => `<h3>${esc(s.h)}</h3>${s.body.map(block).join('')}`).join('')}
       ${card('So setzt du es um', a.practice)}${card('Feinschliff für Fortgeschrittene', a.optimize)}
       <p class="hint">Wie sicher ist das? ${T(a.evidenceNote)}</p>
-      <details class="fold card" data-sources><summary><span class="grow">Quellen</span><small>${n}</small></summary>${a.sources.map((s) => `<div class="src" data-src="${s.n}"><b>${s.n}</b><div><strong>${esc(s.title)}</strong><p>${esc(s.authors)} (${s.year}). ${esc(s.journal)}. ${esc(s.type)}.</p><p>${esc(s.finding)}</p>${s.doi ? `<a href="https://doi.org/${esc(s.doi)}" target="_blank" rel="noopener">doi.org/${esc(s.doi)}</a>` : ''}</div></div>`).join('')}</details></article>
-      <div class="list">${MORE[id] ? link(...MORE[id]) : ''}${next ? link(`/wissen/${next.id}`, 'book', next.title, 'Als Nächstes lesen') : ''}</div>`,
+      <details class="fold card" data-sources><summary><span class="grow">Quellen</span><small>${n}</small></summary>${a.sources.map((s) => `<div class="src" data-src="${s.n}"><b>${s.n}</b><div><strong>${esc(s.title)}</strong><p>${esc(s.authors)} (${s.year}). ${esc(s.journal)}. ${esc(s.type)}.</p><p>${esc(s.finding)}</p>${s.doi ? `<a href="https://doi.org/${esc(s.doi)}" target="_blank" rel="noopener">doi.org/${esc(s.doi)}</a>` : s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url.replace(/^https:\/\/|\/$/g, ''))}</a>` : ''}</div></div>`).join('')}</details></article>
+      <div class="list">${moreOf(a) ? link(...moreOf(a)) : ''}${next ? link(`/wissen/${next.id}`, 'book', next.title, 'Als Nächstes lesen') : ''}</div>`,
     on: {
       src: (el, e) => { const d = $('[data-sources]'); d.open = true; const s = $(`[data-src="${el.dataset.n}"]`, d); s.scrollIntoView({ block: 'center' }); for (const x of $$('.src.hit', d)) x.classList.remove('hit'); s.classList.add('hit'); },
     },

@@ -265,7 +265,16 @@ const SECTIONS = {
   },
 
   async knowledge({ page }) {
-    await go(page, '/wissen'); await audit(page, 'index'); const src = ARTICLES.find((a) => /^/.test(a.id)); await go(page, `/wissen/${src.id}`); const b = page.locator('sup button[data-a=src]').first();
+    await go(page, '/wissen'); await audit(page, 'index');
+    const seen = new Set(); for (const g of new Set(ARTICLES.map((a) => a.group))) {
+      await page.click(`[data-a=topic][data-v=${g}]`); await settle(page); await audit(page, `topic ${g}`);
+      const l = await page.locator('[data-topic] .art-row:not(.tip-row)').evaluateAll((x) => x.map((e) => e.getAttribute('href').split('/').pop())), tips = await page.locator('[data-topic] .tip-row').count();
+      ok(`topic ${g} lists its articles`, l.length === ARTICLES.filter((a) => a.group === g).length && tips >= 4, `${l.length} articles, ${tips} tips`); l.forEach((x) => seen.add(x));
+    }
+    ok('every article has a topic', seen.size === ARTICLES.length, seen.size);
+    await page.locator('[data-topic] .tip-row').first().click(); await settle(page, 300); await page.goBack(); await settle(page, 300); ok('topic is kept after reading', await page.locator('[data-a=topic][data-v=alltag].on[aria-pressed=true]').count());
+    await page.click('[data-a=topic][data-v=""]'); await settle(page); ok('all topics are back', await page.locator('[data-topic] .art-row').count() === ARTICLES.length - 1);
+    const src = ARTICLES.find((a) => /^/.test(a.id)); await go(page, `/wissen/${src.id}`); const b = page.locator('sup button[data-a=src]').first();
     if (await b.count()) { await b.click(); await settle(page, 400); ok('source is shown', await page.locator('details[data-sources][open] .src.hit').count()); } else ok('article has sources', false);
   },
 
