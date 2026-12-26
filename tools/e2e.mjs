@@ -294,6 +294,30 @@ const SECTIONS = {
     for (const a of ['goal', 'autoRest', 'warm', 'sound', 'awake', 'hints', 'effort', 'plate']) { await go(page, '/einstellungen'); const el = page.locator(`[data-a=${a}]`).last(); if (!(await el.count())) { ok(`setting ${a}`, false); continue; } await el.click(); await settle(page); if (await page.locator('dialog[open]').count()) { await audit(page, `setting ${a}`); await closeTop(page); } }
   },
 
+  // ---- tips from the repository ----
+  async tips({ page }) {
+    const gh = await github(page), sync = () => page.evaluate(() => import('./js/sync.js').then(async (m) => { await m.sync(); return m.cloud(); })), again = async () => { await page.reload(); await up(page); await page.waitForTimeout(500); await settle(page); };
+    const text = () => page.locator('#app .page').innerText(), count = (ex) => store(page, (st, id) => [st.S.workouts.filter((w) => w.items.some((it) => it.ex === id)).length, st.S.templates.filter((t) => t.items.some((it) => it.ex === id)).length, st.historyOf(id).length].join(), ex), post = (id, title, changes) => ({ id, date: id.slice(0, 10), title, text: 'Erster Absatz <b>x</b>.\n\nZweiter Absatz.', changes });
+    const posts = [post('2026-01-05-hantel', 'Bankdrücken mit Kurzhanteln', [{ op: 'replace', from: 'bankdruecken-lh', to: 'bankdruecken-kh' }]), post('2026-01-04-plan', 'Mehr Arbeit für die Beine', [{ op: 'sets', template: 'Unterkörper A', ex: 'beinstrecker', n: 4 }, { op: 'add', template: 'Unterkörper A', ex: 'beinpresse', after: 'kniebeuge-lh', n: 3, range: [10, 15] }, { op: 'create', name: 'Arme', items: [{ ex: 'schraegbank-curl', n: 3 }] }, { op: 'remove', template: 'Gelöscht', ex: 'plank' }]), post('2026-01-03-lesen', 'Gut geschlafen?'), post('2026-01-02-neu', 'Aus der Zukunft', [{ op: 'fliegen' }])], put = (l) => { gh.tips = JSON.stringify({ app: 'kraftlog-coach', format: 1, posts: l }); };
+    await seed(page); await go(page, '/tipps'); ok('empty page explains itself', /Cloud-Sync/.test(await text())); await audit(page, 'without sync'); await go(page, '/'); ok('nothing on the start page', !(await page.locator('a[href="#/tipps"]').count()));
+    put(posts); await page.evaluate((k) => localStorage.setItem('kraftlog-sync', JSON.stringify({ repo: 'ich/daten', token: k })), KEY); await sync(); await settle(page, 300);
+    ok('tips arrive by themselves', /4 neue Tipps/.test(await text()) && await page.locator('a[href="#/tipps"]').count() === 2, await text()); await audit(page, 'start'); ok('nothing is changed on its own', await count('bankdruecken-lh') === '8,1,8'); const calls = gh.calls; await sync(); ok('looks once a minute', gh.calls === calls);
+    await page.click('a[href="#/tipps"]'); await settle(page, 300); await audit(page, 'open'); const size = page.viewportSize(); await page.emulateMedia({ colorScheme: 'dark' }); await page.setViewportSize({ width: 320, height: 568 }); await page.waitForTimeout(300); await audit(page, 'open small and dark'); ok('buttons stay inside the card', await page.evaluate(() => [...document.querySelectorAll('.post')].every((c) => [...c.querySelectorAll('*')].every((e) => e.getBoundingClientRect().right <= c.getBoundingClientRect().right - 8)))); await page.emulateMedia({ colorScheme: null }); await page.setViewportSize(size); await settle(page); ok('text is not markup', /<b>x<\/b>/.test(await text())); ok('changes are described', /Statt Bankdrücken \(Langhantel\), ändert 8 Trainings, 1 Vorlage/.test(await text()) && /bisher 2/.test(await text()) && /Vorlage gibt es nicht mehr/.test(await text()), await text()); ok('unknown change asks for an update', /versteht deine Version/.test(await text()));
+
+    // a running workout takes part, its sets stay
+    await store(page, (st) => st.setActive({ id: 'w-jetzt', name: 'Läuft', start: Date.now(), items: [{ k: 'k1', ex: 'bankdruecken-lh', sets: [{ t: 'n', w: 80, r: 8, done: 1 }] }] }));
+    await page.click('.post [data-a=take]'); await settle(page, 400); ok('taken over', await count('bankdruecken-kh') === '8,1,8' && await count('bankdruecken-lh') === '0,0,0' && /Übernommen/.test(await toast(page)), await count('bankdruecken-kh')); ok('running workout too', await store(page, (st) => st.S.active.items[0].ex === 'bankdruecken-kh' && JSON.parse(localStorage.getItem('kraftlog-active')).items[0].ex === 'bankdruecken-kh'));
+    await page.click('#msg button'); await settle(page, 400); ok('undo brings it back', await count('bankdruecken-lh') === '8,1,8' && await count('bankdruecken-kh') === '0,0,0' && await store(page, (st) => st.S.active.items[0].ex === 'bankdruecken-lh' && !Object.keys(st.S.settings.coach).length)); await store(page, (st) => st.setActive(null)); await page.click('.post [data-a=take]'); await settle(page, 400);
+    await store(page, (st) => st.keepDraft({ key: '/vorlage/t2', doc: st.S.templates.find((t) => t.id === 't2') })); await page.click('.post:has-text("Beine") [data-a=take]'); await settle(page); ok('an unsaved draft comes first', /nicht gesicherte/.test(await toast(page))); await store(page, (st) => st.keepDraft(null));
+    await page.click('.post:has-text("Beine") [data-a=take]'); await settle(page, 400); ok('template is changed', await store(page, (st) => st.S.templates.find((t) => t.id === 't2').items.map((it) => `${it.ex} ${it.sets.length} ${it.sets[0].lo}`).join() === 'kniebeuge-lh 3 5,beinpresse 3 10,beinstrecker 4 10' && st.S.templates.some((t) => t.name === 'Arme')));
+    await page.click('.post:has-text("geschlafen") [data-a=read]'); await settle(page, 300); await page.click('.post:has-text("Zukunft") [data-a=read]'); await settle(page, 300); ok('all done', !(await page.locator('article.post').count())); await page.locator('.post summary').first().click(); await settle(page, 200); await audit(page, 'archive');
+    await again(); ok('answers survive', await count('bankdruecken-kh') === '8,1,8' && !(await page.locator('article.post').count())); await sync(); ok('answers reach the repository', JSON.stringify(gh.json().settings.coach) === '{"2026-01-05-hantel":1,"2026-01-04-plan":1,"2026-01-03-lesen":2,"2026-01-02-neu":2}', JSON.stringify(gh.json().settings.coach));
+
+    put([post('2026-01-06', 'Noch einer', [{ op: 'note', ex: 'beinstrecker', text: 'Lehne 3' }]), ...posts]); await go(page, '/'); await again(); ok('single tip shows its title', /Noch einer/.test(await text())); await go(page, '/tipps'); await page.click('.post [data-a=no]'); await settle(page, 300); ok('declined', await store(page, (st) => st.S.settings.coach['2026-01-06'] === 0 && !st.pref('beinstrecker').note));
+    await page.locator('.post summary').first().click(); await settle(page, 200); await page.locator('.post[open] [data-a=take]').click(); await settle(page, 300); ok('taken over after all', await store(page, (st) => st.pref('beinstrecker').note === 'Lehne 3'));
+    gh.offline = true; await again(); ok('readable offline', await page.locator('.post').count() === 5); gh.offline = false; gh.tips = '{"kaputt'; await again(); const c = await sync(); ok('a broken file does no harm', !c.error && !c.conflict && !(await page.locator('.post').count()), JSON.stringify(c)); await page.evaluate(() => import('./js/sync.js').then((m) => m.disconnect())); ok('disconnect forgets the tips', await page.evaluate(() => !localStorage.getItem('kraftlog-coach')));
+  },
+
   async cloud({ page }) {
     const gh = await github(page), sync = () => page.evaluate(() => import('./js/sync.js').then(async (m) => { await m.sync(); return m.cloud(); })), text = () => page.locator('[data-a=cloud] small').innerText();
     const fill = async (repo, key) => { await page.fill('.sheet [name=repo]', repo); await page.fill('.sheet [name=key]', key); await page.click('.sheet .btn.primary'); await settle(page, 500); }, open = async () => { await go(page, '/'); await go(page, '/einstellungen'); await page.click('[data-a=cloud]'); await settle(page); };
@@ -331,9 +355,9 @@ const SECTIONS = {
   },
 };
 
-/** The three GitHub endpoints the sync uses, backed by one file in memory. */
+/** The GitHub endpoints the sync uses, backed by two files in memory. */
 async function github(page) {
-  const gh = { private: true, file: null, puts: [], calls: 0, status: 0, lose: false, offline: false, hold: 0 }, sha = (b) => createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');
+  const gh = { private: true, file: null, tips: null, puts: [], calls: 0, status: 0, lose: false, offline: false, hold: 0 }, sha = (b) => createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');
   gh.sha = () => gh.file && sha(gh.file); gh.json = () => JSON.parse(gh.file);
   await page.route('https://api.github.com/**', async (route) => {
     const q = route.request(), path = new URL(q.url()).pathname, headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization, Content-Type, X-GitHub-Api-Version', 'access-control-allow-methods': 'GET, PUT' }, send = (status, body) => route.fulfill({ status, headers, contentType: 'application/json', body: typeof body === 'string' ? body : JSON.stringify(body) });
@@ -342,7 +366,8 @@ async function github(page) {
     if (gh.status) return send(gh.status, { message: 'no' });
     if (q.headers().authorization !== `Bearer ${KEY}`) return send(401, { message: 'Bad credentials' });
     if (path === '/repos/ich/daten') return send(200, { private: gh.private });
-    if (path === '/repos/ich/daten/contents/') return gh.file ? send(200, [{ name: 'README.md', sha: 'x' }, { name: 'kraftlog.json', sha: gh.sha() }]) : send(404, { message: 'This repository is empty.' });
+    if (path === '/repos/ich/daten/contents/') return gh.file ? send(200, [{ name: 'README.md', sha: 'x' }, { name: 'kraftlog.json', sha: gh.sha() }, ...(gh.tips ? [{ name: 'coach.json', sha: sha(Buffer.from(gh.tips)) }] : [])]) : send(404, { message: 'This repository is empty.' });
+    if (path === '/repos/ich/daten/contents/coach.json' && gh.tips && q.method() === 'GET') return send(200, gh.tips);
     if (path !== '/repos/ich/daten/contents/kraftlog.json') return send(404, { message: 'Not Found' });
     if (q.method() === 'GET') return gh.file ? send(200, gh.file.toString()) : send(404, {});
     const b = JSON.parse(q.postData()); if ((b.sha || null) !== gh.sha()) return send(b.sha ? 409 : 422, { message: 'does not match' });

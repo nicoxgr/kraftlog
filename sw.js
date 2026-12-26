@@ -1,7 +1,7 @@
 // Service worker: precache the whole app so it runs offline in the gym.
 // Name and list are written by tools/build.mjs. Bump js/version.js with every release.
 
-const CACHE = 'kraftlog-1.1.0';
+const CACHE = 'kraftlog-1.2.0';
 const ASSETS = [
   './',
   'index.html',
@@ -30,6 +30,7 @@ const ASSETS = [
   'js/app.js',
   'js/backup.js',
   'js/calc.js',
+  'js/coach.js',
   'js/csv.js',
   'js/db.js',
   'js/editor.js',
@@ -56,6 +57,7 @@ const ASSETS = [
   'js/ui/tools.js',
   'js/version.js',
   'js/views/cloud.js',
+  'js/views/coach.js',
   'js/views/edit.js',
   'js/views/learn.js',
   'js/views/library.js',

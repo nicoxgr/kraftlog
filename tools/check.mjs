@@ -199,5 +199,41 @@ section('Backup');
   });
 }
 
+section('Tips');
+{
+  const { readPosts, plan } = await import('../js/coach.js');
+  const file = (changes, more = {}) => ({ app: 'kraftlog-coach', format: 1, posts: [{ id: '2026-01-02-a', date: '2026-01-02', title: 'T', text: 'x', changes }], ...more });
+  const s = (t = 'n') => ({ t, lo: 8, hi: 12 }), done = { t: 'n', w: 50, r: 10, done: 1 };
+  const state = () => ({ workouts: [{ id: 'w-1', name: 'A', start: 1, end: 2, items: [{ ex: 'bankdruecken-lh', sets: [done] }] }, { id: 'w-2', name: 'B', start: 3, end: 4, items: [{ ex: 'plank', sets: [] }] }], folders: [{ id: 'f-1', name: 'Plan', order: 1 }], prefs: new Map([['bankdruecken-lh', { id: 'bankdruecken-lh', note: 'Sitz 4', rest: 90 }], ['bankdruecken-kh', { id: 'bankdruecken-kh', rest: 60 }]]), active: { items: [{ k: 'k1', ex: 'bankdruecken-lh', sets: [] }] },
+    templates: [{ id: 't-1', name: 'Tag A', order: 1, items: [{ ex: 'bankdruecken-lh', ss: 1, sets: [s('w'), s(), s(), s('d')] }, { ex: 'plank', ss: 1, sets: [{ t: 'n', s: 40 }] }, { ex: 'beinpresse', sets: [s()] }] }] });
+  const env = { exercise: (id) => BY_ID[id] || null, goalOf: (id) => DEFAULTS[id].slice(0, 2), uid: (p) => `${p}neu` }, run = (st, ...c) => { const before = JSON.stringify([st, [...st.prefs]]), p = readPosts(file(c))[0]; assert.ok(!p.broken, 'format'); const r = plan(p.changes, st, env); assert.equal(JSON.stringify([st, [...st.prefs]]), before, 'state is not touched'); return { ...r, get: (k, id) => r.ops.find((o) => o[0] === k && o[1] === id)?.[2] }; };
+  test('file format', () => {
+    assert.throws(() => readPosts({}), /Tipps/); assert.throws(() => readPosts(null), /Tipps/);
+    const l = readPosts({ ...file([]), posts: [...file([]).posts, { id: '2026-02-01', date: '2026-02-01', title: 'neu', text: 'x' }, { id: '__proto__', date: '2026-02-01', title: 'x', text: 'x' }, { id: '2026-02-01', date: '2026-02-02', title: 'doppelt', text: 'x' }, { id: '3', date: 'morgen', title: 'x', text: 'x' }, null] });
+    assert.deepEqual(l.map((p) => p.title), ['neu', 'T']);
+    for (const c of [{ op: 'wipe' }, { op: 'constructor' }, { op: 'sets', template: 'Tag A', ex: 'plank' }, { op: 'sets', template: 'Tag A', ex: 'plank', n: 99 }, { op: 'sets', template: 'Tag A', ex: 'plank', n: 3, reps: 8 }, { op: 'add', template: 'Tag A', ex: '"><img>', n: 3 }, null]) assert.ok(readPosts(file([c]))[0].broken, JSON.stringify(c));
+    assert.ok(readPosts(file([], { format: 2 }))[0].broken);
+  });
+  test('replace everywhere', () => {
+    const r = run(state(), { op: 'replace', from: 'bankdruecken-lh', to: 'bankdruecken-kh' });
+    assert.deepEqual(r.get('workouts', 'w-1').items[0], { ex: 'bankdruecken-kh', sets: [done] }); assert.equal(r.get('workouts', 'w-2'), undefined); assert.equal(r.get('templates', 't-1').items[0].ex, 'bankdruecken-kh');
+    assert.deepEqual(r.get('prefs', 'bankdruecken-kh'), { id: 'bankdruecken-kh', note: 'Sitz 4', rest: 60 }); assert.equal(r.get('prefs', 'bankdruecken-lh'), null); assert.deepEqual(r.items, { k1: 'bankdruecken-kh' }); assert.match(r.rows[0].state, /1 Training, 1 Vorlage, das laufende/);
+  });
+  test('replace in one template', () => { const r = run(state(), { op: 'replace', from: 'bankdruecken-lh', to: 'bankdruecken-kh', template: 'tag a' }); assert.deepEqual(r.ops.map((o) => o[1]), ['t-1']); assert.deepEqual(r.items, {}); });
+  test('sets', () => {
+    const types = (r) => r.get('templates', 't-1').items[0].sets.map((x) => x.t).join(' ');
+    let r = run(state(), { op: 'sets', template: 'Tag A', ex: 'bankdruecken-lh', n: 4, range: [6, 10] }); assert.equal(types(r), 'w n n n n d'); assert.deepEqual(r.get('templates', 't-1').items[0].sets.map((x) => x.lo), [8, 6, 6, 6, 6, 8]); assert.equal(r.rows[0].state, 'bisher 2');
+    r = run(state(), { op: 'sets', template: 't-1', ex: 'bankdruecken-lh', n: 1 }); assert.equal(types(r), 'w n d'); r = run(state(), { op: 'sets', template: 't-1', ex: 'bankdruecken-lh', n: 2 }); assert.equal(r.rows[0].skip, 'Schon so'); assert.equal(r.ops.length, 0);
+    r = run(state(), { op: 'sets', template: 'Tag A', ex: 'plank', n: 2, range: [30, 45] }); assert.deepEqual(r.get('templates', 't-1').items[1].sets, [{ t: 'n', s: 45 }, { t: 'n', s: 45 }]);
+  });
+  test('add, remove, create, note', () => {
+    const r = run(state(), { op: 'add', template: 'Tag A', ex: 'beinstrecker', after: 'bankdruecken-lh', n: 3, rest: 90 }, { op: 'remove', template: 'Tag A', ex: 'plank' }, { op: 'create', name: 'Neu', folder: 'plan', items: [{ ex: 'beinpresse', n: 2, range: [5, 8] }] }, { op: 'note', ex: 'beinpresse', text: 'Sitz 3' }), t = r.get('templates', 't-1');
+    assert.deepEqual(t.items.map((x) => x.ex), ['bankdruecken-lh', 'beinstrecker', 'beinpresse'], 'a superset is not split'); assert.equal(t.items[0].ss, undefined); assert.deepEqual([t.items[1].rest, t.items[1].sets.length, t.items[1].sets[0].lo], [90, 3, DEFAULTS.beinstrecker[0]]);
+    const neu = r.get('templates', 't-neu'); assert.deepEqual([neu.folder, neu.order, neu.items[0].sets], ['f-1', 2, [{ t: 'n', lo: 5, hi: 8 }, { t: 'n', lo: 5, hi: 8 }]]); assert.equal(r.get('prefs', 'beinpresse').note, 'Sitz 3'); assert.ok(r.rows.every((x) => !x.skip));
+    const def = { coach: {} }; B.checkBackup({ app: 'kraftlog', format: 1, workouts: [], templates: r.ops.filter((o) => o[0] === 'templates').map((o) => o[2]), prefs: r.ops.filter((o) => o[0] === 'prefs').map((o) => o[2]) }, def); assert.deepEqual(B.checkBackup({ app: 'kraftlog', format: 1, workouts: [], settings: { coach: { '2026-01-02-a': 1 } } }, def).settings.coach, { '2026-01-02-a': 1 });
+  });
+  test('what no longer fits is skipped', () => { const r = run(state(), { op: 'sets', template: 'Weg', ex: 'plank', n: 2 }, { op: 'add', template: 'Tag A', ex: 'plank', n: 2 }, { op: 'add', template: 'Tag A', ex: 'gibt-es-nicht', n: 2 }, { op: 'replace', from: 'bankdruecken-lh', to: 'plank' }, { op: 'create', name: 'tag a', items: [{ ex: 'plank', n: 1 }] }, { op: 'remove', template: 'Tag A', ex: 'kniebeuge-lh' }, { op: 'note', ex: 'plank', text: '' }); assert.ok(r.rows.every((x) => x.skip), JSON.stringify(r.rows)); assert.equal(r.ops.length, 0); });
+}
+
 console.log(`${n} checks, ${bad ? `${bad} failed` : 'all fine'}${open ? `, ${open} still open` : ''}`);
 process.exit(bad ? 1 : 0);

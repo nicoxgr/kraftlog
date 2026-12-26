@@ -1,9 +1,11 @@
 // Cloud copy in a private GitHub repository. One way: the phone writes, the cloud never changes the log by itself.
+// A second file in there, coach.json, may hold tips. They are only shown, see views/coach.js.
 // Address, key and state are kept in localStorage of this device and are not part of any backup.
 
 import { S, on, emit, backup, readBackup, restore } from './store.js';
+import { readPosts } from './coach.js';
 
-const KEY = 'kraftlog-sync', FILE = 'kraftlog.json', API = 'https://api.github.com/repos/';
+const KEY = 'kraftlog-sync', BOX = 'kraftlog-coach', FILE = 'kraftlog.json', TIPS = 'coach.json', API = 'https://api.github.com/repos/';
 const ERRORS = {
   offline: 'Keine Verbindung zu GitHub, wird nachgeholt', busy: 'GitHub antwortet gerade nicht, wird nachgeholt', key: 'Der Schlüssel ist ungültig oder abgelaufen',
   repo: 'Mit diesem Schlüssel ist das Repo nicht erreichbar', write: 'Der Schlüssel darf nicht in das Repo schreiben', public: 'Das Repo ist öffentlich, deshalb wird nichts hochgeladen',
@@ -19,7 +21,7 @@ const patch = (p) => { const st = read(); return st && store({ ...st, ...p }); }
 let running = 0;
 /** What the pages may show, without the key. */
 export function cloud() { const st = read(); if (!st) return null; const { token, ...rest } = st; return { ...rest, running: running > 0 }; }
-export const disconnect = () => { clearTimeout(timer); timer = 0; localStorage.removeItem(KEY); emit('cloud'); };
+export const disconnect = () => { clearTimeout(timer); timer = 0; localStorage.removeItem(KEY); localStorage.removeItem(BOX); looked = 0; emit('cloud'); };
 export function statusText(c = cloud()) {
   if (!c) return 'Sichert automatisch in dein privates GitHub-Repo';
   if (c.conflict) return CONFLICT[c.conflict];
@@ -60,16 +62,34 @@ async function call(st, path, { headers, ...opt } = {}) {
 }
 async function checkRepo(st) { if (!(await (await call(st, '')).json()).private) throw new SyncError('public'); }
 /** Id of the file in the repository, null when there is none. */
-async function remoteSha(st) {
+async function remoteSha(st, file = FILE) {
   let r; try { r = await call(st, '/contents/'); } catch (e) { if (e.kind === 'repo') return null; throw e; } // 404 is an empty repository here, checkRepo has passed
   const list = await r.json(); if (!Array.isArray(list)) throw new SyncError('busy');
-  return list.find((f) => f.name === FILE)?.sha || null;
+  return list.find((f) => f.name === file)?.sha || null;
 }
 async function download(st) {
   const text = await (await call(st, `/contents/${FILE}`, { headers: { Accept: 'application/vnd.github.raw+json' } })).text();
   let data; try { data = JSON.parse(text); } catch { throw new Error('Die Datei in der Cloud ist beschädigt.'); }
   readBackup(data);
   return { data, sha: await blobSha(text) };
+}
+
+// ---------- Tips ----------
+let looked = 0;
+const box = () => { try { return JSON.parse(localStorage.getItem(BOX)); } catch { return null; } };
+/** Last known posts, also offline. */
+export const posts = () => { const data = box()?.data; try { return data ? readPosts(data) : []; } catch { return []; } };
+/** Gets the tips when they have changed, at most once a minute. */
+async function look() {
+  const st = read(); if (!st || Date.now() - looked < 60000 || document.visibilityState === 'hidden') return;
+  looked = Date.now();
+  try {
+    const sha = await remoteSha(st, TIPS); if (sha === (box()?.sha || null)) return;
+    let data = null;
+    if (sha) { const text = await (await call(st, `/contents/${TIPS}`, { headers: { Accept: 'application/vnd.github.raw+json' } })).text(); try { data = JSON.parse(text); readPosts(data); } catch (e) { console.warn(e); data = null; } }
+    if (!read()) return; // disconnected in the meantime
+    localStorage.setItem(BOX, JSON.stringify({ sha, data })); emit('posts');
+  } catch (e) { if (SOFT.includes(e.kind)) looked = 0; else throw e; }
 }
 
 // ---------- One job at a time ----------
@@ -101,11 +121,11 @@ async function upload(force) {
   throw new SyncError('busy');
 }
 const fail = (e) => { if (!e.kind) console.error(e); const st = read(); if (st) store({ ...st, error: e.kind || 'busy', since: (st.error && st.since) || Date.now() }); };
-/** Uploads when something has changed. Never throws, the state tells how it went. */
+/** Uploads when something has changed and looks for tips. Never throws, the state tells how it went. */
 export function sync() {
   clearTimeout(timer); timer = 0;
   if (!read() || !S.ready) return Promise.resolve();
-  return (queued ||= lock(() => { queued = null; return upload(); }).catch(fail));
+  return (queued ||= lock(async () => { queued = null; await upload(); await look(); }).catch(fail));
 }
 const soon = (ms) => { if (!read()) return; clearTimeout(timer); timer = setTimeout(sync, ms); };
 
@@ -114,6 +134,7 @@ const soon = (ms) => { if (!read()) return; clearTimeout(timer); timer = setTime
 export const cleanRepo = (x) => /^(?:https?:\/\/)?(?:www\.)?(?:github\.com\/)?([\w-]+\/[\w.-]+?)(?:\.git)?\/?$/.exec(x.trim())?.[1] || '';
 /** Checks address and key, then links them. Existing data in the cloud leaves a conflict for the user to decide. */
 export const connect = (repo, token) => lock(async () => {
+  looked = 0;
   const old = read(), st = { repo, token };
   await checkRepo(st); checked = repo;
   const sha = await remoteSha(st), same = old?.repo === repo && !old.conflict && sha && [old.sha, ...(old.pending || [])].includes(sha);

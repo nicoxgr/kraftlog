@@ -12,6 +12,7 @@ import { bodyMap } from '../ui/body.js';
 import { $, segments, setSegment } from '../ui/dom.js';
 import { openSheet, menu, confirm, ask, promptText, toast } from '../ui/sheet.js';
 import { sortable } from '../ui/gestures.js';
+import { tipsNews, tipsLink } from './coach.js';
 import { begin, planLine, planTime, setsOf, muscleBars, zoneLegend, heat, head, link } from '../ui/parts.js';
 
 const restOf = (it) => it.rest ?? pref(it.ex).rest ?? defaultsOf(it.ex)[2];
@@ -46,13 +47,14 @@ export function trainView() {
   return {
     title: 'Training',
     html: `${fresh ? '' : week()}<div class="starts">${start}</div>${fresh ? first() : ''}
+      ${tipsNews()}
       ${sick ? `<a class="note-row" href="#/einstellungen">${ic('cloud')}<span class="grow">Cloud-Sync: ${sick}.</span>${ic('next', 'chev')}</a>` : ''}
       ${late ? `<a class="note-row" href="#/einstellungen">${ic('save')}<span class="grow">${S.settings.lastBackup ? 'Dein letztes Backup ist über 30 Tage her.' : 'Du hast noch kein Backup.'} Sicher deine Daten.</span>${ic('next', 'chev')}</a>` : ''}
       ${head('Vorlagen', `<span class="h-acts"><button type="button" class="icon-btn" data-a="newfolder" aria-label="Ordner anlegen">${ic('folder')}</button><button type="button" class="icon-btn" data-a="newtpl" aria-label="Vorlage anlegen">${ic('plus')}</button></span>`)}
       ${S.folders.map((f) => `<section class="folder"><button type="button" class="folder-h" data-a="folder" data-id="${f.id}">${ic('folder')}<b>${esc(f.name)}</b>${ic('more')}</button>${row(f.id).length ? `<div class="tpls">${row(f.id).map(card).join('')}</div>` : '<p class="hint">Dieser Ordner ist leer. Verschiebe Vorlagen über ihr Menü hierher.</p>'}</section>`).join('')}
       ${loose.length ? `<section class="folder">${S.folders.length ? '<h3 class="folder-h plain">Ohne Ordner</h3>' : ''}<div class="tpls">${loose.map(card).join('')}</div></section>` : ''}
       ${!S.templates.length && !fresh ? `<p class="muted">Vorlagen sparen dir das Zusammenstellen vor jedem Training.</p>` : ''}
-      <div class="list">${link('/plaene', 'plan', 'Fertige Pläne', 'Bewährte Splits für 2 bis 6 Tage pro Woche')}</div>`,
+      <div class="list">${link('/plaene', 'plan', 'Fertige Pläne', 'Bewährte Splits für 2 bis 6 Tage pro Woche')}${tipsLink()}</div>`,
     on: {
       blank: () => begin(() => emptyWorkout(new Date().getHours() < 11 ? 'Training am Morgen' : new Date().getHours() < 17 ? 'Training am Mittag' : 'Training am Abend')),
       start: (el) => begin(() => fromTemplate(templateById(el.dataset.id))),

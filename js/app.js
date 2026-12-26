@@ -12,12 +12,13 @@ import { hideKeypad } from './ui/keypad.js';
 import { redrawMaps } from './ui/body.js';
 import { startSync } from './sync.js';
 
-const load = { train: () => import('./views/train.js'), workout: () => import('./views/workout.js'), edit: () => import('./views/edit.js'), log: () => import('./views/log.js'), lib: () => import('./views/library.js'), stats: () => import('./views/stats.js'), learn: () => import('./views/learn.js'), settings: () => import('./views/settings.js') };
+const load = { train: () => import('./views/train.js'), workout: () => import('./views/workout.js'), edit: () => import('./views/edit.js'), log: () => import('./views/log.js'), lib: () => import('./views/library.js'), stats: () => import('./views/stats.js'), learn: () => import('./views/learn.js'), settings: () => import('./views/settings.js'), coach: () => import('./views/coach.js') };
 const ROUTES = [
   [/^\/$/, 'train', 'trainView', 'train', true],
   [/^\/workout$/, 'workout', 'workoutView', 'train'],
   [/^\/fertig\/(?<id>.+)$/, 'workout', 'doneView', 'train'],
   [/^\/vorlage\/(?<id>.+)$/, 'edit', 'templateView', 'train'],
+  [/^\/tipps$/, 'coach', 'coachView', 'train'],
   [/^\/plaene$/, 'learn', 'plansView', 'learn'],
   [/^\/plan\/(?<id>.+)$/, 'learn', 'planView', 'learn'],
   [/^\/verlauf$/, 'log', 'logView', 'log', true],
@@ -95,6 +96,7 @@ function tickMini() {
 on('tick', tickMini); on('rest', tickMini); on('active', drawMini);
 // the workout went on in a second window
 on('sync', () => { if (['/', '/workout'].includes(path()) && !sheetOpen()) refresh(); else drawMini(); });
+on('posts', () => { if (['/', '/tipps'].includes(path()) && !sheetOpen()) refresh(); });
 
 // ---------- Settings ----------
 export function applyLook() {

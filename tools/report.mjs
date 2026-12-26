@@ -1,12 +1,14 @@
 // Readable summary of a Kraftlog file, for talking about the training without the app.
 // node tools/report.mjs [file] [--weeks=8] [--last=3] [--ex=<id or part of a name>]
-// file: backup or copy from the cloud, by default ../kraftlog-daten/kraftlog.json
+// file: backup or copy from the cloud, by default ../kraftlog-daten/kraftlog.json. A coach.json next to it adds the answers to the tips.
 
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BY_ID } from '../data/exercises.js';
 import { GROUPS, TYPES, muscleSets, zone, bests, trend, totals, isWork, RECORDS } from '../js/calc.js';
 import { num, date, dayStart, DAY, fold } from '../js/format.js';
+import { readPosts } from '../js/coach.js';
 
 const opt = Object.fromEntries(process.argv.slice(2).filter((a) => a.startsWith('--')).map((a) => a.slice(2).split('='))), file = process.argv.slice(2).find((a) => !a.startsWith('--')) || fileURLToPath(new URL('../../kraftlog-daten/kraftlog.json', import.meta.url));
 const data = JSON.parse(readFileSync(file, 'utf8')), weeks = +opt.weeks || 8, now = Date.now(), W = 7 * DAY;
@@ -63,6 +65,9 @@ for (const t of [...data.templates].sort((a, b) => a.order - b.order)) out(`- **
 
 const body = new Map(); for (const m of [...data.measures].sort((a, b) => a.date - b.date)) body.set(m.type, [...(body.get(m.type) || []), m]);
 if (body.size) { h('Körperwerte'); for (const [type, l] of body) out(`- ${type}: ${l.slice(-6).map((m) => `${num(m.value)} (${day(m.date)})`).join(', ')}`); }
+
+const tips = join(dirname(file), 'coach.json');
+if (existsSync(tips)) { h('Tipps'); for (const p of readPosts(JSON.parse(readFileSync(tips, 'utf8')))) out(`- ${p.date} ${p.title}: ${['abgelehnt', 'übernommen', 'gelesen'][data.settings?.coach?.[p.id]] || 'offen'}`); }
 
 h('Letzte Trainings');
 for (const w of log.slice(-(+opt.last || 3)).reverse()) { const t = totals(w, exOf); out(`### ${w.name}, ${day(w.start)}, ${Math.round((w.end - w.start) / 6e4)} min, ${t.sets} Arbeitssätze, ${num(Math.round(t.volume))} kg\n${w.note ? `\n${w.note}\n` : ''}\n${w.items.filter((it) => it.sets.some((s) => s.done)).map(line).join('\n')}\n`); }

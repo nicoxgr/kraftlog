@@ -10,6 +10,7 @@ import { checkBackup } from './backup.js';
 const DEFAULTS = {
   theme: 'auto', effort: 'rir', hints: true, sound: true, awake: true, autoRest: true, warmRest: 60, dropPercent: 20, goalPerWeek: 4,
   plates: [25, 20, 15, 10, 5, 2.5, 1.25], bars: { lh: 20, sz: 10, sm: 20 }, lastBackup: 0, pinned: [],
+  coach: {}, // posts by id: 1 taken over, 2 read, 0 declined
 };
 const ACTIVE = 'kraftlog-active', LAST = 'kraftlog-last';
 
@@ -169,6 +170,25 @@ export function nextTemplate() {
   if (!lastRun(after.id)) return after;
   const due = row.filter((x) => x !== t).map((x) => [lastRun(x.id), x]).filter(([at]) => at > last.start - 42 * DAY).sort((a, b) => a[0] - b[0]);
   return due[0]?.[1] || after;
+}
+
+// ---------- Several records at once ----------
+const ORDER = { workouts: (a, b) => b.start - a.start, templates: (a, b) => a.order - b.order, folders: (a, b) => a.order - b.order };
+/**
+ * ops: [[store, id, record or null]], items: { key of an item in the running workout: exercise }. All or nothing.
+ * Resolves with the same kind of input that takes it back.
+ */
+export async function commit({ ops, items = {} }) {
+  await write(ops.map(([s, id, r]) => (r ? [s, 'put', r] : [s, 'delete', id])));
+  const back = ops.map(([s, id]) => [s, id, (S[s] instanceof Map ? S[s].get(id) : S[s].find((x) => x.id === id)) || null]), was = {};
+  for (const s of new Set(ops.map((o) => o[0]))) {
+    const mine = new Map(ops.filter((o) => o[0] === s).map(([, id, r]) => [id, r])), fresh = [...mine.values()].filter(Boolean);
+    if (S[s] instanceof Map) { const m = new Map(S[s]); for (const [id, r] of mine) if (r) m.set(id, r); else m.delete(id); S[s] = m; } else S[s] = [...S[s].filter((x) => !mine.has(x.id)), ...fresh].sort(ORDER[s]);
+  }
+  for (const it of S.active?.items || []) if (Object.hasOwn(items, it.k)) { was[it.k] = it.ex; it.ex = items[it.k]; }
+  if (Object.keys(was).length) saveActive();
+  emit('data');
+  return { ops: back, items: was };
 }
 
 // ---------- Measurements ----------
