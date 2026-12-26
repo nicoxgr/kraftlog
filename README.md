@@ -10,7 +10,7 @@ Web-App (PWA) fürs Krafttraining: Trainingstagebuch mit Drop-, Super- und Rest-
 2. Teilen-Symbol > „Zum Home-Bildschirm“.
 3. Die App startet dann im Vollbild und läuft auch offline.
 
-Alle Daten liegen nur auf dem Gerät (IndexedDB). Unter Einstellungen > Daten lassen sie sich als Datei sichern und wieder einspielen. Dort liest die App auch den CSV-Export aus Strong ein.
+Alle Daten liegen auf dem Gerät (IndexedDB). Unter Einstellungen > Daten lassen sie sich als Datei sichern und wieder einspielen. Wer will, schaltet dort den Cloud-Sync in ein eigenes privates Repo ein. Dort liest die App auch den CSV-Export aus Strong ein.
 
 ## Was sie kann
 
@@ -20,6 +20,17 @@ Alle Daten liegen nur auf dem Gerät (IndexedDB). Unter Einstellungen > Daten la
 - **Übungen:** über 330 Übungen, davon 38 für Reha und Mobilität, eigene Übungen mit übernommener Animation
 - **Auswertung:** Kalender, Sätze pro Muskel und Woche auf der Körperkarte, geschätztes 1RM, Volumen, Rekorde, Körpermaße
 - **Wissen:** 16 Artikel zu Volumen, Frequenz, Splits, Versagen, Übungsauswahl, Ernährung und Regeneration, jeder mit Quellen und Angabe, wie sicher die Aussage ist
+
+## Cloud-Sync
+
+Die App lädt den Stand nach jedem Training, beim Öffnen und beim Verlassen als `kraftlog.json` in ein privates GitHub-Repo, sobald sich etwas geändert hat. Jeder Upload ist ein Commit, frühere Stände bleiben also erhalten.
+
+- **Einrichten:** leeres privates Repo anlegen, dann Einstellungen > Cloud-Sync. Der Schlüssel ist ein Fine-grained Token mit Schreibrecht auf „Contents“ für genau dieses Repo.
+- **Nur eine Richtung:** Das Gerät schreibt. Zurück geht es nur auf Knopfdruck.
+- **Schutz:** Weicht die Cloud vom letzten Upload ab oder fehlen in der App plötzlich viele Trainings, stoppt der Sync und fragt. Öffentliche Repos lehnt er ab.
+- **Schlüssel:** liegt nur im `localStorage` des Geräts, nie im Backup und nie in der hochgeladenen Datei.
+
+`node tools/report.mjs <Datei>` fasst eine solche Datei oder ein Backup lesbar zusammen.
 
 ## Technik
 
@@ -31,6 +42,7 @@ Alle Daten liegen nur auf dem Gerät (IndexedDB). Unter Einstellungen > Daten la
 |---|---|
 | `js/app.js`, `js/nav.js` | Hash-Router, Kopfzeile, Tabs, Leiste des laufenden Trainings, Updates |
 | `js/store.js`, `js/db.js` | Daten im Speicher und in IndexedDB, Verlauf je Übung, Rekorde, Backup |
+| `js/sync.js` | Kopie in ein privates GitHub-Repo |
 | `js/calc.js`, `js/session.js`, `js/live.js` | Rechenregeln (1RM, Volumen, Steigerung), Aufbau eines Trainings, laufendes Training und Pause |
 | `js/editor.js` | Übungen und Sätze bearbeiten, gemeinsam für Training, Vorlagen und Verlauf |
 | `js/views/`, `js/ui/` | Bildschirme und Bausteine |
@@ -55,7 +67,7 @@ Nur die Werkzeuge brauchen Node und Playwright (`npm install`, dann `npx playwri
 | Skript | Prüft |
 |---|---|
 | `tools/check.mjs` (`npm run check`) | ohne Browser: Katalog, Texte, Pläne, Artikel, jede Animation auf Reichweite und Bodenkontakt, Rechenregeln, CSV, Dateiliste |
-| `tools/e2e.mjs` | in WebKit und Chromium: alle Bildschirme samt Layout, ein ganzes Training, Vorlagen, Pläne, Import, Backup, kleiner Bildschirm, dunkles Design, Offline-Start und Update |
+| `tools/e2e.mjs` | in WebKit und Chromium: alle Bildschirme samt Layout, ein ganzes Training, Vorlagen, Pläne, Import, Backup, Cloud-Sync mit nachgestelltem GitHub, kleiner Bildschirm, dunkles Design, Offline-Start und Update |
 
 `node tools/e2e.mjs --only=webkit --part=workout --shots=<Ordner>` beschränkt den Lauf und legt Bilder ab.
 

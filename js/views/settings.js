@@ -1,6 +1,6 @@
 // Settings, import, export, backup.
 
-import { S, exercise, setSetting, byName, addWorkouts, backup, readBackup, restore, wipe, saveFolder, saveTemplate, persist } from '../store.js';
+import { S, on, exercise, setSetting, byName, addWorkouts, backup, readBackup, restore, wipe, saveFolder, saveTemplate, persist } from '../store.js';
 import { importStrong, exportCSV } from '../csv.js';
 import { TYPES } from '../calc.js';
 import { toTemplate } from '../session.js';
@@ -14,6 +14,8 @@ import { $, segments, setSegment, toggle, stepper } from '../ui/dom.js';
 import { ic } from '../ui/icons.js';
 import { openSheet, confirm, ask, toast, promptText } from '../ui/sheet.js';
 import { head, link } from '../ui/parts.js';
+import { cloud, statusText, disconnect } from '../sync.js';
+import { openCloud } from './cloud.js';
 
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5], BARS = [['lh', 'Langhantel'], ['sz', 'SZ-Stange'], ['sm', 'Multipresse']];
 const line = (label, sub, right) => `<div class="line"><span class="grow"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right}</div>`;
@@ -92,14 +94,16 @@ export function settingsView() {
       ${head('Ausrüstung')}<div class="list">${BARS.map(([id, label]) => line(label, 'Leergewicht', stepper(`bar-${id}`, `${num(s.bars[id])} kg`, `Leergewicht ${label}`))).join('')}</div>
       <section class="card"><h3>Hantelscheiben in deinem Gym</h3><div class="chips wrap">${PLATES.map((p) => `<button type="button" class="chip${s.plates.includes(p) ? ' on' : ''}" aria-pressed="${s.plates.includes(p)}" data-a="plate" data-v="${p}">${num(p)} kg</button>`).join('')}</div></section>
       ${head('Daten')}<div class="list">
+        ${row('cloud', 'cloud', 'Cloud-Sync', esc(statusText()))}
         ${row('import', 'save', 'Aus Strong importieren', 'CSV-Datei aus Strong: Einstellungen, dann „Daten exportieren“')}
         ${S.workouts.length ? row('tpl', 'copy', 'Vorlagen aus dem Verlauf', 'Aus deinen letzten Trainings') : ''}
         ${row('backup', 'share', 'Backup sichern', s.lastBackup ? `Zuletzt ${ago(s.lastBackup)}` : 'Alle Daten in einer Datei, zum Beispiel für iCloud Drive')}
         ${row('restore', 'rotate', 'Backup einspielen', 'Ersetzt die Daten in der App')}
         ${S.workouts.length ? row('csv', 'list', 'Als Tabelle exportieren', 'CSV für Excel oder Numbers') : ''}
         ${row('wipe', 'trash', 'Alle Daten löschen', '', 'danger')}</div>
-      <p class="hint">Deine Daten liegen nur auf diesem Gerät, nichts wird übertragen. Sicher sie deshalb ab und zu. Der Pausentimer läuft weiter, wenn du das Handy sperrst, aber iOS lässt Web-Apps im Hintergrund nicht klingeln.</p>
+      <p class="hint">${cloud() ? 'Deine Daten liegen auf diesem Gerät und als Kopie in deinem privaten GitHub-Repo.' : 'Deine Daten liegen nur auf diesem Gerät, nichts wird übertragen. Sicher sie deshalb ab und zu oder schalte den Cloud-Sync ein.'} Der Pausentimer läuft weiter, wenn du das Handy sperrst, aber iOS lässt Web-Apps im Hintergrund nicht klingeln.</p>
       <p class="app-foot">Kraftlog ${APP_VERSION}, ${EXERCISES.length} Übungen<br>Figur auf Basis von MakeHuman (CC0), 3D mit three.js (MIT)</p>`,
+    mount: (el) => on('cloud', () => { el.querySelector('[data-a=cloud] small').textContent = statusText(); }),
     on: {
       theme: (el) => { setSegment(el); setSetting({ theme: el.dataset.v }); }, effort: (el) => set({ effort: el.dataset.v }),
       goal: (el) => set({ goalPerWeek: clamp(s.goalPerWeek + +el.dataset.v, 1, 7) }), warm: (el) => set({ warmRest: clamp(s.warmRest + el.dataset.v * 15, 0, 300) }), drop: (el) => set({ dropPercent: clamp(s.dropPercent + el.dataset.v * 5, 5, 60) }),
@@ -107,12 +111,12 @@ export function settingsView() {
       ...Object.fromEntries(BARS.map(([id]) => [`bar-${id}`, (el) => set({ bars: { ...s.bars, [id]: clamp(s.bars[id] + el.dataset.v * 2.5, 0, 40) } })])),
       plate: (el) => { const p = +el.dataset.v, l = S.settings.plates, on = l.includes(p); if (on && l.length < 2) return; setSetting({ plates: (on ? l.filter((x) => x !== p) : [...l, p]).sort((a, b) => b - a) }); el.classList.toggle('on', !on); el.setAttribute('aria-pressed', !on); },
       import: async () => readFile(await pickFile('.csv,text/csv,text/comma-separated-values,text/plain')), restore: async () => readFile(await pickFile('.json,application/json')),
-      tpl: () => templatesFromLog(), backup: async () => { if (await saveBackup()) refresh(); },
+      cloud: () => openCloud(), tpl: () => templatesFromLog(), backup: async () => { if (await saveBackup()) refresh(); },
       csv: () => deliver(`kraftlog-${stamp()}.csv`, 'text/csv', exportCSV(S.workouts, exercise, TYPES)),
       wipe: async () => {
-        if (!(await confirm('Alle Daten löschen?', `${plural(S.workouts.length, 'Training', 'Trainings')}, ${plural(S.templates.length, 'Vorlage', 'Vorlagen')} und alle Einstellungen verschwinden endgültig.`, 'Weiter'))) return;
+        if (!(await confirm('Alle Daten löschen?', `${plural(S.workouts.length, 'Training', 'Trainings')}, ${plural(S.templates.length, 'Vorlage', 'Vorlagen')} und alle Einstellungen verschwinden endgültig.${cloud() ? ' Der Cloud-Sync wird getrennt, die Kopie auf GitHub bleibt.' : ''}`, 'Weiter'))) return;
         const t = await promptText('Wirklich löschen?', { label: 'Tipp LÖSCHEN, um zu bestätigen', ok: 'Endgültig löschen' });
-        if (t?.trim().toUpperCase() !== 'LÖSCHEN') return; await wipe(); go('/'); toast('Alle Daten gelöscht');
+        if (t?.trim().toUpperCase() !== 'LÖSCHEN') return; disconnect(); await wipe(); go('/'); toast('Alle Daten gelöscht');
       },
     },
   };

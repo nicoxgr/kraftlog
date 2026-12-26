@@ -5,6 +5,7 @@
 
 import { chromium, webkit, devices } from 'playwright';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { serve } from './serve.mjs';
@@ -71,7 +72,7 @@ const seed = async (page) => {
     await st.addWorkouts(r.workouts, r.customs);
     st.saveFolder({ id: 'f1', name: 'Oberkörper / Unterkörper' });
     const mk = (id, name, list) => st.saveTemplate({ id, name, folder: 'f1', items: list.map(([ex, n, lo, hi, ss]) => ({ ex, ...(ss ? { ss } : {}), sets: Array.from({ length: n }, () => ({ t: 'n', lo, hi })) })) });
-    mk('t1', 'Oberkörper A', [['bankdruecken-lh', 3, 5, 8], ['rudern-brustgestuetzt-kh', 3, 8, 12], ['seitheben-kabel', 3, 12, 15, 'a'], ['face-pull', 3, 12, 15, 'a']]);
+    mk('t1', 'Oberkörper A', [['bankdruecken-lh', 3, 5, 8], ['rudern-brustgestuetzt-kh', 3, 8, 12], ['seitheben-kabel', 3, 12, 15, 1], ['face-pull', 3, 12, 15, 1]]);
     mk('t2', 'Unterkörper A', [['kniebeuge-lh', 3, 5, 8], ['beinstrecker', 2, 10, 15]]);
     (await import('./js/nav.js')).refresh?.();
   }, CSV);
@@ -106,7 +107,7 @@ const SECTIONS = {
   // ---- a whole workout ----
   async workout({ page }) {
     await seed(page);
-    await page.click('.tpl[data-id=t1]'); await settle(page); await audit(page, 'preview'); await page.click('.preview .btn.primary'); await settle(page, 300);
+    await page.click('.tpl[data-id=t1]'); await settle(page); await audit(page, 'preview'); await page.click('.preview .btn.primary'); await page.waitForSelector('.ex'); await settle(page, 300);
     const ex = (i) => page.locator('.ex').nth(i), set = (i, j) => ex(i).locator('.set').nth(j), active = (fn) => store(page, (s, f) => (0, eval)(`(${f})`)(s.S.active), fn.toString());
     const key = async (t) => { for (const c of t) await page.click(`.keypad .k[data-k="${c}"]`); };
     ok('template is loaded', (await page.locator('.ex').count()) === 4 && (await ex(0).locator('.set').count()) === 3);
@@ -292,7 +293,65 @@ const SECTIONS = {
     await page.reload(); await up(page); ok('data survives a reload', (await store(page, (s) => s.S.workouts.length)) === 16);
     for (const a of ['goal', 'autoRest', 'warm', 'sound', 'awake', 'hints', 'effort', 'plate']) { await go(page, '/einstellungen'); const el = page.locator(`[data-a=${a}]`).last(); if (!(await el.count())) { ok(`setting ${a}`, false); continue; } await el.click(); await settle(page); if (await page.locator('dialog[open]').count()) { await audit(page, `setting ${a}`); await closeTop(page); } }
   },
+
+  async cloud({ page }) {
+    const gh = await github(page), sync = () => page.evaluate(() => import('./js/sync.js').then(async (m) => { await m.sync(); return m.cloud(); })), text = () => page.locator('[data-a=cloud] small').innerText();
+    const fill = async (repo, key) => { await page.fill('.sheet [name=repo]', repo); await page.fill('.sheet [name=key]', key); await page.click('.sheet .btn.primary'); await settle(page, 500); }, open = async () => { await go(page, '/'); await go(page, '/einstellungen'); await page.click('[data-a=cloud]'); await settle(page); };
+    const add = (name, start = Date.now()) => store(page, (s, a) => { s.saveWorkout({ id: `w-${a[1]}`, name: a[0], start: a[1], end: a[1] + 36e5, items: [{ ex: 'bankdruecken-lh', sets: [{ t: 'n', w: 80, r: 8, done: 1 }] }] }); }, [name, start]);
+    await seed(page); await open(); await audit(page, 'connect');
+    ok('key link is filled in', await page.evaluate(() => { document.querySelector('.sheet [name=repo]').value = 'https://github.com/ich/daten.git'; document.querySelector('.sheet [name=repo]').dispatchEvent(new Event('input')); const u = new URL(document.querySelector('[data-key]').href).searchParams; return u.get('target_name') === 'ich' && u.get('contents') === 'write' && u.get('expires_in') === '366'; }));
+    await fill('daten', KEY); ok('repo needs an owner', /name\/repo/.test(await toast(page))); await fill('ich/daten', 'kurz'); ok('short key is refused', /ganzen Schlüssel/.test(await toast(page)) && !gh.calls);
+    await fill('ich/daten', KEY.replace('a', 'z')); ok('wrong key is refused', /ungültig/.test(await toast(page))); await fill('ich/anders', KEY); ok('unknown repo is refused', /nicht erreichbar/.test(await toast(page)));
+    gh.private = false; await fill('ich/daten', KEY); ok('public repo is refused', /öffentlich/.test(await toast(page)) && !gh.puts.length && !(await page.evaluate(() => localStorage.getItem('kraftlog-sync')))); gh.private = true;
+    await fill('https://github.com/ich/daten', KEY); ok('connected and uploaded', gh.puts.length === 1 && /eingerichtet/.test(await toast(page)), await toast(page)); ok('state is shown', /^Aktuell/.test(await text()), await text()); await audit(page, 'settings connected');
+    ok('file is complete', gh.json().workouts.length === 16 && gh.json().templates.length === 2 && gh.json().customs.length === 1 && /^Sync: 16 workouts, last Unterkörper on \d{4}-\d\d-\d\d$/.test(gh.puts[0]), gh.puts[0]); ok('one record per line', gh.file.toString().split('\n').filter((l) => l.startsWith('{"id":"s-')).length === 16);
+    ok('key is in no backup', await store(page, (s, k) => !JSON.stringify(s.backup()).includes(k), KEY) && !gh.file.includes(KEY));
+    await sync(); await page.reload(); await up(page); await page.waitForTimeout(400); ok('nothing new, no upload', gh.puts.length === 1, `${gh.puts.length}`);
+
+    // a finished workout goes up by itself
+    await store(page, (s) => { s.setActive({ id: 'w-neu', name: 'Brust "schwer" 💪', start: Date.now(), items: [] }); }); await add('Brust 💪'); await store(page, (s) => s.setActive(null)); await page.waitForTimeout(2200); ok('finished workout is uploaded', gh.puts.length === 2 && gh.json().workouts[0].name === 'Brust 💪', gh.puts.at(-1));
+    await store(page, (s) => s.setSetting({ goalPerWeek: 5 })); await page.evaluate(() => { Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.visibilityState; }); await page.waitForTimeout(500); ok('leaving the app uploads at once', gh.puts.length === 3 && gh.json().settings.goalPerWeek === 5);
+
+    // trouble on the way
+    gh.offline = true; await add('Offline'); let c = await sync(); ok('offline is remembered', c.error === 'offline' && gh.puts.length === 3); await go(page, '/'); ok('offline does not bother', !(await page.locator('.note-row').count())); gh.offline = false; await page.evaluate(() => dispatchEvent(new Event('online'))); await page.waitForTimeout(500); ok('caught up when online', gh.puts.length === 4 && gh.json().workouts.length === 18);
+    gh.lose = true; await add('Verloren'); c = await sync(); ok('answer got lost', c.error === 'offline' && gh.puts.length === 5); gh.offline = true; await add('Danach'); await sync(); gh.offline = false; c = await sync(); ok('own upload is recognised', !c.conflict && !c.error && gh.puts.length === 6 && gh.json().workouts.length === 20, JSON.stringify(c));
+    gh.status = 403; await add('Gesperrt'); c = await sync(); ok('missing right is told', c.error === 'write'); gh.status = 401; c = await sync(); ok('expired key is told', c.error === 'key'); await go(page, '/uebungen'); await go(page, '/'); ok('start page asks for help', /abgelaufen/.test(await page.locator('.note-row').innerText())); await audit(page, 'start with trouble');
+    gh.status = 0; await open(); await audit(page, 'state'); await page.click('[data-a=key]'); await settle(page, 400); await fill('ich/daten', KEY); c = await sync(); ok('new key keeps the link', !c.conflict && !c.error && gh.json().workouts.length === 21, JSON.stringify(c));
+
+    // the other side changed: nobody wins without a question
+    const other = gh.json(); other.workouts = other.workouts.slice(0, 12); gh.file = Buffer.from(JSON.stringify(other)); await add('Konflikt'); const n = gh.puts.length; c = await sync(); ok('conflict stops the upload', c.conflict === 'other' && gh.puts.length === n);
+    await open(); await audit(page, 'conflict'); ok('both sides are described', /12 Trainings[\s\S]*22 Trainings/.test(await page.locator('.sheet').innerText()), await page.locator('.sheet').innerText()); await page.click('[data-id=push]'); await settle(page, 600); ok('phone wins on request', gh.puts.length === n + 1 && gh.json().workouts.length === 22);
+    await page.evaluate(() => import('./js/store.js').then((s) => { for (const w of s.S.workouts.slice(3)) s.removeWorkout(w.id); })); c = await sync(); ok('a sudden loss is not uploaded', c.conflict === 'shrunk' && gh.json().workouts.length === 22);
+    await open(); await page.click('[data-id=pull]'); await settle(page, 700); ok('cloud brings it back', (await store(page, (s) => s.S.workouts.length)) === 22); await page.reload(); await up(page); c = await sync(); ok('restored state is in step', !c.conflict && !c.error && gh.puts.length === n + 1 && await store(page, (s) => s.S.workouts.length === 22 && s.S.settings.goalPerWeek === 5), JSON.stringify([c, gh.puts.length - n]));
+
+    // new phone
+    await go(page, '/einstellungen'); await page.click('[data-a=wipe]'); await settle(page); ok('wipe says what happens to the copy', /Kopie auf GitHub bleibt/.test(await page.locator('.sheet').innerText())); await page.click('.sheet [data-id=yes]'); await settle(page); await page.fill('dialog[open] [name=v]', 'LÖSCHEN'); await page.click('dialog[open] .btn.primary'); await settle(page, 700); await up(page);
+    ok('wiping disconnects, the copy stays', await page.evaluate(() => !localStorage.getItem('kraftlog-sync')) && gh.json().workouts.length === 22); await open(); await fill('ich/daten', KEY); ok('empty app is offered the copy', /22 Trainings[\s\S]*keine Trainings/.test(await page.locator('.sheet').innerText()) && !(await page.locator('[data-id=push]').count())); await page.click('[data-id=pull]'); await settle(page, 700); ok('new phone has everything', await store(page, (s) => s.S.workouts.length === 22 && s.S.templates.length === 2 && s.S.customs.size === 1) && gh.puts.length === n + 1);
+    await open(); await page.click('[data-a=pull]'); await settle(page, 400); await audit(page, 'restore question'); await page.click('.ask [data-id=no]'); await settle(page, 300); await page.click('[data-a=off]'); await settle(page); await page.click('.ask [data-id=yes]'); await settle(page, 400); ok('disconnected', /^Sichert automatisch/.test(await text())); const calls = gh.calls; await add('Danach 2'); await sync(); ok('silent when disconnected', gh.calls === calls);
+  },
 };
+
+/** The three GitHub endpoints the sync uses, backed by one file in memory. */
+async function github(page) {
+  const gh = { private: true, file: null, puts: [], calls: 0, status: 0, lose: false, offline: false, hold: 0 }, sha = (b) => createHash('sha1').update(`blob ${b.length}\0`).update(b).digest('hex');
+  gh.sha = () => gh.file && sha(gh.file); gh.json = () => JSON.parse(gh.file);
+  await page.route('https://api.github.com/**', async (route) => {
+    const q = route.request(), path = new URL(q.url()).pathname, headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization, Content-Type, X-GitHub-Api-Version', 'access-control-allow-methods': 'GET, PUT' }, send = (status, body) => route.fulfill({ status, headers, contentType: 'application/json', body: typeof body === 'string' ? body : JSON.stringify(body) });
+    if (q.method() === 'OPTIONS') return send(200, '');
+    gh.calls++; if (gh.offline) return route.abort('internetdisconnected');
+    if (gh.status) return send(gh.status, { message: 'no' });
+    if (q.headers().authorization !== `Bearer ${KEY}`) return send(401, { message: 'Bad credentials' });
+    if (path === '/repos/ich/daten') return send(200, { private: gh.private });
+    if (path === '/repos/ich/daten/contents/') return gh.file ? send(200, [{ name: 'README.md', sha: 'x' }, { name: 'kraftlog.json', sha: gh.sha() }]) : send(404, { message: 'This repository is empty.' });
+    if (path !== '/repos/ich/daten/contents/kraftlog.json') return send(404, { message: 'Not Found' });
+    if (q.method() === 'GET') return gh.file ? send(200, gh.file.toString()) : send(404, {});
+    const b = JSON.parse(q.postData()); if ((b.sha || null) !== gh.sha()) return send(b.sha ? 409 : 422, { message: 'does not match' });
+    gh.file = Buffer.from(b.content, 'base64'); gh.puts.push(b.message); if (gh.lose) { gh.lose = false; return route.abort('connectionreset'); }
+    return send(200, { content: { sha: gh.sha() } });
+  });
+  return gh;
+}
+const KEY = `github_pat_${'a1B2'.repeat(12)}`;
 
 /** The app is running. */
 const up = (page) => page.waitForFunction(() => document.documentElement.classList.contains('up') && document.querySelector('#app .page'), null, { timeout: 15000 }).then(() => settle(page), () => ok('app starts', false));
@@ -310,7 +369,7 @@ async function open(browser, device, init) {
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  page.on('console', (m) => m.type() === 'error' && !/GPU stall|GL Driver|WebGL/.test(m.text()) && errors.push(`console: ${m.text()} ${m.location().url || ''}`));
+  page.on('console', (m) => m.type() === 'error' && !/GPU stall|GL Driver|WebGL|api\.github\.com/.test(`${m.text()} ${m.location().url}`) && errors.push(`console: ${m.text()} ${m.location().url || ''}`));
   await page.goto(srv.url); await up(page);
   return { ctx, page, errors };
 }

@@ -1,5 +1,6 @@
 // Start page: this week, start a workout, templates in folders.
 
+import { cloud, trouble } from '../sync.js';
 import { S, exercise, pref, lastRun, nextTemplate, templateById, folderById, saveTemplate, removeTemplate, saveFolder, removeFolder, reorder } from '../store.js';
 import { weekStart, addDays, dayStart, date, ago, plural, esc, dur, uid, num, DAY } from '../format.js';
 import { emptyWorkout, fromTemplate, clone, progress } from '../session.js';
@@ -38,13 +39,14 @@ function first() {
 
 export function trainView() {
   const next = nextTemplate(), a = S.active, loose = row(null), fresh = !S.workouts.length && !S.templates.length;
-  const late = S.workouts.length > 9 && Date.now() - Math.max(S.settings.lastBackup || 0, S.workouts.at(-1).start) > 30 * DAY && Date.now() - (S.settings.lastBackup || 0) > 30 * DAY;
+  const sick = trouble(), late = !cloud() && S.workouts.length > 9 && Date.now() - Math.max(S.settings.lastBackup || 0, S.workouts.at(-1).start) > 30 * DAY && Date.now() - (S.settings.lastBackup || 0) > 30 * DAY;
   const start = a
     ? `<a class="btn primary big" href="#/workout">${ic('play')}Training fortsetzen<small>${progress(a).done} von ${progress(a).all} Sätzen</small></a>`
     : `${next ? `<section class="card next"><small>Als Nächstes dran</small><div class="next-r"><span class="grow"><b>${esc(next.name)}</b><small>${plural(next.items.length, 'Übung', 'Übungen')} · etwa ${dur(planTime(next.items, restOf))}</small></span><button type="button" class="btn primary" data-a="start" data-id="${next.id}">${ic('play')}Starten</button></div></section>` : ''}<button type="button" class="btn ${next ? 'soft' : 'primary'} big" data-a="blank">${ic('plus')}Leeres Training starten</button>`;
   return {
     title: 'Training',
     html: `${fresh ? '' : week()}<div class="starts">${start}</div>${fresh ? first() : ''}
+      ${sick ? `<a class="note-row" href="#/einstellungen">${ic('cloud')}<span class="grow">Cloud-Sync: ${sick}.</span>${ic('next', 'chev')}</a>` : ''}
       ${late ? `<a class="note-row" href="#/einstellungen">${ic('save')}<span class="grow">${S.settings.lastBackup ? 'Dein letztes Backup ist über 30 Tage her.' : 'Du hast noch kein Backup.'} Sicher deine Daten.</span>${ic('next', 'chev')}</a>` : ''}
       ${head('Vorlagen', `<span class="h-acts"><button type="button" class="icon-btn" data-a="newfolder" aria-label="Ordner anlegen">${ic('folder')}</button><button type="button" class="icon-btn" data-a="newtpl" aria-label="Vorlage anlegen">${ic('plus')}</button></span>`)}
       ${S.folders.map((f) => `<section class="folder"><button type="button" class="folder-h" data-a="folder" data-id="${f.id}">${ic('folder')}<b>${esc(f.name)}</b>${ic('more')}</button>${row(f.id).length ? `<div class="tpls">${row(f.id).map(card).join('')}</div>` : '<p class="hint">Dieser Ordner ist leer. Verschiebe Vorlagen über ihr Menü hierher.</p>'}</section>`).join('')}

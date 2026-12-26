@@ -10,6 +10,7 @@ import { ic } from './ui/icons.js';
 import { closeSheets, sheetOpen, toast } from './ui/sheet.js';
 import { hideKeypad } from './ui/keypad.js';
 import { redrawMaps } from './ui/body.js';
+import { startSync } from './sync.js';
 
 const load = { train: () => import('./views/train.js'), workout: () => import('./views/workout.js'), edit: () => import('./views/edit.js'), log: () => import('./views/log.js'), lib: () => import('./views/library.js'), stats: () => import('./views/stats.js'), learn: () => import('./views/learn.js'), settings: () => import('./views/settings.js') };
 const ROUTES = [
@@ -120,6 +121,7 @@ if (history.state?.i === undefined) history.replaceState({ i: 0 }, '');
 resume();
 await render();
 root.classList.add('up');
+startSync();
 const left = readDraft();
 if (left && left.key !== path()) toast('Du hast nicht gesicherte Änderungen', { label: 'Weiter bearbeiten', run: () => go(left.key) }, 9000);
 
