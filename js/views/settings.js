@@ -86,7 +86,7 @@ export function settingsView() {
         ${line('Trainings pro Woche', 'Dein Wochenziel', stepper('goal', s.goalPerWeek, 'Trainings pro Woche'))}
         ${toggle('autoRest', s.autoRest, 'Pausentimer automatisch', 'Startet nach jedem abgehakten Satz')}
         ${line('Pause nach Aufwärmsätzen', '', stepper('warm', clock(s.warmRest), 'Pause nach Aufwärmsätzen'))}
-        ${toggle('sound', s.sound, 'Ton am Ende der Pause', 'Bei stummem iPhone hörst du ihn nicht')}
+        ${toggle('sound', s.sound, 'Ton am Ende der Pause', 'Solange Kraftlog offen und das iPhone nicht stumm ist')}
         ${toggle('awake', s.awake, 'Bildschirm anlassen', 'Solange ein Training läuft')}
         ${toggle('hints', s.hints, 'Progression vorschlagen', 'Hinweis, sobald du mehr Gewicht nehmen kannst')}
         ${line('Gewicht beim Dropsatz', 'Weniger als im Satz davor', stepper('drop', `${s.dropPercent} %`, 'Reduktion beim Dropsatz'))}</div>

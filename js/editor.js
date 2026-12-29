@@ -304,7 +304,7 @@ export class Editor {
     if (f[0] === 'r') {
       if (mode === 'off') return `<span>${this.tpl ? 'Zielbereich, zum Beispiel 8 bis 12' : `Ziel ${goalText(this.goal(i, s), 'w')}`}</span>`;
       const cur = this.tpl ? s.gr : s.rir;
-      return `<span class="eff-l">${mode === 'rpe' ? 'RPE' : 'RIR'}</span>${[0, 1, 2, 3, 4].map((x) => `<button type="button" class="eff${cur === x && !(s.fail && !this.tpl) ? ' on' : ''}" data-k="rir${x}" aria-pressed="${cur === x}" aria-label="${mode === 'rpe' ? `RPE ${10 - x}` : `${x} Wiederholungen in Reserve`}">${mode === 'rpe' ? 10 - x : x}${x === 4 && mode !== 'rpe' ? '+' : ''}</button>`).join('')}`;
+      return `<span class="eff-l">${mode === 'rpe' ? 'RPE' : 'RIR'}</span>${[0, 0.5, 1, 2, 3, 4].map((x) => `<button type="button" class="eff${cur === x && !(s.fail && !this.tpl) ? ' on' : ''}" data-k="rir${x}" aria-pressed="${cur === x}" aria-label="${mode === 'rpe' ? `RPE ${num(10 - x, 1)}` : `${num(x, 1)} Wiederholungen in Reserve`}">${num(mode === 'rpe' ? 10 - x : x, 1)}${x === 4 && mode !== 'rpe' ? '+' : ''}</button>`).join('')}`;
     }
     if (f === 's') return '<span>Minuten und Sekunden, 130 heißt 1:30</span>';
     return `<span>${kind === 'd' ? 'Strecke in Kilometern' : 'Strecke in Metern'}</span>`;
@@ -318,7 +318,7 @@ export class Editor {
     if (k === 'plates') { this.close(); platesSheet(e, this.tpl ? s.gw : s.w ?? this.hints(i)[j].w).then((w) => { if (w) { s[this.tpl ? 'gw' : 'w'] = w; this.save(); } this.redraw(i); }); return; }
     if (k === 'watch') { this.close(); this.startWatch(i, j); return; }
     if (k === 'fail') { s.fail = !s.fail; if (s.fail) s.rir = 0; else { delete s.fail; delete s.rir; } haptic(); this.save(); this.pad(); this.redraw(i); return; }
-    if (k.startsWith('rir')) { const n = +k[3], key = this.tpl ? 'gr' : 'rir'; if (s[key] === n && !s.fail) delete s[key]; else s[key] = n; delete s.fail; haptic(); this.save(); this.pad(); this.redraw(i); return; }
+    if (k.startsWith('rir')) { const n = +k.slice(3), key = this.tpl ? 'gr' : 'rir'; if (s[key] === n && !s.fail) delete s[key]; else s[key] = n; delete s.fail; haptic(); this.save(); this.pad(); this.redraw(i); return; }
     if (k === 'up' || k === 'down') {
       const d = k === 'up' ? 1 : -1, h = this.hints(i)[j], key = this.tpl ? TPL[f] : f;
       const step = { w: jumpOf(e) || 2.5, r: 1, r2: 1, s: 5, d: kind === 'd' ? 100 : 5 }[f], base = s[key] ?? (this.tpl ? 0 : h[f]) ?? 0;
@@ -392,17 +392,19 @@ export class Editor {
   async setSheet(i, j) {
     this.close();
     const it = this.items[i], s = it.sets[j], e = exercise(it.ex), byReps = FIELDS[e.kind].includes('r'), mode = S.settings.effort, E = this.tpl ? 'gr' : 'rir';
-    const body = () => `<div class="types">${TYPE_KEYS.filter((k) => byReps || ['n', 'w', 'd', 'top', 'bo'].includes(k)).map((k) => `<button type="button" class="type${s.t === k ? ' on' : ''}" data-a="type" data-v="${k}" aria-pressed="${s.t === k}"><span class="tag t-${k}">${TYPES[k].tag || '1'}</span>${esc(TYPES[k].name)}</button>`).join('')}</div><p class="hint">${esc(TYPES[s.t].info)}</p>
+    const now = () => (this.tpl ? '' : `<p class="set-now">${filled(s, e.kind) ? setText(s, e.kind) : 'Noch ohne Werte'}</p>`);
+    const nth = isWork(s) && cls(s) === 'n' ? `Satz ${it.sets.slice(0, j + 1).filter((x) => isWork(x) && cls(x) === 'n').length}` : TYPES[s.t].name;
+    const body = () => `${now()}<div class="types">${TYPE_KEYS.filter((k) => byReps || ['n', 'w', 'd', 'top', 'bo'].includes(k)).map((k) => `<button type="button" class="type${s.t === k ? ' on' : ''}" data-a="type" data-v="${k}" aria-pressed="${s.t === k}"><span class="tag t-${k}">${TYPES[k].tag || '1'}</span>${esc(TYPES[k].name)}</button>`).join('')}</div><p class="hint">${esc(TYPES[s.t].info)}</p>
       ${this.tpl ? '' : toggle('fail', s.fail, 'Bis zum Versagen', 'Keine saubere Wiederholung mehr möglich')}
       ${mode === 'off' || !byReps ? '' : `<div class="line"><span class="grow"><b>${mode === 'rpe' ? 'RPE' : 'Wiederholungen in Reserve'}</b></span></div>${segments('rir', [...[0, 0.5, 1, 1.5, 2, 3, 4].map((x) => [x, mode === 'rpe' ? num(10 - x, 1) : num(x, 1)]), ['', '–']], s[E] ?? '', 'Anstrengung')}`}
       ${this.tpl || !byReps ? '' : `<div class="line"><span class="grow"><b>Teilwiederholungen</b><small>Nach der letzten vollen Wiederholung</small></span>${stepper('p', s.p || 0, 'Teilwiederholungen')}</div>`}
       ${byReps ? `<label class="field inline"><span>Tempo <small>ab, unten, auf, oben</small></span><input name="tempo" type="text" maxlength="12" placeholder="3-1-1-0" value="${esc(s.tempo || '')}" autocomplete="off"></label>` : ''}
       ${this.tpl ? '' : `<label class="field"><span>Notiz zum Satz</span><input name="note" type="text" maxlength="140" value="${esc(s.note || '')}" autocomplete="off"></label>`}
       <div class="grid-3 acts"><button type="button" class="pick" data-a="copy">${ic('copy')}Duplizieren</button><button type="button" class="pick" data-a="drop">${ic('arrowDown')}Dropsatz</button><button type="button" class="pick danger" data-a="del">${ic('trash')}Löschen</button></div>`;
-    const redo = (d) => { this.save(); const b = $('[data-body]', d), y = b.closest('.sheet-body').scrollTop; b.innerHTML = body(); bind(d); b.closest('.sheet-body').scrollTop = y; };
+    const redo = (d) => { this.save(); this.redraw(i); const b = $('[data-body]', d), y = b.closest('.sheet-body').scrollTop; b.innerHTML = body(); bind(d); b.closest('.sheet-body').scrollTop = y; };
     const bind = (d) => { for (const n of $$('input', d)) n.oninput = () => { s[n.name] = n.value.trim() || undefined; if (!s[n.name]) delete s[n.name]; this.save(); }; };
     const act = await openSheet({
-      title: `${exercise(it.ex).name}`, cls: 'set-sheet', html: `<div data-body>${body()}</div>`,
+      title: `${nth}: ${e.name}`, cls: 'set-sheet', html: `<div data-body>${body()}</div>`,
       on: {
         type: (el) => { s.t = el.dataset.v; if (!TYPES[s.t].mini) delete s.mini; redo(el.closest('dialog')); },
         fail: (el) => { s.fail = !s.fail; if (s.fail) s.rir = 0; else { delete s.fail; delete s.rir; } redo(el.closest('dialog')); },

@@ -165,6 +165,41 @@ const SECTIONS = {
     if (await page.locator('[data-tpl] [data-a=update]').count()) { await page.click('[data-tpl] [data-a=update]'); await settle(page); ok('template can be updated', await store(page, (x) => x.templateById('t1').items.length >= 2)); }
   },
 
+  // ---- rest, sets and the way back from the background ----
+  async rest({ page }) {
+    const turn = (v) => page.evaluate((x) => { if (x === 'hidden') Object.defineProperty(document, 'visibilityState', { value: x, configurable: true }); else delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); }, v);
+    const rest = (sec, kind = 'set') => page.evaluate(([n, k]) => import('./js/live.js').then((m) => m.startRest(n, {}, k)), [sec, kind]), sets = () => store(page, (st) => st.S.active.items[0].sets.map((x) => ({ w: x.w, r: x.r, rir: x.rir, fail: !!x.fail })));
+    const hush = () => page.evaluate(() => { const m = document.querySelector('#msg'); if (m) { m.hidden = true; m.textContent = ''; } });
+    await store(page, (st) => st.setActive({ id: 'w-r', name: 'Beine', start: Date.now(), items: [{ k: 'k1', ex: 'beinpresse', sets: [1, 2, 3].map((r) => ({ t: 'n', w: 100, r: 10 + r, done: 1 })) }] })); await go(page, '/workout');
+
+    // effort of one set stays with that set
+    const tag = (j) => page.locator('.ex .set').nth(j).locator('.settag');
+    await tag(1).click(); await settle(page, 300); ok('sheet names the set', /^Satz 2: /.test(await page.locator('.set-sheet h2').innerText()) && /100 kg × 12/.test(await page.locator('.set-now').innerText()), await page.locator('.set-sheet').innerText()); await page.click('.set-sheet [data-a=fail]');
+    ok('table follows at once', /^F$/.test((await tag(1).innerText()).trim()), await tag(1).innerText()); await closeTop(page); await tag(2).click(); await settle(page, 300); ok('third set is named', /^Satz 3: /.test(await page.locator('.set-sheet h2').innerText())); await page.click('.set-sheet [data-a=rir][data-v="0.5"]'); await settle(page);
+    const half = await sets(); ok('half a rep in reserve only there', half[1].fail && half[1].rir === 0 && half[2].rir === 0.5 && !half[2].fail && half[0].rir === undefined, JSON.stringify(half));
+    const late = await page.evaluate(() => { const d = document.querySelector('.set-sheet'); d.querySelector('[data-a=close]').click(); d.querySelector('[data-a=rir][data-v="4"]').click(); return true; }); await settle(page, 300); ok('a closing sheet takes no taps', late && (await sets())[2].rir === 0.5, JSON.stringify(await sets()));
+    await page.locator('.ex .set').nth(0).locator('.cell[data-f=r]').click(); await settle(page); const size = page.viewportSize(); await page.setViewportSize({ width: 320, height: 568 }); await settle(page, 300); await audit(page, 'keypad small'); await page.setViewportSize(size); await page.click('.keypad .eff[data-k="rir0.5"]'); await settle(page); ok('keypad knows 0.5', (await sets())[0].rir === 0.5 && (await sets())[1].fail, JSON.stringify(await sets())); await page.click('.keypad .k[data-k=hide]').catch(() => {}); await settle(page);
+
+    // end of the rest
+    await page.click('.topbar h1').catch(() => {}); await rest(1); await page.waitForTimeout(1500); ok('end of the rest is shown', /^Pause vorbei/.test(await toast(page)), await toast(page)); await hush();
+    await page.evaluate(() => import('./js/store.js').then((st) => { st.S.active.rest = { kind: 'set', start: Date.now() - 170e3, until: Date.now() - 80e3 }; })); await turn('hidden'); await turn('visible'); await page.waitForTimeout(150); ok('late return says how long', /^Pause seit 1:2\d vorbei/.test(await toast(page)), await toast(page)); await hush();
+    await rest(60); await turn('hidden'); await turn('visible'); await page.waitForTimeout(150); ok('a running rest goes on', /^(1:00|0:5\d)$/.test(await page.locator('.dock-t b').innerText()) && !(await toast(page)), await page.locator('.dock-t b').innerText());
+
+    // sound: the context works, and an element steps in when it does not
+    const heard = await page.evaluate(async () => {
+      const m = await import('./js/live.js'), log = [], start = AudioScheduledSourceNode.prototype.start, play = HTMLMediaElement.prototype.play;
+      AudioScheduledSourceNode.prototype.start = function (...a) { log.push('ctx'); return start.apply(this, a); }; HTMLMediaElement.prototype.play = function () { log.push(this.src.slice(0, 5)); return Promise.resolve(); };
+      if (!navigator.audioSession) Object.defineProperty(navigator, 'audioSession', { value: { type: 'auto' }, configurable: true });
+      m.unlockAudio(); await new Promise((r) => setTimeout(r, 300)); await m.beep([880]); const a = log.splice(0);
+      const state = Object.getOwnPropertyDescriptor(BaseAudioContext.prototype, 'state'); Object.defineProperty(BaseAudioContext.prototype, 'state', { get: () => 'interrupted', configurable: true }); await m.beep([880, 1320]); const b = log.splice(0); Object.defineProperty(BaseAudioContext.prototype, 'state', state);
+      AudioScheduledSourceNode.prototype.start = start; HTMLMediaElement.prototype.play = play; return { a: a.join(), b: b.join(), type: navigator.audioSession.type };
+    });
+    ok('sound falls back', ['ctx', 'blob:'].includes(heard.a) && heard.b === 'blob:' && heard.type === 'ambient', JSON.stringify(heard));
+
+    // killed in the background
+    await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true })); await page.evaluate(() => { location.hash = '#/'; }); await page.reload(); await up(page); ok('installed app returns to the workout', await page.evaluate(() => location.hash === '#/workout')); await page.click('[data-a=min]'); await settle(page, 300); ok('and the way back works', await page.evaluate(() => ['', '#/'].includes(location.hash)), await page.evaluate(() => location.hash));
+  },
+
   async blank({ page }) {
     await page.click('[data-a=blank]'); await settle(page, 300); await audit(page, 'empty workout'); await page.click('[data-a=add]'); await settle(page, 300);
     await page.fill('.picker .search input', 'bankdr'); await settle(page); for (const i of [0, 1]) await page.locator('.picker .ex-main').nth(i).click();

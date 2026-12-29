@@ -27,9 +27,11 @@ export function openSheet({ title, html, cls = '', on = {}, mount, full = false,
       const t = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 170;
       if (t) setTimeout(end, t); else end();
     };
-    actions(d, { close: () => close(), ...Object.fromEntries(Object.entries(on).map(([k, f]) => [k, (el, e) => f(el, e, close)])) });
-    let downOutside = false;
-    d.addEventListener('pointerdown', (e) => { downOutside = e.target === d; });
+    // a closing sheet takes no more taps, and one that began before the sheet was there does not count
+    let downOutside = false, down = false;
+    const born = Date.now(), live = (f) => (el, e) => { if (!gone && (down || !e.detail || Date.now() - born > 400)) f(el, e, close); };
+    actions(d, { close: live(() => close()), ...Object.fromEntries(Object.entries(on).map(([k, f]) => [k, live(f)])) });
+    d.addEventListener('pointerdown', (e) => { down = true; downOutside = e.target === d; });
     d.addEventListener('click', (e) => { if (e.target === d && downOutside) close(); });
     d.addEventListener('cancel', (e) => { e.preventDefault(); close(); });
     open.add(close);

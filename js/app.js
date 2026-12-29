@@ -93,6 +93,11 @@ function tickMini() {
   t.innerHTML = r ? `${ic('timer')}${clock(Math.ceil(r.left))}` : clock(elapsed() / 1000); t.classList.toggle('rest', !!r);
   $('.mini-bar', mini).style.width = r ? `${r.part * 100}%` : '0';
 }
+on('rest', ({ detail: d }) => {
+  if (!d?.over || (d.kind === 'mini' && d.late < 5)) return;
+  if (d.late >= 5) toast(`Pause seit ${clock(d.late)} vorbei`, null, 8000);
+  else if (!$('#msg:not([hidden]) button')) toast('Pause vorbei', null, 2500);
+});
 on('tick', tickMini); on('rest', tickMini); on('active', drawMini);
 // the workout went on in a second window
 on('sync', () => { if (['/', '/workout'].includes(path()) && !sheetOpen()) refresh(); else drawMini(); });
@@ -114,13 +119,16 @@ on('error', () => { if (Date.now() - told > 20000) { told = Date.now(); toast('S
 
 // iOS text size: follow it, but cap it so the set table stays intact
 if (parseFloat(getComputedStyle(root).fontSize) > 21) root.style.fontSize = '21px';
-document.addEventListener('pointerdown', () => { if (S.active) unlockAudio(); }, { capture: true, passive: true });
+// touchend and click are the events iOS accepts for sound
+for (const t of ['touchend', 'click']) document.addEventListener(t, () => { if (S.active) unlockAudio(); }, { capture: true, passive: true });
 
 // ---------- Start ----------
 try { await init(); } catch (e) { console.error(e); toast('Der Speicher ist nicht erreichbar. Eingaben gehen beim Schließen verloren.'); S.ready = true; }
 applyLook();
 if (history.state?.i === undefined) history.replaceState({ i: 0 }, '');
 resume();
+// iOS closes installed apps in the background after a while: back into the running workout, not to the start page
+if (S.active && path() === '/' && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) history.pushState({ i: 1 }, '', '#/workout');
 await render();
 root.classList.add('up');
 startSync();
