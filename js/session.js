@@ -2,7 +2,8 @@
 // Pure functions, tested in tools/check.mjs.
 //
 // Workout  { id, name, start, end, note, tpl?, items: [item] }
-// item     { k, ex, note?, ss?, rest?, sides?, goal?: [lo, hi], sets: [set] }
+// item     { k, ex, note?, ss?, rest?, sides?, goal?: [lo, hi], sets: [set],
+//            pos?: place in the plan (1, 2, …), was?: planned exercise when another one replaced it for this workout }
 // set      { t, w, r, r2?, mini?: [reps], p?, s, d, fail?, rir?, tempo?, note?, done: timestamp,
 //            targets: gw (weight), lo, hi (reps), gs (seconds), gd (metres), gr (RIR), auto: gw was calculated }
 // Template { id, name, folder, order, note?, items: [{ ex, ss?, rest?, note?, sides?, sets: [{ t, w?, lo?, hi?, s?, d?, rir?, tempo? }] }] }
@@ -22,11 +23,12 @@ export const fieldsOf = (it, kind) => (it.sides && FIELDS[kind].includes('r') ? 
 export const emptyWorkout = (name = 'Training', now = Date.now()) => ({ id: uid('w-'), name, start: now, items: [] });
 
 export function fromTemplate(t, now = Date.now()) {
-  return clean({ id: uid('w-'), name: t.name, start: now, tpl: t.id, note: '', items: t.items.map((it) => newItem(it.ex, it.sets.map((s) => clean({ t: s.t || 'n', gw: s.w, lo: s.lo, hi: s.hi, gs: s.s, gd: s.d, gr: s.rir, tempo: s.tempo })), { ss: it.ss, rest: it.rest, note: it.note, sides: it.sides })) });
+  return clean({ id: uid('w-'), name: t.name, start: now, tpl: t.id, note: '', items: t.items.map((it, i) => newItem(it.ex, it.sets.map((s) => clean({ t: s.t || 'n', gw: s.w, lo: s.lo, hi: s.hi, gs: s.s, gd: s.d, gr: s.rir, tempo: s.tempo })), { ss: it.ss, rest: it.rest, note: it.note, sides: it.sides, pos: i + 1 })) });
 }
-/** The same workout again: same exercises, set types and targets, values come back as hints. */
+/** The same workout again: same exercises, set types and targets, values come back as hints. With a template that one stays the plan. */
 export function fromWorkout(w, now = Date.now()) {
-  return clean({ id: uid('w-'), name: w.name, start: now, tpl: w.tpl, items: w.items.map((it) => newItem(it.ex, it.sets.map((s) => clean({ t: s.t, lo: s.lo, hi: s.hi, gr: s.gr, tempo: s.tempo })), { ss: it.ss, rest: it.rest, sides: it.sides })) });
+  const kept = w.tpl && w.items.some((it) => it.pos);
+  return clean({ id: uid('w-'), name: w.name, start: now, tpl: w.tpl, items: w.items.map((it, i) => newItem(it.ex, it.sets.map((s) => clean({ t: s.t, lo: s.lo, hi: s.hi, gr: s.gr, tempo: s.tempo })), { ss: it.ss, rest: it.rest, sides: it.sides, pos: kept ? it.pos : i + 1, was: kept ? it.was : undefined })) });
 }
 /**
  * Template from a finished workout. goalOf(ex) returns the default rep range, used where the workout has no targets.
@@ -45,10 +47,38 @@ export function toTemplate(w, goalOf, kindOf, old) {
 /** A template in the shape of a workout and back, so the same editor works for both. */
 export const openTemplate = (t) => { const w = fromTemplate(t); return { ...w, id: t.id, note: t.note || '', folder: t.folder, order: t.order }; };
 export const closeTemplate = (d) => clean({ id: d.id, name: d.name, folder: d.folder, order: d.order, note: d.note, items: d.items.map((it) => clean({ ex: it.ex, ss: it.ss, rest: it.rest, sides: it.sides, note: it.note, sets: it.sets.map((s) => clean({ t: s.t, w: s.gw, lo: s.lo, hi: s.hi, s: s.gs, d: s.gd, rir: s.gr, tempo: s.tempo })) })) });
-/** True when the exercises, set counts or set types differ from the template. */
+/** True when the exercises, set counts or set types differ from the template. Swaps and the order count for one workout only. */
 export function differs(w, t) {
   const sig = (items) => items.map((it) => `${it.ex}|${it.ss || ''}|${it.sets.map((s) => s.t || 'n').join('')}`).join(';');
-  return sig(w.items) !== sig(t.items);
+  return sig(planned(w).items) !== sig(t.items);
+}
+
+// ---------- Plan and reality ----------
+/** Sorts by the first finished set. Supersets stay together, places in the plan are only kept when something was different.
+ *  tidied: time of "tick off the rest". Nobody knows when those exercises were done, so they stay behind the one before them. */
+export function byTime(w, tidied) {
+  let prev = 0;
+  const first = (it) => { const t = Math.min(...it.sets.map((s) => s.done || Infinity)); return (prev = t === tidied ? prev : t); }, order = (a, b) => (a.at === b.at ? 0 : a.at - b.at), blocks = [];
+  for (let i = 0; i < w.items.length;) {
+    const [, b] = groupAt(w.items, i), l = w.items.slice(i, b + 1).map((it) => ({ it, at: first(it) })).sort(order);
+    blocks.push({ l, at: l[0].at }); i = b + 1;
+  }
+  w.items = tidyGroups(blocks.sort(order).flatMap((x) => x.l.map((y) => y.it)));
+  if (!reordered(w) && !w.items.some((it) => it.was)) for (const it of w.items) delete it.pos;
+  return w;
+}
+/** True when the exercises were done in another order than planned. */
+export const reordered = (w) => { const l = w.items.flatMap((it) => it.pos || []); return l.some((p, i) => i && p < l[i - 1]); };
+/** The workout as the plan had it: planned exercises in the planned order. Added exercises stay behind the one before them. */
+export function planned(w) {
+  const rows = []; let at = 0;
+  for (const { was, ...it } of clone(w.items)) {
+    at = it.pos || at;
+    // swapped halfway: both parts are one exercise in the plan
+    const ex = was || it.ex, half = it.pos && rows.find((r) => r.it.pos === it.pos && r.it.ex === ex);
+    if (half) half.it.sets.push(...it.sets); else rows.push({ at, it: { ...it, ex } });
+  }
+  return { ...w, items: tidyGroups(rows.sort((a, b) => a.at - b.at).map((r) => r.it)) };
 }
 
 // ---------- Hints ----------

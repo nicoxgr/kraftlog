@@ -15,7 +15,7 @@ import { openSheet, menu, promptText, toast } from './ui/sheet.js';
 import { showKeypad, hideKeypad, keypadHead, keypadHeight } from './ui/keypad.js';
 import { swipeRows, sortable } from './ui/gestures.js';
 import { pickExercises } from './ui/picker.js';
-import { partKey } from './ui/exlist.js';
+import { swapSheet } from './ui/swap.js';
 import { plateText, platesSheet, warmSheet, restSheet, goalSheet, jumpSheet, hasBar } from './ui/tools.js';
 
 const raw = (x) => (x === undefined || x === null ? '' : String(Math.round(x * 100) / 100).replace('.', ','));
@@ -106,6 +106,7 @@ export class Editor {
       ${grouped && i === a ? `<button type="button" class="ss-tag" data-a="ssmenu" data-i="${i}">${ic('link')}Supersatz ${String.fromCharCode(64 + it.ss)}<small>${b - a + 1} Übungen</small></button>` : ''}
       <header class="ex-head"><button type="button" class="ex-name" data-a="show" data-i="${i}">${thumb(e, 'sm')}<span class="grow"><b>${esc(e.name)}</b></span></button><button type="button" class="icon-btn" data-a="exmenu" data-i="${i}" aria-label="Optionen für ${esc(e.name)}">${ic('more')}</button></header>
       <div class="ex-meta"><button type="button" class="tiny" data-a="goal" data-i="${i}" aria-label="Zielbereich ${goalText(goal, kinds)}, ändern">${ic('target')}${goalText(goal, kinds)}</button><button type="button" class="tiny" data-a="rest" data-i="${i}" aria-label="Pause ${rest ? clock(rest) : 'aus'}, ändern">${ic('timer')}${rest ? clock(rest) : 'Aus'}</button></div>
+      ${this.tpl || !it.was ? '' : `<p class="ex-was">${ic('swap')}<span>Statt ${esc(exercise(it.was).name)}</span></p>`}
       ${p.note ? `<button type="button" class="ex-note pinned" data-a="pinned" data-i="${i}">${ic('pin')}<span>${esc(p.note)}</span></button>` : ''}
       ${it.note ? `<button type="button" class="ex-note" data-a="note" data-i="${i}">${ic('note')}<span>${esc(it.note)}</span></button>` : ''}
       ${hint}
@@ -466,7 +467,7 @@ export class Editor {
       { id: 'warm', label: 'Aufwärmsätze berechnen', icon: 'warm', hidden: e.kind !== 'w' },
       { id: 'ss', label: grouped ? 'Weitere Übung in den Supersatz' : 'Supersatz bilden', icon: 'link' },
       { id: 'unss', label: 'Aus dem Supersatz lösen', icon: 'x', hidden: !grouped },
-      { id: 'swap', label: 'Übung ersetzen', icon: 'swap' },
+      { id: 'swap', label: 'Übung ersetzen', icon: 'swap', sub: this.live ? 'Passende Alternativen, nur für dieses Training' : 'Passende Alternativen' },
       { id: 'order', label: 'Reihenfolge ändern', icon: 'sort', hidden: this.items.length < 2 },
       { id: 'note', label: 'Notiz', icon: 'note', sub: this.tpl ? 'Steht in jedem Training mit dieser Vorlage' : 'Nur für dieses Training' },
       { id: 'pin', label: 'Angeheftete Notiz', icon: 'pin', sub: 'Erscheint immer bei dieser Übung, zum Beispiel Sitzhöhe 4' },
@@ -529,22 +530,27 @@ export class Editor {
     this.save(); this.render();
   }
   async swap(i) {
-    const it = this.items[i], r = await pickExercises({ title: 'Übung ersetzen', multi: false, part: partKey(this.ex(i)) }), ex = r?.ids[0];
+    const it = this.items[i], ex = await swapSheet({
+      ex: it.ex, was: it.was, skip: this.items.map((x) => x.ex), docId: this.doc.id,
+      note: this.live && S.active.tpl ? 'Gilt nur für dieses Training, deine Vorlage bleibt, wie sie ist.' : '',
+    });
     if (!ex || ex === it.ex) return;
     const F = FIELDS[exercise(ex).kind], same = F.includes('r') === FIELDS[this.ex(i).kind].includes('r');
     if (this.mode === 'log') {
       // the sets were done, only the name was wrong: keep every value the new exercise can hold
       const lost = [...['w', 'r', 's', 'd'].filter((f) => !F.includes(f)), ...(F.includes('r') ? [] : ['r2', 'mini', 'p', 'lo', 'hi'])];
-      const next = clean({ ...it, ex, rest: undefined, sets: it.sets.map((s) => { const o = { ...s }; for (const f of lost) delete o[f]; return o; }) });
+      const next = clean({ ...it, ex, was: it.was === ex ? undefined : it.was, rest: undefined, sets: it.sets.map((s) => { const o = { ...s }; for (const f of lost) delete o[f]; return o; }) });
       return this.undoable(`Ersetzt durch ${exercise(ex).name}`, () => { this.items[i] = next; }, () => { const at = this.items.indexOf(next); if (at >= 0) this.items[at] = it; });
     }
     if (this.live && S.active.watch?.k === it.k) this.stopWatch();
     const done = it.sets.filter((s) => s.done), open = it.sets.filter((s) => !s.done), from = open.findIndex((s) => cls(s) !== 'd'), fresh = this.make(ex);
     // the plan stays, only its weights belong to the old exercise
     const sets = same && from >= 0 ? open.slice(from).map((s) => clean({ t: s.t, lo: s.lo, hi: s.hi, gr: s.gr, gs: s.gs, gd: s.gd, tempo: s.tempo })) : done.length ? fresh.sets.slice(0, Math.max(1, open.length)) : fresh.sets;
-    const next = clean({ ...fresh, ss: it.ss, rest: it.rest, sets });
-    if (done.length) { it.sets = done; this.items.splice(i + 1, 0, next); } else this.items[i] = next;
-    if (open.includes(this.cur)) this.cur = next.sets[0];
+    // the plan is remembered, the log then shows what was replaced
+    const plan = it.was || it.ex, before = this.items[i - 1], next = clean({ ...fresh, ss: it.ss, rest: it.rest, pos: it.pos, was: this.live && it.pos && plan !== ex ? plan : undefined, sets });
+    if (!done.length && it.pos && before?.pos === it.pos && before.ex === ex) { before.sets.push(...sets); this.items.splice(i, 1); }
+    else if (done.length) { it.sets = done; this.items.splice(i + 1, 0, next); } else this.items[i] = next;
+    if (open.includes(this.cur)) this.cur = sets[0];
     this.save(); this.render();
   }
   async order() {

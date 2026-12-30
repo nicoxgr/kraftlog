@@ -83,3 +83,4 @@ export function toast(text, action, ms = 4000) {
   if (action) t.querySelector('button').onclick = () => { t.hidden = true; action.run(); };
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, action ? Math.max(ms, 6000) : ms);
 }
+export function hideToast() { const t = $('#msg'); if (t) t.hidden = true; }

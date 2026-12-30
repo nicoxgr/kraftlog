@@ -15,6 +15,7 @@ Alle Daten liegen auf dem Gerät (IndexedDB). Unter Einstellungen > Daten lassen
 ## Was sie kann
 
 - **Training:** Sätze mit Gewicht und Wiederholungen, Zahlenfeld mit Scheibenrechner, Werte vom letzten Mal, Vorschlag zur Steigerung, Pausentimer mit Ton, Rekorde in Echtzeit
+- **Umplanen im Training:** passende Alternativen, wenn ein Gerät belegt ist, und die Reihenfolge, in der du die Übungen wirklich gemacht hast. Beides steht im Verlauf, die Vorlage bleibt unverändert
 - **Satzarten:** Aufwärmsatz, Dropsatz (bis dreifach), Supersatz und Giant Set, Rest-Pause, Myo-Reps, Cluster, Top-Satz und Back-off, AMRAP, Lengthened Partials, exzentrisch betont, Blood Flow Restriction. Dazu Versagen, Wiederholungen in Reserve, Teilwiederholungen, Tempo, Notizen und getrennte Seiten
 - **Vorlagen:** Ordner, Zielbereiche, eigene Pausen, zehn fertige Pläne für 2 bis 6 Tage, Vorlagen aus dem bisherigen Verlauf
 - **Übungen:** über 330 Übungen, davon 38 für Reha und Mobilität, eigene Übungen mit übernommener Animation
@@ -52,6 +53,7 @@ Die App lädt den Stand nach jedem Training, beim Öffnen und beim Verlassen als
 | `js/sync.js`, `js/coach.js` | Kopie in ein privates GitHub-Repo, Tipps von dort |
 | `js/alarm.js`, `server/` | Alarm bei gesperrtem iPhone über einen eigenen Dienst |
 | `js/calc.js`, `js/session.js`, `js/live.js` | Rechenregeln (1RM, Volumen, Steigerung), Aufbau eines Trainings, laufendes Training und Pause |
+| `js/similar.js` | Alternativen zu einer Übung nach Muskeln, Satzart und Gerät |
 | `js/editor.js` | Übungen und Sätze bearbeiten, gemeinsam für Training, Vorlagen und Verlauf |
 | `js/views/`, `js/ui/` | Bildschirme und Bausteine |
 | `js/csv.js` | Import aus Strong, Export als Tabelle |
@@ -75,7 +77,7 @@ Nur die Werkzeuge brauchen Node und Playwright (`npm install`, dann `npx playwri
 | Skript | Prüft |
 |---|---|
 | `tools/check.mjs` (`npm run check`) | ohne Browser: Katalog, Texte, Pläne, Artikel, jede Animation auf Reichweite und Bodenkontakt, Rechenregeln, CSV, Alarmdienst mit nachgestelltem ntfy, Dateiliste |
-| `tools/e2e.mjs` | in WebKit und Chromium: alle Bildschirme samt Layout, ein ganzes Training, Pause und Rückkehr aus dem Hintergrund, Vorlagen, Pläne, Import, Backup, Cloud-Sync und Tipps mit nachgestelltem GitHub, Alarm mit nachgestelltem Dienst, kleiner Bildschirm, dunkles Design, Offline-Start und Update |
+| `tools/e2e.mjs` | in WebKit und Chromium: alle Bildschirme samt Layout, ein ganzes Training, Tausch und Reihenfolge, Pause und Rückkehr aus dem Hintergrund, Vorlagen, Pläne, Import, Backup, Cloud-Sync und Tipps mit nachgestelltem GitHub, Alarm mit nachgestelltem Dienst, kleiner Bildschirm, dunkles Design, Offline-Start und Update |
 
 `node tools/e2e.mjs --only=webkit --part=workout --shots=<Ordner>` beschränkt den Lauf und legt Bilder ab.
 

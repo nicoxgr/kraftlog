@@ -9,7 +9,7 @@ import { $ } from '../ui/dom.js';
 import { ic } from '../ui/icons.js';
 import { bodyMap } from '../ui/body.js';
 import { menu, confirm, toast } from '../ui/sheet.js';
-import { workoutCard, workoutStats, stats, setLines, muscleBars, heat, begin, asTemplate, shareWorkout, empty, head } from '../ui/parts.js';
+import { workoutCard, workoutStats, stats, setLines, muscleBars, heat, begin, asTemplate, shareWorkout, empty, head, planCard } from '../ui/parts.js';
 
 const PAGE = 20;
 let shown = PAGE, month = null;
@@ -61,7 +61,8 @@ export function entryView({ id }) {
     actions: `<button type="button" class="icon-btn" data-a="share" aria-label="Training teilen">${ic('share')}</button><button type="button" class="icon-btn" data-a="menu" aria-label="Mehr">${ic('more')}</button>`,
     html: `<section class="card"><p class="muted center" style="margin-bottom:12px">${date(w.start, 'long')}<br>${date(w.start, 'time')} bis ${date(w.end, 'time')}</p>${stats(workoutStats(w))}</section>
       ${w.note ? `<div class="ex-note" style="margin:0;width:100%">${ic('note')}<span>${esc(w.note)}</span></div>` : ''}
-      ${w.items.map((it) => { const e = exercise(it.ex), n = letters.get(it.ss); return `<section class="card log-ex${n ? ` ss ss-${((n - 1) % 6) + 1}` : ''}"><a href="#/uebung/${it.ex}"><span class="grow">${esc(e.name)}</span>${n ? `<span class="badge">Supersatz${letters.size > 1 ? ` ${String.fromCharCode(64 + n)}` : ''}</span>` : ''}</a>${it.note ? `<p class="hint">${esc(it.note)}</p>` : ''}<div>${setLines(it.sets, e.kind)}</div></section>`; }).join('')}
+      ${planCard(w)}
+      ${w.items.map((it) => { const e = exercise(it.ex), n = letters.get(it.ss); return `<section class="card log-ex${n ? ` ss ss-${((n - 1) % 6) + 1}` : ''}"><a href="#/uebung/${it.ex}"><span class="grow">${esc(e.name)}</span>${n ? `<span class="badge">Supersatz${letters.size > 1 ? ` ${String.fromCharCode(64 + n)}` : ''}</span>` : ''}</a>${it.was ? `<p class="hint">Statt ${esc(exercise(it.was).name)}</p>` : ''}${it.note ? `<p class="hint">${esc(it.note)}</p>` : ''}<div>${setLines(it.sets, e.kind)}</div></section>`; }).join('')}
       ${Object.keys(sets).length ? `${head('Trainierte Muskeln')}<section class="card">${bodyMap(heat(sets, 8))}${muscleBars(sets)}</section>` : ''}
       <div class="stack"><button type="button" class="btn primary big" data-a="again">${ic('rotate')}Nochmal trainieren</button></div>`,
     on: {

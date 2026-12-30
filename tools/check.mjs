@@ -25,7 +25,7 @@ const { ARTICLES } = await import('../data/wissen/index.js');
 const { DEFAULTS } = await import('../data/defaults.js');
 const { SPRITES } = await import('../data/sprites.js');
 const { APP_VERSION } = await import('../js/version.js');
-const C = await import('../js/calc.js'), X = await import('../js/session.js'), F = await import('../js/format.js'), V = await import('../js/csv.js'), B = await import('../js/backup.js');
+const C = await import('../js/calc.js'), X = await import('../js/session.js'), F = await import('../js/format.js'), V = await import('../js/csv.js'), B = await import('../js/backup.js'), A = await import('../js/similar.js');
 const groups = [...new Set(EXERCISES.map((e) => e.group))];
 
 /** Dashes that stand in for a comma. Ranges like 8–12 and minus signs are fine. */
@@ -133,6 +133,31 @@ test('an updated template keeps its planned weights', () => {
   const old = { id: 't', name: 'A', folder: 'f', order: 2, items: [{ ex: 'a', note: 'x', sets: [{ t: 'n', w: 60, lo: 5, hi: 8 }, { t: 'n', w: 55, lo: 5, hi: 8 }] }] };
   const w = { name: 'Heute', items: [{ ex: 'a', sets: [{ t: 'n', w: 62.5, r: 8, lo: 5, hi: 8 }, { t: 'n', w: 55, r: 8, lo: 5, hi: 8 }, { t: 'n', w: 50, r: 9 }] }, { ex: 'b', sets: [{ t: 'n', w: 20, r: 12 }] }] };
   assert.deepEqual(X.toTemplate(w, () => [8, 12], () => 'w', old), { id: 't', order: 2, folder: 'f', name: 'A', items: [{ ex: 'a', note: 'x', sets: [{ t: 'n', w: 60, lo: 5, hi: 8 }, { t: 'n', w: 55, lo: 5, hi: 8 }, { t: 'n', lo: 8, hi: 12 }] }, { ex: 'b', sets: [{ t: 'n', lo: 8, hi: 12 }] }] });
+});
+const DAY1 = { id: 't', name: 'A', items: ['a', 'b', 'c', 'd'].map((ex) => ({ ex, sets: [{ t: 'n', w: 50, lo: 8, hi: 12 }, { t: 'n', w: 50, lo: 8, hi: 12 }] })) };
+/** Runs the day. order: [exercise, set, exercise, …] in the order of the ticks, change(w) before that. */
+const live = (order, change = () => {}) => { const w = X.fromTemplate(DAY1, 1000); change(w); order.forEach(([ex, j], n) => { w.items.find((it) => it.ex === ex).sets[j].done = 2000 + n; }); return X.byTime(X.finished(w, 9e5)); };
+const all = (s) => [...s].flatMap((ex) => [[ex, 0], [ex, 1]]), ids = (w) => w.items.map((it) => it.ex).join('');
+test('the usual order leaves no trace', () => { const w = live(all('abcd')); assert.equal(ids(w), 'abcd'); assert.ok(!X.reordered(w) && !X.differs(w, DAY1) && w.items.every((it) => it.pos === undefined)); });
+test('another order is logged and not a change of the plan', () => { const w = live(all('cabd')); assert.equal(ids(w), 'cabd'); assert.ok(X.reordered(w)); assert.equal(ids(X.planned(w)), 'abcd'); assert.ok(!X.differs(w, DAY1)); assert.equal(ids(X.fromTemplate(DAY1)), 'abcd'); });
+test('an exercise that was left out is not another order', () => { const w = live(all('acd')); assert.ok(!X.reordered(w) && X.differs(w, DAY1)); });
+test('ticking everything off at once keeps the order', () => { const w = X.fromTemplate(DAY1, 1000); for (const it of w.items) for (const s of it.sets) s.done = 5000; assert.equal(ids(X.byTime(X.finished(w, 9e5))), 'abcd'); });
+test('a superset moves as a block', () => { const w = live([['c', 0], ['d', 0], ['a', 0], ['c', 1], ['d', 1], ['a', 1], ['b', 0]], (x) => X.link(x.items, 2, 3)); assert.equal(ids(w), 'cdab'); assert.deepEqual(w.items.map((it) => it.ss || 0), [1, 1, 0, 0]); assert.deepEqual(w.items.map((it) => it.pos), [3, 4, 1, 2]); });
+test('a replaced exercise counts as the planned one', () => {
+  const w = live(all('axcd'), (x) => Object.assign(x.items[1], { ex: 'x', was: 'b' })); assert.equal(ids(w), 'axcd'); assert.ok(!X.reordered(w) && !X.differs(w, DAY1)); assert.equal(ids(X.planned(w)), 'abcd');
+  w.items[0].sets.push({ t: 'n', done: 1 }); assert.ok(X.differs(w, DAY1)); assert.deepEqual(X.toTemplate(X.planned(w), () => [8, 12], () => 'w', DAY1).items.map((it) => [it.ex, it.sets.length, it.sets[0].w]), [['a', 3, 50], ['b', 2, 50], ['c', 2, 50], ['d', 2, 50]]);
+});
+test('replaced halfway is still one exercise of the plan', () => { const w = live([['a', 0], ['x', 0], ...all('bcd')], (x) => { const [s] = x.items[0].sets.splice(1, 1); x.items.splice(1, 0, X.newItem('x', [s], { pos: 1, was: 'a' })); }); assert.equal(ids(w), 'axbcd'); assert.ok(!X.differs(w, DAY1)); });
+test('the same again keeps the plan of the template', () => { const w = live(all('cabd')), r = X.fromWorkout(w); assert.equal(ids(r), 'cabd'); assert.deepEqual(r.items.map((it) => it.pos), [3, 1, 2, 4]); assert.deepEqual(X.fromWorkout({ ...w, tpl: undefined }).items.map((it) => it.pos), [1, 2, 3, 4]); });
+test('a forgotten exercise that is ticked off at the end keeps its place', () => { const w = X.fromTemplate(DAY1, 1000), t = { a: 5000, b: 2000, c: 5000, d: 3000 }; for (const it of w.items) for (const s of it.sets) s.done = t[it.ex]; assert.equal(ids(X.byTime(X.finished(w, 9e5), 5000)), 'abcd'); assert.ok(!X.reordered(X.byTime(X.finished(w, 9e5), 5000))); });
+test('an old workout without places is only sorted', () => { const w = live(all('ba'), (x) => { for (const it of x.items) delete it.pos; }); assert.equal(ids(w), 'ba'); assert.ok(!X.reordered(w)); });
+test('alternatives', () => {
+  const of = (id, o) => A.alternatives(BY_ID[id], EXERCISES, o).map((e) => e.id), has = (id, ...l) => { const r = of(id, { n: 8 }); for (const x of l) assert.ok(r.includes(x), `${id}: ${x} is missing in ${r}`); };
+  has('bankdruecken-lh', 'bankdruecken-kh', 'brustpresse-maschine'); has('latzug-breit', 'latzug-maschine', 'klimmzug'); has('beinpresse', 'beinpresse-horizontal', 'hackenschmidt', 'kniebeuge-smith'); has('seitheben-kabel', 'seitheben-kh', 'seitheben-maschine'); has('beinbeuger-sitzend', 'beinbeuger-liegend');
+  for (const e of EXERCISES) for (const x of A.alternatives(e, EXERCISES)) assert.ok(x.id !== e.id && x.tag === e.tag, `${e.id}: ${x.id}`);
+  assert.ok(!of('bankdruecken-lh', { skip: ['bankdruecken-kh'] }).includes('bankdruecken-kh'));
+  const own = { id: 'c-1', name: 'Eigene', gear: 'ma', kind: 'w', primary: ['lats'], secondary: ['biceps'], uni: false, tag: null, group: null, like: 'latzug-breit', custom: true };
+  assert.ok(A.alternatives(own, EXERCISES)[0].id.startsWith('latzug')); assert.ok(A.alternatives(BY_ID['latzug-breit'], [...EXERCISES, own], { uses: (id) => (id === 'c-1' ? 12 : 0) }).some((e) => e.id === 'c-1'));
 });
 test('finishing drops open sets', () => { const w = X.emptyWorkout('A', 1000); w.items = [mk('a', 3), mk('b', 2)]; w.items[0].sets[0] = { t: 'n', w: 50, r: 8, gw: 50, lo: 8, hi: 12, done: 5 }; const f = X.finished(w, 9e5); assert.equal(f.items.length, 1); assert.deepEqual(f.items[0].sets, [{ t: 'n', w: 50, r: 8, lo: 8, hi: 12, done: 5 }]); assert.equal(f.end, 9e5); });
 test('plates', () => { assert.deepEqual(C.plates(102.5, 20), { plates: [25, 15, 1.25], left: 0 }); assert.deepEqual(C.plates(21, 20), { plates: [], left: 1 }); assert.equal(C.plates(10, 20).left, -10); });

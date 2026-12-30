@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BY_ID } from '../data/exercises.js';
 import { GROUPS, TYPES, muscleSets, zone, bests, trend, totals, isWork, RECORDS } from '../js/calc.js';
+import { reordered } from '../js/session.js';
 import { num, date, dayStart, DAY, fold } from '../js/format.js';
 import { readPosts } from '../js/coach.js';
 
@@ -18,7 +19,7 @@ const day = (t) => date(t, 'dayY');
 
 const amount = (s) => [s.w ? `${num(s.w)} kg` : '', s.r ? `${s.r}${s.r2 != null ? `/${s.r2}` : ''}${s.mini?.length ? `+${s.mini.join('+')}` : ''}` : '', s.s ? `${s.s} s` : '', s.d ? `${num(s.d)} m` : ''].filter(Boolean).join(' × ');
 const setText = (s) => `${amount(s)}${s.t !== 'n' ? ` [${TYPES[s.t]?.name || s.t}]` : ''}${s.fail ? ' Versagen' : s.rir != null ? ` RIR ${num(s.rir)}` : ''}${s.p ? ` +${s.p} Teil-Wdh.` : ''}${s.note ? ` „${s.note}“` : ''}`;
-const line = (it) => `- ${exOf(it.ex).name}${it.ss ? ` (Supersatz ${it.ss})` : ''}: ${it.sets.filter((s) => s.done).map(setText).join(', ')}${it.note ? ` · Notiz: ${it.note}` : ''}`;
+const line = (it) => `- ${exOf(it.ex).name}${it.was ? ` (statt ${exOf(it.was).name})` : ''}${it.ss ? ` (Supersatz ${it.ss})` : ''}: ${it.sets.filter((s) => s.done).map(setText).join(', ')}${it.note ? ` · Notiz: ${it.note}` : ''}`;
 /** Main value of an exercise in one session. */
 const KEY = { w: 'e1rm', b: 'reps', r: 'reps', a: 'assist', t: 'time', tw: 'time', d: 'distance', dw: 'distance' };
 const value = (sets, kind) => { const b = bests(sets, kind), k = b[KEY[kind]] ? KEY[kind] : kind === 'b' ? 'weight' : KEY[kind]; return b[k] && { k, v: b[k].value }; };
@@ -70,4 +71,4 @@ const tips = join(dirname(file), 'coach.json');
 if (existsSync(tips)) { h('Tipps'); for (const p of readPosts(JSON.parse(readFileSync(tips, 'utf8')))) out(`- ${p.date} ${p.title}: ${['abgelehnt', 'übernommen', 'gelesen'][data.settings?.coach?.[p.id]] || 'offen'}`); }
 
 h('Letzte Trainings');
-for (const w of log.slice(-(+opt.last || 3)).reverse()) { const t = totals(w, exOf); out(`### ${w.name}, ${day(w.start)}, ${Math.round((w.end - w.start) / 6e4)} min, ${t.sets} Arbeitssätze, ${num(Math.round(t.volume))} kg\n${w.note ? `\n${w.note}\n` : ''}\n${w.items.filter((it) => it.sets.some((s) => s.done)).map(line).join('\n')}\n`); }
+for (const w of log.slice(-(+opt.last || 3)).reverse()) { const t = totals(w, exOf); out(`### ${w.name}, ${day(w.start)}, ${Math.round((w.end - w.start) / 6e4)} min, ${t.sets} Arbeitssätze, ${num(Math.round(t.volume))} kg${reordered(w) ? ', andere Reihenfolge als geplant' : ''}\n${w.note ? `\n${w.note}\n` : ''}\n${w.items.filter((it) => it.sets.some((s) => s.done)).map(line).join('\n')}\n`); }

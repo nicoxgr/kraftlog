@@ -2,16 +2,16 @@
 // so the timer is right again after iOS has frozen the app.
 
 import { S, setActive, saveActive, saveWorkout, emit, on } from './store.js';
-import { finished } from './session.js';
+import { finished, byTime } from './session.js';
 import { haptic } from './ui/dom.js';
 
 export const elapsed = (w = S.active) => (w ? Date.now() - w.start : 0);
 
 export function start(w) { setActive(w); awake(); unlockAudio(); }
-/** Saves the finished workout and returns it. When it was forgotten, it ends shortly after the last set. */
-export function finish() {
+/** Saves the finished workout and returns it. When it was forgotten, it ends shortly after the last set. tidied: see byTime */
+export function finish(tidied) {
   const last = Math.max(0, ...S.active.items.flatMap((it) => it.sets.map((s) => s.done || 0))), now = Date.now();
-  const w = finished(S.active, last && now - last > 45 * 60000 ? last + 60000 : now);
+  const w = byTime(finished(S.active, last && now - last > 45 * 60000 ? last + 60000 : now), tidied);
   saveWorkout(w);
   setActive(null); release();
   return w;

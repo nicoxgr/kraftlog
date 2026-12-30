@@ -162,7 +162,7 @@ const SECTIONS = {
     ok('finish page', await page.locator('.finish').count()); await audit(page, 'finish page');
     const w = await store(page, (x) => ({ n: x.S.workouts.length, items: x.S.workouts.find((y) => y.tpl === 't1')?.items.map((i) => i.sets.length), active: x.S.active }));
     ok('only done sets are kept', w.n === 17 && !w.active && JSON.stringify(w.items) === '[1,1]', JSON.stringify(w));
-    if (await page.locator('[data-tpl] [data-a=update]').count()) { await page.click('[data-tpl] [data-a=update]'); await settle(page); ok('template can be updated', await store(page, (x) => x.templateById('t1').items.length >= 2)); }
+    if (await page.locator('[data-tpl] [data-a=update]').count()) { ok('changing the template has to wait', await page.locator('[data-tpl] [data-a=update]').isDisabled()); await page.locator('[data-tpl]').scrollIntoViewIfNeeded(); await audit(page, 'question about the template'); await page.click('[data-tpl] [data-a=update]'); await settle(page); ok('template can be updated', await store(page, (x) => x.templateById('t1').items.length >= 2)); }
   },
 
   // ---- rest, sets and the way back from the background ----
@@ -209,6 +209,29 @@ const SECTIONS = {
     await page.locator('#msg button').click(); await settle(page, 300); ok('and can be restored', await store(page, (s) => s.S.active?.items.length === 2));
   },
 
+  // ---- machine taken: another exercise, another order, the template stays ----
+  async plan({ page }) {
+    const T = { id: 'tp', name: 'Probe', order: 9, items: ['latzug-breit', 'beinpresse', 'seitheben-kabel'].map((ex) => ({ ex, sets: [1, 2].map(() => ({ t: 'n', w: 40, lo: 8, hi: 12 })) })) };
+    await seed(page); await store(page, (s, t) => s.saveTemplate(t), T); await go(page, '/verlauf'); const plan = await store(page, (s) => JSON.stringify(s.templateById('tp')));
+    const begin = async () => { await go(page, '/verlauf'); await go(page, '/'); await page.click('.tpl[data-id=tp]'); await settle(page); await page.click('.preview .btn.primary'); await page.waitForSelector('.ex'); await settle(page, 300); };
+    const ex = (i) => page.locator('.ex').nth(i), act = (fn) => store(page, (s, f) => (0, eval)(`(${f})`)(s.S.active), fn.toString()), menu = async (i, id) => { await ex(i).locator('[data-a=exmenu]').click(); await settle(page); await page.click(`.menu-row[data-id=${id}]`); await settle(page, 300); };
+    const tick = async (i) => { for (let n = 0; n < 2; n++) { const s = ex(i).locator('.set:not(.done)').first(), w = s.locator('.cell[data-f=w]'); await w.click(); await settle(page); for (const k of ['4', '0', 'next', '9', 'next']) await page.click(`.keypad .k[data-k="${k}"]`); await settle(page, 200); if (await page.locator('.keypad').isVisible().catch(() => false)) { await page.click('.keypad .k[data-k=hide]').catch(() => {}); await settle(page); } } };
+    const end = async () => { await page.click('[data-a=end]'); await settle(page); if (await page.locator('.sheet [data-id=yes], .sheet [data-id=ok]').count()) await page.locator('.sheet [data-id=yes], .sheet [data-id=ok]').first().click(); await page.waitForSelector('.finish'); await settle(page, 400); };
+
+    await begin(); await menu(0, 'swap'); await audit(page, 'alternatives'); ok('alternatives are offered', (await page.locator('.swap .ex-main').count()) === 8 && await page.locator('.swap .ex-main[data-id=latzug-maschine]').count() && /Vorlage/.test(await page.locator('.swap .hint').innerText()));
+    await page.locator('.swap [data-a=info]').first().click(); await settle(page, 400); ok('an alternative can be looked at', await page.locator('dialog.ex-sheet').count()); await closeTop(page); await settle(page, 200);
+    await page.click('.swap .ex-main[data-id=latzug-maschine]'); await settle(page, 300); const x = await act((a) => a.items[0]); ok('the plan goes on with the alternative', x.ex === 'latzug-maschine' && x.was === 'latzug-breit' && x.sets.length === 2 && x.sets[0].lo === 8 && /Statt Latzug breit/.test(await ex(0).locator('.ex-was').innerText()), JSON.stringify(x)); await audit(page, 'replaced exercise');
+    await menu(0, 'swap'); ok('the planned one is on top', (await page.locator('.swap .ex-main').first().getAttribute('data-id')) === 'latzug-breit'); await page.locator('.swap .ex-main').first().click(); await settle(page, 300); ok('and comes back', await act((a) => a.items[0].ex === 'latzug-breit' && !a.items[0].was && a.items.length === 3) && !(await page.locator('.ex-was').count()));
+    await menu(0, 'swap'); await page.click('.swap .ex-main[data-id=latzug-maschine]'); await settle(page, 300);
+    await tick(2); await tick(0); await tick(1); await end(); await audit(page, 'finish page with changes'); ok('no leftover message', !(await page.locator('#msg:not([hidden])').count()));
+    const w = await store(page, (s) => s.S.workouts.find((y) => y.tpl === 'tp')); ok('the log has the real order', w.items.map((i) => i.ex).join() === 'seitheben-kabel,latzug-maschine,beinpresse', JSON.stringify(w.items.map((i) => [i.ex, i.pos, i.was])));
+    const diff = await page.locator('[data-plan]').innerText(); ok('the summary says what was different', /statt Latzug breit/.test(diff) && /Reihenfolge/.test(diff) && /bleibt/.test(diff), diff); ok('no question about the template', !(await page.locator('[data-tpl]').count()));
+    ok('the template is untouched', (await store(page, (s) => JSON.stringify(s.templateById('tp')))) === plan);
+    await go(page, `/verlauf/${w.id}`); await audit(page, 'entry with changes'); ok('the entry shows both', /Geplant war: Latzug breit.*Beinpresse.*Seitheben/s.test(await page.locator('[data-plan]').innerText()) && await page.getByText('Statt Latzug breit (Kabel)').count());
+    await begin(); ok('next time starts as planned', await act((a) => a.items.map((i) => i.ex).join() === 'latzug-breit,beinpresse,seitheben-kabel'));
+    for (const i of [0, 1, 2]) await tick(i); await end(); ok('the usual way needs no note', !(await page.locator('[data-plan]').count()) && !(await page.locator('[data-tpl]').count()));
+  },
+
   // ---- taps with a finger, corrections, unsaved changes ----
   async edits({ page }) {
     await seed(page); await store(page, (s) => { const t = s.templateById('t1'); return s.saveTemplate({ ...t, items: [...t.items, { ex: 'crunch', sets: [{ t: 'n', lo: 10, hi: 15 }] }] }); });
@@ -232,14 +255,14 @@ const SECTIONS = {
     // removing and undoing, with something entered in between
     await menu(5, 'del'); ok('exercise is removed', await act((a) => a.items.length === 5)); await page.locator('.ex').nth(2).locator('.set:not(.done) .tick').first().click(); await settle(page); if (!(await page.locator('#msg button').count())) ok('undo is still offered', false); else { await page.locator('#msg button').click(); await settle(page); ok('undo keeps what was entered since', await act((a) => a.items.length === 6 && a.items[2].sets.filter((s) => s.done).length === 2)); }
     // another exercise halfway: finished sets stay, the plan moves on
-    const at = await act((a) => a.items.findIndex((x) => x.ex === 'bankdruecken-lh')); await menu(at, 'swap'); await audit(page, 'picker with filter'); await pick('schrägbankdrücken kurzhantel');
+    const at = await act((a) => a.items.findIndex((x) => x.ex === 'bankdruecken-lh')); await menu(at, 'swap'); await page.click('.swap [data-a=all]'); await settle(page, 300); await audit(page, 'picker with filter'); await pick('schrägbankdrücken kurzhantel');
     const sw = await act((a) => a.items.map((x) => [x.ex, x.sets.length, x.sets.filter((s) => s.done).length, x.sets.at(-1).lo])); ok('swapping keeps finished sets and the plan', sw[at][0] === 'bankdruecken-lh' && sw[at][1] === 2 && sw[at][2] === 2 && sw[at + 1][1] === 1 && sw[at + 1][3] === 5, JSON.stringify(sw));
     await page.click('[data-a=end]'); await settle(page); await page.click('.sheet [data-id=skip]'); await settle(page, 500);
 
     // correcting an entry
     const id = await store(page, (s) => s.S.workouts[1].id), entry = () => store(page, (s, i) => s.workoutById(i).items, id), vals = (x) => JSON.stringify(x.sets.map((s) => [s.t, s.w, s.r])), was = await entry();
     await go(page, `/log/${id}`); await page.click('#topbar [data-a=back]'); await settle(page, 300); ok('no question without changes', !(await page.locator('dialog[open]').count()) && !(await page.evaluate(() => location.hash.startsWith('#/log'))));
-    await go(page, `/log/${id}`); await menu(0, 'swap'); await pick('frontkniebeuge langhantel'); await page.click('#topbar [data-a=save]'); await settle(page, 300); const now = await entry(); ok('swapping in an entry keeps the values', now[0].ex !== was[0].ex && vals(now[0]) === vals(was[0]), `${now[0].ex} ${vals(now[0])}`);
+    await go(page, `/log/${id}`); await menu(0, 'swap'); ok('an entry has no hint about the template', !(await page.locator('.swap .hint').count())); await page.click('.swap [data-a=all]'); await settle(page, 300); await pick('frontkniebeuge langhantel'); await page.click('#topbar [data-a=save]'); await settle(page, 300); const now = await entry(); ok('swapping in an entry keeps the values', now[0].ex !== was[0].ex && vals(now[0]) === vals(was[0]), `${now[0].ex} ${vals(now[0])}`);
     await go(page, `/log/${id}`); await page.fill('input[name=name]', 'Halb fertig'); await page.waitForTimeout(600); await page.reload(); await up(page); ok('unsaved changes survive a reload', (await page.locator('input[name=name]').inputValue()) === 'Halb fertig' && await page.locator('[data-a=drop]').count()); await audit(page, 'unsaved changes');
     await page.evaluate(() => { history.replaceState(null, '', '#/'); }); await page.reload(); await up(page); ok('and are offered at the start', /nicht gesicherte/i.test(await toast(page))); await page.locator('#msg button').click(); await settle(page, 300);
     await page.click('#topbar [data-a=back]'); await settle(page); ok('leaving asks', await page.locator('dialog[open] [data-id=stay]').count()); await audit(page, 'leave question'); await page.click('dialog[open] [data-id=stay]'); await settle(page); ok('staying keeps the change', (await page.locator('input[name=name]').inputValue()) === 'Halb fertig');

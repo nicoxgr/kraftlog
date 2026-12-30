@@ -60,7 +60,8 @@ export function plan(changes, { workouts, templates, folders, prefs, active }, {
       if (!exercise(c.to)) return { ...row, skip: 'Die Übung gibt es hier nicht' };
       if (a && a.kind !== exercise(c.to).kind) return { ...row, skip: 'Die Übungen werden unterschiedlich gemessen' };
       if (c.template && !t) return { ...row, skip: 'Die Vorlage gibt es nicht mehr' };
-      const uses = (x) => x.items.some((it) => it.ex === c.from), swap = (x) => ({ ...x, items: x.items.map((it) => (it.ex === c.from ? { ...it, ex: c.to } : it)) });
+      const uses = (x) => x.items.some((it) => it.ex === c.from || it.was === c.from), to = (id) => (id === c.from ? c.to : id);
+      const swap = (x) => ({ ...x, items: x.items.map(({ was, ...it }) => { const ex = to(it.ex), plan = to(was); return { ...it, ex, ...(plan && plan !== ex ? { was: plan } : {}) }; }) });
       const w = t ? [] : [...now.workouts.values()].filter(uses), tpl = (t ? [t] : [...now.templates.values()]).filter(uses), live = t ? [] : (active?.items || []).filter((it) => (items[it.k] || it.ex) === c.from);
       if (!w.length && !tpl.length && !live.length) return { ...row, skip: 'Schon so' };
       for (const x of w) put('workouts', x.id, swap(x));

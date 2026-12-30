@@ -10,7 +10,7 @@ const shape = (fields) => (x) => obj(x) && Object.entries(fields).every(([k, ok]
 const nums = (...keys) => Object.fromEntries(keys.map((k) => [k, opt(num)]));
 
 const set = shape({ t: opt(has(TYPES)), mini: opt(list(num)), tempo: opt(str), note: opt(str), ...nums('w', 'r', 'r2', 'p', 's', 'd', 'rir', 'done', 'gw', 'lo', 'hi', 'gs', 'gd', 'gr') });
-const item = shape({ ex: id, k: opt(id), note: opt(str), sets: list(set), ...nums('ss', 'rest') });
+const item = shape({ ex: id, k: opt(id), note: opt(str), sets: list(set), was: opt(id), ...nums('ss', 'rest', 'pos') });
 const RECORD = {
   workouts: shape({ id, name: str, note: opt(str), tpl: opt(id), start: num, end: num, items: list(item) }),
   templates: shape({ id, name: str, note: opt(str), folder: opt(id), order: opt(num), items: list(item) }),

@@ -4,7 +4,7 @@ import { S, exercise, badgesOf, saveTemplate } from '../store.js';
 import { GROUPS, muscleSets, totals, zone, FIELDS, TYPES } from '../calc.js';
 import { num, mass, dur, date, esc, plural, uid } from '../format.js';
 import { setText, setExtras, badgeText, topSet, goalText, workoutText } from '../settext.js';
-import { toTemplate } from '../session.js';
+import { toTemplate, planned, reordered } from '../session.js';
 import { start, discard } from '../live.js';
 import { goalOf } from '../editor.js';
 import { go } from '../nav.js';
@@ -21,6 +21,14 @@ export const recordSets = (w) => w.items.flatMap((it) => it.sets.filter((s) => b
 export function workoutStats(w) {
   const t = totals(w, exercise), pr = recordSets(w).length;
   return [[dur(w.end - w.start), 'Dauer', 'timer'], t.volume ? [mass(t.volume), 'Volumen', 'scale'] : [num(t.reps, 0), 'Wdh.', 'rotate'], [num(t.sets, 0), t.sets === 1 ? 'Satz' : 'Sätze', 'list'], [num(pr, 0), pr === 1 ? 'Rekord' : 'Rekorde', 'trophy']];
+}
+/** Replaced exercises of a workout as [new, planned]. */
+export const swapsOf = (w) => [...new Map(w.items.filter((it) => it.was).map((it) => [`${it.ex}|${it.was}`, [exercise(it.ex).name, exercise(it.was).name]])).values()];
+/** Card with the planned order, empty when nothing was moved. swaps: also list what was replaced. */
+export function planCard(w, { swaps = false, foot = '' } = {}) {
+  const l = swaps ? swapsOf(w) : [], moved = reordered(w);
+  if (!l.length && !moved) return '';
+  return `<section class="card plan-diff" data-plan><h3>${l.length ? 'Anders als geplant' : 'Andere Reihenfolge als geplant'}</h3>${l.map(([a, b]) => `<p>${ic('swap')}<span>${esc(a)} <small>statt ${esc(b)}</small></span></p>`).join('')}${moved ? `<p>${ic('sort')}<span>${l.length ? 'Andere Reihenfolge, geplant war' : 'Geplant war'}: <small>${planned(w).items.map((it) => esc(exercise(it.ex).name)).join(', ')}</small></span></p>` : ''}${foot ? `<p class="hint">${esc(foot)}</p>` : ''}</section>`;
 }
 /** Card in the log. */
 export function workoutCard(w) {
