@@ -25,7 +25,7 @@ Alle Daten liegen auf dem Gerät (IndexedDB). Unter Einstellungen > Daten lassen
 
 iOS friert Web-Apps ein, sobald sie nicht mehr sichtbar sind. Der Timer rechnet deshalb mit Uhrzeiten und stimmt nach der Rückkehr sofort, klingeln kann Kraftlog aber nur im Vordergrund und nur, wenn das iPhone nicht stumm ist.
 
-Einen Alarm am Sperrbildschirm gibt es deshalb nicht: iOS kennt für Web-Apps keine geplanten Mitteilungen, und ntfy.sh nimmt keine Nachrichten von Webseiten an.
+Einen Alarm am Sperrbildschirm kann Kraftlog nicht selbst stellen: iOS kennt für Web-Apps keine geplanten Mitteilungen, und ntfy.sh nimmt keine Nachrichten von Webseiten an. Wer einen eigenen Rechner im Tailnet hat, kann dort den Dienst aus `server/` laufen lassen. Kraftlog meldet ihm bei jeder Satzpause die Restzeit, und er schickt am Ende „Pause vorbei“ über die App ntfy. Einrichtung in [server/README.md](server/README.md).
 
 ## Cloud-Sync
 
@@ -50,6 +50,7 @@ Die App lädt den Stand nach jedem Training, beim Öffnen und beim Verlassen als
 | `js/app.js`, `js/nav.js` | Hash-Router, Kopfzeile, Tabs, Leiste des laufenden Trainings, Updates |
 | `js/store.js`, `js/db.js` | Daten im Speicher und in IndexedDB, Verlauf je Übung, Rekorde, Backup |
 | `js/sync.js`, `js/coach.js` | Kopie in ein privates GitHub-Repo, Tipps von dort |
+| `js/alarm.js`, `server/` | Alarm bei gesperrtem iPhone über einen eigenen Dienst |
 | `js/calc.js`, `js/session.js`, `js/live.js` | Rechenregeln (1RM, Volumen, Steigerung), Aufbau eines Trainings, laufendes Training und Pause |
 | `js/editor.js` | Übungen und Sätze bearbeiten, gemeinsam für Training, Vorlagen und Verlauf |
 | `js/views/`, `js/ui/` | Bildschirme und Bausteine |
@@ -73,8 +74,8 @@ Nur die Werkzeuge brauchen Node und Playwright (`npm install`, dann `npx playwri
 
 | Skript | Prüft |
 |---|---|
-| `tools/check.mjs` (`npm run check`) | ohne Browser: Katalog, Texte, Pläne, Artikel, jede Animation auf Reichweite und Bodenkontakt, Rechenregeln, CSV, Dateiliste |
-| `tools/e2e.mjs` | in WebKit und Chromium: alle Bildschirme samt Layout, ein ganzes Training, Pause und Rückkehr aus dem Hintergrund, Vorlagen, Pläne, Import, Backup, Cloud-Sync und Tipps mit nachgestelltem GitHub, kleiner Bildschirm, dunkles Design, Offline-Start und Update |
+| `tools/check.mjs` (`npm run check`) | ohne Browser: Katalog, Texte, Pläne, Artikel, jede Animation auf Reichweite und Bodenkontakt, Rechenregeln, CSV, Alarmdienst mit nachgestelltem ntfy, Dateiliste |
+| `tools/e2e.mjs` | in WebKit und Chromium: alle Bildschirme samt Layout, ein ganzes Training, Pause und Rückkehr aus dem Hintergrund, Vorlagen, Pläne, Import, Backup, Cloud-Sync und Tipps mit nachgestelltem GitHub, Alarm mit nachgestelltem Dienst, kleiner Bildschirm, dunkles Design, Offline-Start und Update |
 
 `node tools/e2e.mjs --only=webkit --part=workout --shots=<Ordner>` beschränkt den Lauf und legt Bilder ab.
 

@@ -79,6 +79,8 @@ let looked = 0;
 const box = () => { try { return JSON.parse(localStorage.getItem(BOX)); } catch { return null; } };
 /** Last known posts, also offline. */
 export const posts = () => { const data = box()?.data; try { return data ? readPosts(data) : []; } catch { return []; } };
+/** Address of the alarm service, see alarm.js. It comes with the tips, so it is in no public file. */
+export const alarmUrl = () => { const x = box()?.data?.alarm; return typeof x === 'string' && /^https:\/\/[a-z0-9.-]+\.ts\.net$/.test(x) ? x : ''; };
 /** Gets the tips when they have changed, at most once a minute. */
 async function look() {
   const st = read(); if (!st || Date.now() - looked < 60000 || document.visibilityState === 'hidden') return;

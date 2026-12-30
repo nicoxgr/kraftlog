@@ -15,7 +15,9 @@ import { ic } from '../ui/icons.js';
 import { openSheet, confirm, ask, toast, promptText } from '../ui/sheet.js';
 import { head, link } from '../ui/parts.js';
 import { cloud, statusText, disconnect } from '../sync.js';
+import { alarmKnown, alarmOn, switchAlarm } from '../alarm.js';
 import { openCloud } from './cloud.js';
+import { openAlarm, turnOn } from './alarm.js';
 
 const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25, 0.5], BARS = [['lh', 'Langhantel'], ['sz', 'SZ-Stange'], ['sm', 'Multipresse']];
 const line = (label, sub, right) => `<div class="line"><span class="grow"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span>${right}</div>`;
@@ -87,6 +89,7 @@ export function settingsView() {
         ${toggle('autoRest', s.autoRest, 'Pausentimer automatisch', 'Startet nach jedem abgehakten Satz')}
         ${line('Pause nach Aufwärmsätzen', '', stepper('warm', clock(s.warmRest), 'Pause nach Aufwärmsätzen'))}
         ${toggle('sound', s.sound, 'Ton am Ende der Pause', 'Solange Kraftlog offen und das iPhone nicht stumm ist')}
+        ${alarmKnown() ? toggle('alarm', alarmOn(), 'Alarm bei gesperrtem iPhone', 'Kommt als Mitteilung über die App ntfy') + (alarmOn() ? row('alarmset', 'timer', 'Alarm einrichten und testen', 'Thema in ntfy abonnieren, Probealarm') : '') : ''}
         ${toggle('awake', s.awake, 'Bildschirm anlassen', 'Solange ein Training läuft')}
         ${toggle('hints', s.hints, 'Progression vorschlagen', 'Hinweis, sobald du mehr Gewicht nehmen kannst')}
         ${line('Gewicht beim Dropsatz', 'Weniger als im Satz davor', stepper('drop', `${s.dropPercent} %`, 'Reduktion beim Dropsatz'))}</div>
@@ -101,13 +104,14 @@ export function settingsView() {
         ${row('restore', 'rotate', 'Backup einspielen', 'Ersetzt die Daten in der App')}
         ${S.workouts.length ? row('csv', 'list', 'Als Tabelle exportieren', 'CSV für Excel oder Numbers') : ''}
         ${row('wipe', 'trash', 'Alle Daten löschen', '', 'danger')}</div>
-      <p class="hint">${cloud() ? 'Deine Daten liegen auf diesem Gerät und als Kopie in deinem privaten GitHub-Repo.' : 'Deine Daten liegen nur auf diesem Gerät, nichts wird übertragen. Sicher sie deshalb ab und zu oder schalte den Cloud-Sync ein.'} Der Pausentimer läuft weiter, wenn du das Handy sperrst, aber iOS lässt Web-Apps im Hintergrund nicht klingeln.</p>
+      <p class="hint">${cloud() ? 'Deine Daten liegen auf diesem Gerät und als Kopie in deinem privaten GitHub-Repo.' : 'Deine Daten liegen nur auf diesem Gerät, nichts wird übertragen. Sicher sie deshalb ab und zu oder schalte den Cloud-Sync ein.'} Der Pausentimer läuft weiter, wenn du das Handy sperrst, aber iOS lässt Web-Apps im Hintergrund nicht klingeln.${alarmOn() ? ' Das übernimmt ntfy.' : ''}</p>
       <p class="app-foot">Kraftlog ${APP_VERSION}, ${EXERCISES.length} Übungen<br>Figur auf Basis von MakeHuman (CC0), 3D mit three.js (MIT)</p>`,
     mount: (el) => on('cloud', () => { el.querySelector('[data-a=cloud] small').textContent = statusText(); }),
     on: {
       theme: (el) => { setSegment(el); setSetting({ theme: el.dataset.v }); }, effort: (el) => set({ effort: el.dataset.v }),
       goal: (el) => set({ goalPerWeek: clamp(s.goalPerWeek + +el.dataset.v, 1, 7) }), warm: (el) => set({ warmRest: clamp(s.warmRest + el.dataset.v * 15, 0, 300) }), drop: (el) => set({ dropPercent: clamp(s.dropPercent + el.dataset.v * 5, 5, 60) }),
       autoRest: flip('autoRest'), awake: flip('awake'), hints: flip('hints'), sound: (el) => { flip('sound')(el); if (S.settings.sound) { unlockAudio(); setTimeout(beep, 60); } },
+      alarm: async (el) => { if (alarmOn()) { switchAlarm(false); refresh(); return; } el.disabled = true; await turnOn(); refresh(); }, alarmset: () => openAlarm(),
       ...Object.fromEntries(BARS.map(([id]) => [`bar-${id}`, (el) => set({ bars: { ...s.bars, [id]: clamp(s.bars[id] + el.dataset.v * 2.5, 0, 40) } })])),
       plate: (el) => { const p = +el.dataset.v, l = S.settings.plates, on = l.includes(p); if (on && l.length < 2) return; setSetting({ plates: (on ? l.filter((x) => x !== p) : [...l, p]).sort((a, b) => b - a) }); el.classList.toggle('on', !on); el.setAttribute('aria-pressed', !on); },
       import: async () => readFile(await pickFile('.csv,text/csv,text/comma-separated-values,text/plain')), restore: async () => readFile(await pickFile('.json,application/json')),
@@ -116,7 +120,7 @@ export function settingsView() {
       wipe: async () => {
         if (!(await confirm('Alle Daten löschen?', `${plural(S.workouts.length, 'Training', 'Trainings')}, ${plural(S.templates.length, 'Vorlage', 'Vorlagen')} und alle Einstellungen verschwinden endgültig.${cloud() ? ' Der Cloud-Sync wird getrennt, die Kopie auf GitHub bleibt.' : ''}`, 'Weiter'))) return;
         const t = await promptText('Wirklich löschen?', { label: 'Tipp LÖSCHEN, um zu bestätigen', ok: 'Endgültig löschen' });
-        if (t?.trim().toUpperCase() !== 'LÖSCHEN') return; disconnect(); await wipe(); go('/'); toast('Alle Daten gelöscht');
+        if (t?.trim().toUpperCase() !== 'LÖSCHEN') return; if (alarmOn()) switchAlarm(false); disconnect(); await wipe(); go('/'); toast('Alle Daten gelöscht');
       },
     },
   };

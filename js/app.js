@@ -11,6 +11,7 @@ import { closeSheets, sheetOpen, toast } from './ui/sheet.js';
 import { hideKeypad } from './ui/keypad.js';
 import { redrawMaps } from './ui/body.js';
 import { startSync } from './sync.js';
+import { startAlarm } from './alarm.js';
 
 const load = { train: () => import('./views/train.js'), workout: () => import('./views/workout.js'), edit: () => import('./views/edit.js'), log: () => import('./views/log.js'), lib: () => import('./views/library.js'), stats: () => import('./views/stats.js'), learn: () => import('./views/learn.js'), settings: () => import('./views/settings.js'), coach: () => import('./views/coach.js') };
 const ROUTES = [
@@ -101,7 +102,7 @@ on('rest', ({ detail: d }) => {
 on('tick', tickMini); on('rest', tickMini); on('active', drawMini);
 // the workout went on in a second window
 on('sync', () => { if (['/', '/workout'].includes(path()) && !sheetOpen()) refresh(); else drawMini(); });
-on('posts', () => { if (['/', '/tipps'].includes(path()) && !sheetOpen()) refresh(); });
+on('posts', () => { if (['/', '/tipps', '/einstellungen'].includes(path()) && !sheetOpen()) refresh(); });
 
 // ---------- Settings ----------
 export function applyLook() {
@@ -131,7 +132,7 @@ resume();
 if (S.active && path() === '/' && (navigator.standalone || matchMedia('(display-mode: standalone)').matches)) history.pushState({ i: 1 }, '', '#/workout');
 await render();
 root.classList.add('up');
-startSync();
+startSync(); startAlarm();
 const left = readDraft();
 if (left && left.key !== path()) toast('Du hast nicht gesicherte Änderungen', { label: 'Weiter bearbeiten', run: () => go(left.key) }, 9000);
 

@@ -362,6 +362,39 @@ const SECTIONS = {
     gh.offline = true; await again(); ok('readable offline', await page.locator('.post').count() === 5); gh.offline = false; gh.tips = '{"kaputt'; await again(); const c = await sync(); ok('a broken file does no harm', !c.error && !c.conflict && !(await page.locator('.post').count()), JSON.stringify(c)); await page.evaluate(() => import('./js/sync.js').then((m) => m.disconnect())); ok('disconnect forgets the tips', await page.evaluate(() => !localStorage.getItem('kraftlog-coach')));
   },
 
+  // ---- alarm for the locked phone ----
+  async alarm({ page }) {
+    const gh = await github(page), got = [], srv = { up: true, lose: false }, turn = (v) => page.evaluate((x) => { if (x === 'hidden') Object.defineProperty(document, 'visibilityState', { value: x, configurable: true }); else delete document.visibilityState; document.dispatchEvent(new Event('visibilitychange')); }, v);
+    await page.route('https://heim.test.ts.net/**', async (route) => {
+      const q = route.request(), send = (body) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, contentType: 'application/json', body: JSON.stringify(body) });
+      if (!srv.up) return route.abort('connectionrefused');
+      if (q.method() === 'GET') return send({ app: 'kraftlog-alarm', topic: 'thema-1234567890abcdef' });
+      got.push({ ...JSON.parse(q.postData()), method: q.method() }); if (srv.lose) { srv.lose = false; return route.abort('connectionreset'); } return send({ ok: true });
+    });
+    const live = (fn, ...a) => page.evaluate(([f, x]) => import('./js/live.js').then((m) => { m[f](...x); }), [fn, a]).then(() => page.waitForTimeout(300)), last = () => got.at(-1), near = (x, ms) => x?.left > ms - 3000 && x.left <= ms, hush = () => page.evaluate(() => { const m = document.querySelector('#msg'); m.hidden = true; m.textContent = ''; });
+    const put = async (alarm) => { gh.tips = JSON.stringify({ app: 'kraftlog-coach', format: 1, alarm, posts: [] }); await page.reload(); await up(page); await page.evaluate(() => import('./js/sync.js').then((m) => m.sync())); await settle(page, 300); };
+    await seed(page); await go(page, '/einstellungen'); ok('no switch without a service', !(await page.locator('[data-a=alarm]').count()));
+    await page.evaluate((k) => localStorage.setItem('kraftlog-sync', JSON.stringify({ repo: 'ich/daten', token: k })), KEY); await put('https://boese.example.com'); ok('foreign address is ignored', !(await page.locator('[data-a=alarm]').count())); await put('https://heim.test.ts.net'); ok('switch appears', await page.locator('[data-a=alarm][aria-checked=false]').count() === 1);
+
+    srv.up = false; await page.click('[data-a=alarm]'); await settle(page, 400); ok('stays off when the server is away', /Tailscale/.test(await toast(page)) && await page.locator('[data-a=alarm][aria-checked=false]').count() === 1, await toast(page)); await hush();
+    srv.up = true; await page.click('[data-a=alarm]'); await settle(page, 500); ok('shows the topic', await page.locator('.sheet input').inputValue() === 'thema-1234567890abcdef'); await audit(page, 'alarm sheet');
+    await page.click('[data-a=trial]'); await settle(page, 300); ok('trial is set', /gestellt/.test(await toast(page)) && last()?.left === 10000 && /-t$/.test(last().id), JSON.stringify(got)); await hush(); await closeTop(page); await audit(page, 'settings with alarm'); ok('switch is on', await page.locator('[data-a=alarm][aria-checked=true]').count() === 1 && await page.locator('[data-a=alarmset]').count() === 1);
+
+    // every change of the rest reaches the service
+    await store(page, (st) => st.setActive({ id: 'w-a', name: 'Beine', start: Date.now(), items: [{ k: 'k1', ex: 'beinpresse', sets: [{ t: 'n', w: 100, r: 10, done: 1 }] }] })); await go(page, '/workout'); got.length = 0;
+    await live('startRest', 90, {}, 'set'); ok('rest is told', got.length === 1 && near(last(), 90000), JSON.stringify(got)); await live('shiftRest', 15); ok('longer rest is told', got.length === 2 && near(last(), 105000) && got[1].n > got[0].n, JSON.stringify(got)); await live('stopRest'); ok('skipped rest is called off', got.length === 3 && last().left === null, JSON.stringify(got));
+    await live('startRest', 30, {}, 'mini'); await live('stopRest'); ok('short breaks inside a set do not ring', got.length === 3, JSON.stringify(got));
+    await live('startRest', 1, {}, 'set'); await page.waitForTimeout(1300); ok('app on screen calls off', got.length === 5 && last().left === null, JSON.stringify(got));
+    await live('startRest', 1, {}, 'set'); await turn('hidden'); await page.waitForTimeout(1300); ok('app in the background lets it ring', got.length === 6 && last().left > 0, JSON.stringify(got)); await turn('visible'); await page.waitForTimeout(200); await hush();
+    srv.lose = true; await live('startRest', 90, {}, 'set'); await page.waitForTimeout(1300); ok('lost request is repeated', got.length === 8 && got[7].n === got[6].n && got[7].left < got[6].left, JSON.stringify(got.slice(6)));
+    await page.reload(); await up(page); await page.waitForTimeout(300); ok('told again after a restart', got.length === 9 && near(last(), 90000), JSON.stringify(got.slice(8))); await store(page, (st) => st.setActive(null)); await page.waitForTimeout(300); ok('end of the workout calls off', got.length === 10 && last().left === null, JSON.stringify(got.slice(8)));
+
+    // server away: one hint, everything else goes on
+    srv.up = false; await store(page, (st) => st.setActive({ id: 'w-b', name: 'Beine', start: Date.now(), items: [{ k: 'k1', ex: 'beinpresse', sets: [{ t: 'n', w: 100, r: 10, done: 1 }] }] })); await go(page, '/workout'); await live('startRest', 90, {}, 'set'); await page.waitForTimeout(10500); ok('hint when the server is away', /erreicht deinen Server nicht/.test(await toast(page)), await toast(page)); await audit(page, 'workout with hint'); await hush();
+    await live('startRest', 90, {}, 'set'); await page.waitForTimeout(10500); ok('only once per workout', !(await toast(page)), await toast(page)); srv.up = true; await live('stopRest'); const n = got.length; await go(page, '/einstellungen'); await page.click('[data-a=alarm]'); await settle(page, 300); await live('startRest', 90, {}, 'set'); ok('silent when switched off', got.length === n && await page.locator('[data-a=alarm][aria-checked=false]').count() === 1, JSON.stringify(got.slice(n)));
+    ok('device state is in no backup', await store(page, (st) => !/kraftlog-alarm|heim\.test/.test(JSON.stringify(st.backup()))));
+  },
+
   async cloud({ page }) {
     const gh = await github(page), sync = () => page.evaluate(() => import('./js/sync.js').then(async (m) => { await m.sync(); return m.cloud(); })), text = () => page.locator('[data-a=cloud] small').innerText();
     const fill = async (repo, key) => { await page.fill('.sheet [name=repo]', repo); await page.fill('.sheet [name=key]', key); await page.click('.sheet .btn.primary'); await settle(page, 500); }, open = async () => { await go(page, '/'); await go(page, '/einstellungen'); await page.click('[data-a=cloud]'); await settle(page); };
@@ -438,7 +471,7 @@ async function open(browser, device, init) {
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage(); page.setDefaultTimeout(8000);
   page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-  page.on('console', (m) => m.type() === 'error' && !/GPU stall|GL Driver|WebGL|api\.github\.com/.test(`${m.text()} ${m.location().url}`) && errors.push(`console: ${m.text()} ${m.location().url || ''}`));
+  page.on('console', (m) => m.type() === 'error' && !/GPU stall|GL Driver|WebGL|api\.github\.com|heim\.test\.ts\.net/.test(`${m.text()} ${m.location().url}`) && errors.push(`console: ${m.text()} ${m.location().url || ''}`));
   await page.goto(srv.url); await up(page);
   return { ctx, page, errors };
 }

@@ -2,7 +2,8 @@
 // Usage: node tools/check.mjs [--part]     --part: missing animations and previews are only counted, not an error
 import assert from 'node:assert/strict';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
+import { createServer, request } from 'node:http';
+import { spawn, spawnSync } from 'node:child_process';
 import { ROOT } from './serve.mjs';
 
 const part = process.argv.includes('--part');
@@ -15,7 +16,7 @@ const section = (s) => console.log(s);
 const walk = (d) => readdirSync(ROOT + d).flatMap((f) => { const q = `${d}${f}`; return statSync(ROOT + q).isDirectory() ? walk(`${q}/`) : [q]; });
 
 section('Syntax');
-const code = [...walk('js/'), ...walk('data/'), ...walk('tools/'), 'sw.js'].filter((f) => /\.m?js$/.test(f));
+const code = [...walk('js/'), ...walk('data/'), ...walk('tools/'), ...walk('server/'), 'sw.js'].filter((f) => /\.m?js$/.test(f));
 for (const f of code) { const r = spawnSync(process.execPath, ['--check', ROOT + f], { encoding: 'utf8' }); must(!r.status, `${f}: ${r.stderr.split('\n').slice(0, 4).join(' ')}`); }
 
 const { EXERCISES, BY_ID, MUSCLES, GEAR, PARTS } = await import('../data/exercises.js');
@@ -233,6 +234,29 @@ section('Tips');
     const def = { coach: {} }; B.checkBackup({ app: 'kraftlog', format: 1, workouts: [], templates: r.ops.filter((o) => o[0] === 'templates').map((o) => o[2]), prefs: r.ops.filter((o) => o[0] === 'prefs').map((o) => o[2]) }, def); assert.deepEqual(B.checkBackup({ app: 'kraftlog', format: 1, workouts: [], settings: { coach: { '2026-01-02-a': 1 } } }, def).settings.coach, { '2026-01-02-a': 1 });
   });
   test('what no longer fits is skipped', () => { const r = run(state(), { op: 'sets', template: 'Weg', ex: 'plank', n: 2 }, { op: 'add', template: 'Tag A', ex: 'plank', n: 2 }, { op: 'add', template: 'Tag A', ex: 'gibt-es-nicht', n: 2 }, { op: 'replace', from: 'bankdruecken-lh', to: 'plank' }, { op: 'create', name: 'tag a', items: [{ ex: 'plank', n: 1 }] }, { op: 'remove', template: 'Tag A', ex: 'kniebeuge-lh' }, { op: 'note', ex: 'plank', text: '' }); assert.ok(r.rows.every((x) => x.skip), JSON.stringify(r.rows)); assert.equal(r.ops.length, 0); });
+}
+
+section('Alarm service');
+{
+  // the real service in front of a stand-in for ntfy
+  const got = [], ntfy = createServer(async (q, r) => { let b = ''; for await (const x of q) b += x; got.push(JSON.parse(b)); r.statusCode = got.length === 1 ? 503 : 200; r.end('{}'); });
+  await new Promise((r) => { ntfy.listen(0, '127.0.0.1', r); });
+  const start = (env) => spawn(process.execPath, [`${ROOT}server/alarm.mjs`], { env: { PATH: process.env.PATH, PORT: '0', NTFY_URL: `http://127.0.0.1:${ntfy.address().port}/`, ...env }, stdio: ['ignore', 'pipe', 'ignore'] });
+  const code = await new Promise((r) => { start({ KRAFTLOG_TOPIC: 'kurz' }).on('exit', r); }); must(code === 2, 'a short topic is refused');
+  const topic = 'test-topic-1234567890', proc = start({ KRAFTLOG_TOPIC: topic }), port = await new Promise((r) => { proc.stdout.on('data', (d) => { const p = /127\.0\.0\.1:(\d+)/.exec(d); if (p) r(p[1]); }); });
+  const good = { origin: 'https://nicoxgr.github.io', 'tailscale-user-login': 'ich' }, call = (method, body, headers = good, path = '/alarm') => new Promise((done, no) => { const q = request({ host: '127.0.0.1', port, path, method, headers }, async (r) => { let t = ''; for await (const x of r) t += x; done({ status: r.statusCode, cors: r.headers['access-control-allow-origin'], body: t }); }); q.on('error', no); q.end(body && JSON.stringify(body)); });
+  const wait = (ms) => new Promise((r) => { setTimeout(r, ms); }), dev = (x) => `device-${x}`;
+  const hello = await call('GET'); must(hello.status === 200 && JSON.parse(hello.body).topic === topic && hello.cors === good.origin, 'tells the topic to the app');
+  for (const h of [{ origin: good.origin }, { 'tailscale-user-login': 'ich' }, { ...good, origin: 'https://example.com' }]) { const r = await call('GET', null, h); must(r.status === 403 && !r.body.includes(topic) && (!r.cors || h.origin === good.origin), `refuses ${JSON.stringify(h)}`); }
+  must((await call('GET', null, good, '/')).status === 404 && (await call('PUT')).status === 405, 'other paths and methods');
+  for (const x of [null, {}, { id: 'x', n: 1, left: 1 }, { id: dev(1), n: '1', left: 1 }, { id: dev(1), n: 1 }, { id: dev(1), n: 1, left: -1 }, { id: dev(1), n: 1, left: 4e6 }, { id: 'a'.repeat(900), n: 1, left: 1 }]) must((await call('POST', x)).status === 400, `refuses ${JSON.stringify(x)?.slice(0, 60)}`);
+  await call('POST', { id: dev(1), n: 5, left: 0 }); // rings, first answer of ntfy is an error
+  await call('POST', { id: dev(2), n: 5, left: 0 }); await call('POST', { id: dev(2), n: 6, left: null }); // called off
+  await call('POST', { id: dev(3), n: 6, left: null }); await call('POST', { id: dev(3), n: 5, left: 0 }); // overtaken
+  await call('POST', { id: dev(4), n: 5, left: 0 }); await call('POST', { id: dev(4), n: 6, left: 60000 }); // moved
+  await wait(1000); must(!got.length, 'waits a moment for a call-off'); await wait(2500);
+  must(got.length === 2 && got.every((x) => x.topic === topic && x.priority === 5 && x.message === 'Pause vorbei' && Object.keys(x).length === 4), `rings once and tries again: ${JSON.stringify(got)}`);
+  proc.kill(); ntfy.close();
 }
 
 console.log(`${n} checks, ${bad ? `${bad} failed` : 'all fine'}${open ? `, ${open} still open` : ''}`);
